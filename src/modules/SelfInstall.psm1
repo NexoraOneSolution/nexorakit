@@ -266,7 +266,8 @@ function Test-UpdateAvailable {
         $latestVer = $release.tag_name.TrimStart('v')
         $hasUpdate = Compare-SemVer -Current $currentVer -Latest $latestVer
         $bundleAsset = $release.assets | Where-Object { $_.name -match '^NexoraKit-.*\.zip$' -and $_.name -notmatch 'Offline' } | Select-Object -First 1
-        $sumsAsset   = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS' -or $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
+        $sumsAsset   = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS' } | Select-Object -First 1
+        $sigAsset    = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS.sig' } | Select-Object -First 1
 
         return [PSCustomObject]@{
             UpdateAvailable = $hasUpdate
@@ -276,6 +277,7 @@ function Test-UpdateAvailable {
             BundleName      = if ($bundleAsset) { $bundleAsset.name } else { $null }
             BundleUrl       = if ($bundleAsset) { $bundleAsset.browser_download_url } else { $null }
             SumsUrl         = if ($sumsAsset) { $sumsAsset.browser_download_url } else { $null }
+            SigUrl          = if ($sigAsset) { $sigAsset.browser_download_url } else { $null }
         }
     } catch {
         return [PSCustomObject]@{ UpdateAvailable = $false; CurrentVersion = $currentVer; LatestVersion = $currentVer; Error = $_.Exception.Message }
@@ -296,21 +298,23 @@ function Invoke-SelfUpdate {
         return [PSCustomObject]@{ Success = $false; Updated = $false; Message = 'Latest release is missing bundle zip or SHA256SUMS.' }
     }
 
-    $tmp = Join-Path -Path $env:TEMP -ChildPath 'NexoraKit-Update'
-    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
+    Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'ReleaseTrust.psm1') -Force
+
+    $tmp = Join-Path -Path $env:TEMP -ChildPath ('NexoraKit-Update-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 
     try {
         $zipPath  = Join-Path -Path $tmp -ChildPath $info.BundleName
         $sumsPath = Join-Path -Path $tmp -ChildPath 'SHA256SUMS'
+        $sigPath  = Join-Path -Path $tmp -ChildPath 'SHA256SUMS.sig'
         $extPath  = Join-Path -Path $tmp -ChildPath 'extracted'
 
         Invoke-WebRequest -Uri $info.BundleUrl -OutFile $zipPath -UseBasicParsing
         Invoke-WebRequest -Uri $info.SumsUrl   -OutFile $sumsPath -UseBasicParsing
+        if ($info.SigUrl) { Invoke-WebRequest -Uri $info.SigUrl -OutFile $sigPath -UseBasicParsing } else { $sigPath = $null }
 
-        $expectedLine = Get-Content -LiteralPath $sumsPath | Where-Object { $_ -match [regex]::Escape($info.BundleName) } | Select-Object -First 1
-        if (-not $expectedLine) { throw 'Checksum entry not found in SHA256SUMS.' }
-        $expectedHash = ($expectedLine -split '\s+')[0].Trim().ToUpperInvariant()
+        # Throws unless SHA256SUMS is signed by the pinned NexoraOne release key
+        $expectedHash = Get-VerifiedReleaseHash -SumsPath $sumsPath -SignaturePath $sigPath -AssetName $info.BundleName
         $actualHash   = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToUpperInvariant()
         if ($actualHash -ne $expectedHash) { throw "SHA256 mismatch: expected $expectedHash, got $actualHash" }
 

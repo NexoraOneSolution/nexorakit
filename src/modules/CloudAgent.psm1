@@ -126,6 +126,12 @@ function Enable-CloudEnrollment {
     $parent = Split-Path -Parent $file
     if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
     $cfg | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $file -Encoding UTF8
+    # DPAPI LocalMachine can be decrypted by any local account, so the file itself must be Admins/SYSTEM only.
+    $secureMod = Join-Path -Path $PSScriptRoot -ChildPath 'SecureData.psm1'
+    if (-not $ConfigPath -and (Test-Path -LiteralPath $secureMod)) {
+        Import-Module $secureMod -Force
+        Protect-NexoraSecretFile -Path $file
+    }
 
     return [PSCustomObject]@{
         Success  = $true
@@ -143,7 +149,15 @@ function Disable-CloudEnrollment {
         try {
             $cfg = Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($cfg.serverUrl -and $cfg.deviceId) {
-                $body = @{ deviceId = $cfg.deviceId; deviceSecret = $cfg.deviceSecret } | ConvertTo-Json
+                $secret = $null
+                if ($cfg.deviceSecretProtected) {
+                    Add-Type -AssemblyName System.Security
+                    $plain = [System.Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($cfg.deviceSecretProtected), $null, [System.Security.Cryptography.DataProtectionScope]::LocalMachine)
+                    $secret = [System.Text.Encoding]::UTF8.GetString($plain)
+                } elseif ($cfg.deviceSecret) {
+                    $secret = [string]$cfg.deviceSecret  # configs written before v1.0.1
+                }
+                $body = @{ deviceId = $cfg.deviceId; deviceSecret = $secret } | ConvertTo-Json
                 Invoke-RestMethod -Uri "$($cfg.serverUrl)/api/agent/unenroll" -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 8 | Out-Null
             }
         } catch { }

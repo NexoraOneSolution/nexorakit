@@ -33,3 +33,8 @@ CREATE TABLE IF NOT EXISTS shared_presets (
 
 CREATE INDEX IF NOT EXISTS idx_presets_expires ON shared_presets(expires_at);
 CREATE INDEX IF NOT EXISTS idx_presets_ip_created ON shared_presets(ip_hash, created_at);
+
+CREATE TABLE IF NOT EXISTS ticket_counters (
+  day TEXT PRIMARY KEY,
+  n INTEGER NOT NULL
+);

@@ -25,11 +25,13 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi", "dmg", "deb", "rpm", "appimage"],
-    "resources": [
-      "../../src/**/*",
-      "../../catalog/**/*",
-      "../../get.sh"
-    ],
+    "resources": {
+      "../../src/": "engine/src/",
+      "../../catalog/": "engine/catalog/",
+      "../../assets/": "engine/assets/",
+      "../../get.sh": "engine/get.sh",
+      "../../VERSION": "engine/VERSION"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

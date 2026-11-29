@@ -46,6 +46,8 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
+Import-Module (Join-Path -Path $ModulesDir -ChildPath 'SecureData.psm1') -Force
+Import-Module (Join-Path -Path $ModulesDir -ChildPath 'ReleaseTrust.psm1') -Force
 Import-Module (Join-Path -Path $ModulesDir -ChildPath 'Detect.psm1') -Force
 Import-Module (Join-Path -Path $ModulesDir -ChildPath 'UI.psm1') -Force
 Import-Module (Join-Path -Path $ModulesDir -ChildPath 'Install.psm1') -Force
@@ -65,8 +67,9 @@ Import-Module (Join-Path -Path $ModulesDir -ChildPath 'CloudAgent.psm1') -Force
 $transcriptStarted = $false
 if (-not $NoTranscript) {
     $isPortable = Test-PortableUsbMode -RootPath $RootDir
-    $logDir = if ($isPortable) { Join-Path -Path $RootDir -ChildPath 'logs' } else { Join-Path -Path $env:ProgramData -ChildPath 'NexoraKit\logs' }
     try {
+        # Harden %ProgramData%\NexoraKit (owner/ACL reset, no junctions) BEFORE writing anything there.
+        $logDir = if ($isPortable) { Join-Path -Path $RootDir -ChildPath 'logs' } else { Initialize-NexoraDataDirectory -SubPath 'logs' }
         if (-not (Test-Path -LiteralPath $logDir)) {
             New-Item -ItemType Directory -Path $logDir -Force | Out-Null
         }
@@ -74,6 +77,7 @@ if (-not $NoTranscript) {
         [IO.File]::WriteAllText($testFile, 'ok')
         Remove-Item -LiteralPath $testFile -Force -ErrorAction SilentlyContinue
     } catch {
+        Write-Warning "Using a temporary log folder: $($_.Exception.Message)"
         $logDir = Join-Path -Path $env:TEMP -ChildPath 'NexoraKit\logs'
         if (-not (Test-Path -LiteralPath $logDir)) {
             New-Item -ItemType Directory -Path $logDir -Force | Out-Null

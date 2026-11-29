@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS ticket_counters (
+  day TEXT PRIMARY KEY,
+  n INTEGER NOT NULL
+);

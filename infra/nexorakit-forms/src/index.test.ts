@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateShareCode, sanitizePresetPayload, escapeCsvCell, sanitizeDisplayName, isValidEmail, constantTimeEqual } from './index';
+import { generateShareCode, sanitizePresetPayload, escapeCsvCell, sanitizeDisplayName, isValidEmail, constantTimeEqual, greetingName } from './index';
 
 describe('nexorakit-forms security helpers', () => {
   it('generates 8-char NXK-XXXXXXXX share codes', () => {
@@ -24,5 +24,12 @@ describe('nexorakit-forms security helpers', () => {
     expect(isValidEmail('bad-email')).toBe(false);
     expect(constantTimeEqual('abc', 'abc')).toBe(true);
     expect(constantTimeEqual('abc', 'abd')).toBe(false);
+  });
+  it('never puts links or domains into the auto-reply greeting', () => {
+    expect(greetingName('Aryan Pandya')).toBe('Aryan Pandya');
+    expect(greetingName('José O\'Neil')).toBe('José O\'Neil');
+    expect(greetingName('Verify at evil.com now')).toBe('there');
+    expect(greetingName('<b>x</b>')).toBe('there');
+    expect(greetingName('Pay 100 USD')).toBe('there');
   });
 });
