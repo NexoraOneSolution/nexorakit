@@ -157,7 +157,7 @@ if /i "%~1"=="update" (
     exit /b %errorlevel%
 )
 if /i "%~1"=="enroll" (
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Import-Module '$InstallDir\src\modules\CloudAgent.psm1' -Force; Enable-CloudEnrollment -Token '%~2'"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$InstallDir\src\Main.ps1" -Action enroll -Code "%~2"
     exit /b %errorlevel%
 )
 if /i "%~1"=="unenroll" (

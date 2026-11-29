@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "NexoraKit — NexoraOne Solution",
+        "title": "NexoraKit - NexoraOne Solution",
         "width": 1160,
         "height": 760,
         "minWidth": 960,
@@ -25,6 +25,11 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi", "dmg", "deb", "rpm", "appimage"],
+    "resources": [
+      "../../src/**/*",
+      "../../catalog/**/*",
+      "../../get.sh"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

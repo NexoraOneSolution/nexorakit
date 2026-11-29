@@ -4,10 +4,11 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RootPath = (Split-Path -Parent $PSScriptRoot)
+    [string]$RootPath
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $RootPath) { $RootPath = Split-Path -Parent $PSScriptRoot }
 Import-Module (Join-Path $RootPath 'src\modules\Install.psm1') -Force
 
 $catalogPath = Join-Path $RootPath 'catalog\apps.json'

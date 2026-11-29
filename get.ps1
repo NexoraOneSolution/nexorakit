@@ -24,6 +24,10 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+if ($Version -notmatch '^(latest|v?\d+\.\d+\.\d+)$') {
+    throw "Invalid Version format '$Version'. Expected 'latest' or semver like '1.0.0'."
+}
+
 $ProductName = 'NexoraKit'
 $GitHubRepo  = 'NexoraOneSolution/nexorakit'
 $PrimaryUrl  = 'https://nexorakit.nexoraonesolution.com'

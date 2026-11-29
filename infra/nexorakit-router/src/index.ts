@@ -28,15 +28,13 @@ export default {
 
     const scriptName = target === 'win' ? 'get.ps1' : 'get.sh';
     const releaseUrl = `https://github.com/${env.GITHUB_REPO}/releases/latest/download/${scriptName}`;
-    const rawFallback = `https://raw.githubusercontent.com/${env.GITHUB_REPO}/main/${scriptName}`;
 
-    let resp = await fetch(releaseUrl, { cf: { cacheTtl: 300, cacheEverything: true } } as RequestInit);
+    const resp = await fetch(releaseUrl, { cf: { cacheTtl: 300, cacheEverything: true } } as RequestInit);
     if (!resp.ok) {
-      resp = await fetch(rawFallback, { cf: { cacheTtl: 300, cacheEverything: true } } as RequestInit);
-    }
-
-    if (!resp.ok) {
-      return new Response(`Failed to fetch ${scriptName}`, { status: 502 });
+      return new Response(`Failed to fetch ${scriptName} from latest release`, {
+        status: 502,
+        headers: { 'X-Content-Type-Options': 'nosniff' }
+      });
     }
 
     return new Response(resp.body, {
@@ -44,6 +42,7 @@ export default {
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'public, max-age=300',
+        'X-Content-Type-Options': 'nosniff',
         'X-NexoraKit-Target': target
       }
     });

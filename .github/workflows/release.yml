@@ -59,6 +59,7 @@ jobs:
             dist/NexoraKit-*.zip
             dist/SHA256SUMS
             get.ps1
+            get.sh
           generate_release_notes: true
 
       - name: Build & Upload Offline Pack to Cloudflare R2 (if R2 secrets configured)

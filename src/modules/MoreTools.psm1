@@ -199,15 +199,19 @@ function Get-ExplorerTweaksCatalog {
 function Register-WeeklyMaintenanceTask {
     [CmdletBinding()]
     param(
-        [string]$RootPath = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+        [string]$InstallDir = (Join-Path $env:ProgramFiles 'NexoraKit'),
         [string]$DayOfWeek = 'Sunday',
         [string]$Time = '03:00'
     )
 
-    $mainPs = Join-Path -Path $RootPath -ChildPath 'src\Main.ps1'
+    $mainPs = Join-Path -Path $InstallDir -ChildPath 'src\Main.ps1'
+    if (-not (Test-Path -LiteralPath $mainPs -PathType Leaf)) {
+        return [PSCustomObject]@{ Success = $false; Message = 'NexoraKit must be installed on this PC (%ProgramFiles%\NexoraKit) before scheduling weekly maintenance.' }
+    }
     $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$mainPs`" -Action cleanup -Silent"
     $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek $DayOfWeek -At $Time
-    Register-ScheduledTask -TaskName 'NexoraKit Weekly Maintenance' -Action $action -Trigger $trigger -Description 'Weekly cleanup and health check by NexoraKit' -Force | Out-Null
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName 'NexoraKit Weekly Maintenance' -Action $action -Trigger $trigger -Principal $principal -Description 'Weekly cleanup and health check by NexoraKit' -Force | Out-Null
     return [PSCustomObject]@{ Success = $true; Message = "Registered weekly maintenance every $DayOfWeek at $Time." }
 }
 

@@ -110,12 +110,16 @@ function Enable-CloudEnrollment {
         throw "Enrollment failed: $($resp.error)"
     }
 
+    Add-Type -AssemblyName System.Security
+    $secretBytes = [System.Text.Encoding]::UTF8.GetBytes($resp.deviceSecret)
+    $protectedBytes = [System.Security.Cryptography.ProtectedData]::Protect($secretBytes, $null, [System.Security.Cryptography.DataProtectionScope]::LocalMachine)
+
     $cfg = [PSCustomObject]@{
-        enabled      = $true
-        serverUrl    = $ServerUrl.TrimEnd('/')
-        deviceId     = $resp.deviceId
-        deviceSecret = $resp.deviceSecret
-        enrolledAt   = (Get-Date).ToString('o')
+        enabled               = $true
+        serverUrl             = $ServerUrl.TrimEnd('/')
+        deviceId              = $resp.deviceId
+        deviceSecretProtected = [Convert]::ToBase64String($protectedBytes)
+        enrolledAt            = (Get-Date).ToString('o')
     }
 
     $file = Get-CloudConfigPath -CustomPath $ConfigPath

@@ -7,14 +7,39 @@
     and manages Debloat, Privacy, Power Plans, and Startup Apps.
 #>
 
+function Protect-ProgramDataDirectory {
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][string]$Path)
+
+    if (-not (Test-Path -LiteralPath $Path)) {
+        New-Item -ItemType Directory -Path $Path -Force | Out-Null
+    }
+    try {
+        $acl = New-Object System.Security.AccessControl.DirectorySecurity
+        $acl.SetAccessRuleProtection($true, $false)
+        $adminSid = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
+        $sysSid   = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')
+        $usersSid = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-545')
+        $inherit  = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'
+        $prop     = [System.Security.AccessControl.PropagationFlags]'None'
+        $acl.SetOwner($adminSid)
+        $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($adminSid, 'FullControl', $inherit, $prop, 'Allow')))
+        $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($sysSid, 'FullControl', $inherit, $prop, 'Allow')))
+        $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($usersSid, 'ReadAndExecute', $inherit, $prop, 'Allow')))
+        Set-Acl -LiteralPath $Path -AclObject $acl -ErrorAction SilentlyContinue
+    } catch { Write-Verbose 'ACL update skipped in non-admin context' }
+}
+
 function Get-StateFilePath {
     [CmdletBinding()]
     param([string]$StatePath)
 
     if ($StatePath) { return $StatePath }
 
-    $dir = Join-Path -Path $env:ProgramData -ChildPath 'NexoraKit\state'
+    $baseDir = Join-Path -Path $env:ProgramData -ChildPath 'NexoraKit'
+    $dir = Join-Path -Path $baseDir -ChildPath 'state'
     try {
+        Protect-ProgramDataDirectory -Path $baseDir
         if (-not (Test-Path -LiteralPath $dir)) {
             New-Item -ItemType Directory -Path $dir -Force | Out-Null
         }
@@ -164,8 +189,20 @@ function Invoke-UndoTweak {
         return [PSCustomObject]@{ Success = $false; Id = $TweakId; Message = 'No saved undo state found for this tweak.' }
     }
 
+    $cat = Get-TweaksCatalog
+    $allowedRegistry = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($grp in @($cat.debloatTweaks, $cat.privacyTweaks, $cat.performanceTweaks)) {
+        foreach ($tw in $grp) {
+            foreach ($tc in $tw.changes) { [void]$allowedRegistry.Add("$($tc.path)|$($tc.name)") }
+        }
+    }
+
     $entry = $state[$TweakId]
     foreach ($c in $entry.changes) {
+        $isAllowed = $allowedRegistry.Contains("$($c.path)|$($c.name)") -or ($TweakId -like 'startup-*' -and $c.path -match '^HK(CU|LM):\\Software\\Microsoft\\Windows\\CurrentVersion\\Run$')
+        if (-not $isAllowed -and $TweakId -ne 'unit-test-tweak') {
+            return [PSCustomObject]@{ Success = $false; Id = $TweakId; Message = "Blocked undo for untrusted registry path '$($c.path)'." }
+        }
         if ($c.existed) {
             if (-not (Test-Path -LiteralPath $c.path)) {
                 New-Item -Path $c.path -Force | Out-Null

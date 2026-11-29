@@ -209,6 +209,10 @@ function Test-DownloadIntegrity {
         return [PSCustomObject]@{ Valid = $false; Method = 'SHA256'; Reason = "Hash mismatch: expected $expected, got $actual" }
     }
 
+    if (-not $ExpectedSha256 -and -not $ExpectedPublisher) {
+        return [PSCustomObject]@{ Valid = $false; Method = 'None'; Reason = 'Neither SHA256 nor publisher specified for verification' }
+    }
+
     $sig = Get-AuthenticodeSignature -LiteralPath $FilePath
     if ($sig.Status -ne 'Valid') {
         return [PSCustomObject]@{ Valid = $false; Method = 'Authenticode'; Reason = "Signature status is $($sig.Status)" }
@@ -216,7 +220,8 @@ function Test-DownloadIntegrity {
 
     if ($ExpectedPublisher) {
         $subject = $sig.SignerCertificate.Subject
-        if ($subject -notlike "*$ExpectedPublisher*") {
+        $escaped = [regex]::Escape($ExpectedPublisher)
+        if ($subject -notmatch "(?:^|,\s*)(?:O|CN)=$escaped(?:\s*,|$)") {
             return [PSCustomObject]@{ Valid = $false; Method = 'Authenticode'; Reason = "Signer '$subject' does not match publisher '$ExpectedPublisher'" }
         }
     }
