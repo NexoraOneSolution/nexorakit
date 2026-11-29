@@ -15,7 +15,17 @@ ACTION=""
 NEXORAKIT_RELEASE_BASE="https://github.com/NexoraOneSolution/nexorakit/releases/latest/download"
 
 # BEGIN NEXORAKIT RELEASE PUBLIC KEY
-NEXORAKIT_RELEASE_PUBKEY=''
+NEXORAKIT_RELEASE_PUBKEY='-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5m1YuCkkFVG+cis2n4k5
+iixarUROkioNZo3i92OwLslSZGxbQEbWzobOs533SnJQ02ua8xgWUgreDTpwZKvi
+Z+irTnKwl1Q0awfKsFHjR3IX5Ws/46qDyYSPWgnVB7O8GcSka74jLSgZCHBji2pN
+qsjRpaiX7SWOxWMs3BDbUHAMa6Bj3fgFqunOyC9RlkR35aSCTk6PUPqV6p3JyWsm
+LEUDXmty1vaQjvgAPJUGdY43i0hFNx4Kjt4OAyxmnjPNSc5CVUu+RjvgsT8WTolH
+2ZBPsY3hrnXkhrW6JRIZl8DtEMb+YES0tHVjsZb7JQxsm60o6qzaPxHhP1H5NgVQ
+QJ0PGnY6S4hm585Dhmoh+dDq/NqGT3fkk03cHrqIseEnB0a/wX2Z7TRGUlF9igpP
+ObCuAujJlYu/1SE8hTJpR5OyFLB5MiZ8KeTrAoagBXsBR5Ii9jhttY/o3hq3XqID
+hCwgF3gKvXyvlNt325pPYHTL50aM9ExZr2UjHweoOFfdAgMBAAE=
+-----END PUBLIC KEY-----'
 # END NEXORAKIT RELEASE PUBLIC KEY
 
 json_escape() {
@@ -27,16 +37,16 @@ has_tty() {
   ( : </dev/tty ) 2>/dev/null
 }
 
+# Usage: answer=$(ask "prompt" "default")  - prompt goes to stderr, answer to stdout.
 ask() {
-  # ask VAR "prompt" "default"
-  printf '%s' "$2"
+  printf '%s' "$1" >&2
   if has_tty; then
-    IFS= read -r _ask_val </dev/tty || _ask_val="$3"
+    IFS= read -r _ask_val </dev/tty || _ask_val="$2"
   else
-    _ask_val="$3"
-    printf '%s\n' "$3"
+    _ask_val="$2"
+    printf '%s\n' "$2" >&2
   fi
-  eval "$1=\$_ask_val"
+  printf '%s' "$_ask_val"
 }
 
 sha256_of() {
@@ -134,7 +144,7 @@ run_privileged() {
 
 ensure_brew_macos() {
   if [ "$OS_FAMILY" = "macos" ] && ! command -v brew >/dev/null 2>&1; then
-    ask ans 'Homebrew is not installed. Install Homebrew now? [y/N]: ' 'n'
+    ans=$(ask 'Homebrew is not installed. Install Homebrew now? [y/N]: ' 'n')
     case "$ans" in
       [Yy]*)
         /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -323,7 +333,7 @@ main() {
     printf '    curl -fsSL %s | sh -s -- -Silent -Preset basic\n' "$NEXORAKIT_URL"
     exit 0
   fi
-  ask opt '  Select option: ' 'Q'
+  opt=$(ask '  Select option: ' 'Q')
   case "$opt" in
     1) for p in $(preset_packages basic); do install_pkg "$p"; done ;;
     2) for p in $(preset_packages developer); do install_pkg "$p"; done ;;
