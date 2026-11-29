@@ -23,10 +23,7 @@ export default {
     const url = new URL(request.url);
 
     if (target === 'browser') {
-      const targetUrl = `${env.PAGES_ORIGIN}${url.pathname === '/' ? '/' : url.pathname}${url.search}`;
-      return fetch(targetUrl, {
-        headers: { 'User-Agent': request.headers.get('User-Agent') || 'NexoraKit-Router' }
-      });
+      return fetch(request);
     }
 
     const scriptName = target === 'win' ? 'get.ps1' : 'get.sh';

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit System Info & Branded HTML Report Module.
 .DESCRIPTION
@@ -216,7 +216,7 @@ function Export-TechnicianJobReportHtml {
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>NexoraOne Solution — Job Report $([System.Net.WebUtility]::HtmlEncode($TicketNumber))</title>
+<title>NexoraOne Solution - Job Report $([System.Net.WebUtility]::HtmlEncode($TicketNumber))</title>
 <style>
   body { font-family: 'Segoe UI', sans-serif; color: #0f172a; margin: 36px; }
   .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 12px; }
@@ -231,7 +231,7 @@ function Export-TechnicianJobReportHtml {
 <body>
   <div class="head">
     <div>
-      <h1>NexoraOne Solution — Service Job Report</h1>
+      <h1>NexoraOne Solution &mdash; Service Job Report</h1>
       <div class="meta">Powered by NexoraKit &bull; https://nexorakit.nexoraonesolution.com</div>
     </div>
     <div class="meta" style="text-align:right;">
