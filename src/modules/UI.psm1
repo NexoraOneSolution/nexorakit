@@ -33,7 +33,7 @@ function Show-NexoraBanner {
         Write-Host "  $line" -ForegroundColor Cyan
     }
     Write-Host ''
-    Write-Host '  NexoraKit — Free All-in-One PC Setup Toolkit by NexoraOne Solution' -ForegroundColor White
+    Write-Host '  NexoraKit - Free All-in-One PC Setup Toolkit by NexoraOne Solution' -ForegroundColor White
     Write-Host '  One command. Every app. Clean PC.' -ForegroundColor DarkGray
     Write-Host '  Web: https://nexorakit.nexoraonesolution.com  |  Support: nexorakit-support@nexoraonesolution.com' -ForegroundColor DarkGray
     Write-Host ('  ' + ('-' * 76)) -ForegroundColor DarkCyan

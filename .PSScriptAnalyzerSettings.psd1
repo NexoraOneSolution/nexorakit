@@ -4,6 +4,8 @@
         'PSUseShouldProcessForStateChangingFunctions',
         'PSAvoidUsingEmptyCatchBlock',
         'PSReviewUnusedParameter',
-        'PSAvoidAssignmentToAutomaticVariable'
+        'PSAvoidAssignmentToAutomaticVariable',
+        'PSUseSingularNouns',
+        'PSAvoidUsingPlainTextForPassword'
     )
 }

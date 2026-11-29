@@ -15,12 +15,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Authenticode Sign Scripts (if certificate secret provided)
-        if: ${{ secrets.NEXORAKIT_CODESIGN_PFX != '' }}
         shell: powershell
         env:
           PFX_B64: ${{ secrets.NEXORAKIT_CODESIGN_PFX }}
           PFX_PASS: ${{ secrets.NEXORAKIT_CODESIGN_PASSWORD }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_B64)) { Write-Host 'No codesign secret; skipping.'; exit 0 }
           $pfxPath = Join-Path $env:TEMP 'codesign.pfx'
           [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
           $secPass = ConvertTo-SecureString $env:PFX_PASS -AsPlainText -Force
@@ -44,11 +44,11 @@ jobs:
           echo "BUNDLE_ZIP=$zip" >> $env:GITHUB_ENV
 
       - name: VirusTotal Scan (if API key provided)
-        if: ${{ secrets.NEXORAKIT_VIRUSTOTAL_API_KEY != '' }}
         shell: pwsh
         env:
           VT_KEY: ${{ secrets.NEXORAKIT_VIRUSTOTAL_API_KEY }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:VT_KEY)) { Write-Host 'No VirusTotal key; skipping.'; exit 0 }
           $hash = (Get-FileHash -Path $env:BUNDLE_ZIP -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "VirusTotal report URL: https://www.virustotal.com/gui/file/$hash"
 
@@ -62,13 +62,13 @@ jobs:
           generate_release_notes: true
 
       - name: Build & Upload Offline Pack to Cloudflare R2 (if R2 secrets configured)
-        if: ${{ secrets.NEXORAKIT_R2_ACCESS_KEY_ID != '' }}
         shell: pwsh
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.NEXORAKIT_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.NEXORAKIT_R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.NEXORAKIT_R2_ACCOUNT_ID }}
         run: |
+          if ([string]::IsNullOrWhiteSpace($env:AWS_ACCESS_KEY_ID)) { Write-Host 'No R2 secrets; skipping.'; exit 0 }
           $res = ./tools/Build-OfflinePack.ps1
           $ver = (Get-Content VERSION -Raw).Trim()
           $endpoint = "https://$env:R2_ACCOUNT_ID.r2.cloudflarestorage.com"
