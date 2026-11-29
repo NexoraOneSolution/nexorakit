@@ -259,9 +259,33 @@ function Export-TechnicianJobReportHtml {
     return [PSCustomObject]@{ Success = $true; Path = $OutputPath }
 }
 
+function New-SupportBundleZip {
+    [CmdletBinding()]
+    param([string]$OutputPath)
+
+    if (-not $OutputPath) {
+        $OutputPath = Join-Path -Path ([Environment]::GetFolderPath('Desktop')) -ChildPath ("NexoraKit-SupportBundle-{0}.zip" -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    }
+    $tmp = Join-Path -Path $env:TEMP -ChildPath ("nxk-sb-{0}" -f ([guid]::NewGuid().ToString('N')))
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    try {
+        [void](Export-SystemReportHtml -OutputPath (Join-Path $tmp 'system-report.html'))
+        $logsDir = Join-Path -Path $env:ProgramData -ChildPath 'NexoraKit\logs'
+        if (Test-Path -LiteralPath $logsDir) {
+            Copy-Item -LiteralPath $logsDir -Destination (Join-Path $tmp 'logs') -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        if (Test-Path -LiteralPath $OutputPath) { Remove-Item -LiteralPath $OutputPath -Force }
+        Compress-Archive -Path "$tmp\*" -DestinationPath $OutputPath -CompressionLevel Optimal
+        return [PSCustomObject]@{ Success = $true; Path = $OutputPath }
+    } finally {
+        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 Export-ModuleMember -Function @(
     'Get-SystemHardwareReport',
     'Export-BatteryReportHtml',
     'Export-SystemReportHtml',
-    'Export-TechnicianJobReportHtml'
+    'Export-TechnicianJobReportHtml',
+    'New-SupportBundleZip'
 )

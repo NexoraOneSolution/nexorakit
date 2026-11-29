@@ -117,7 +117,17 @@ function New-MigrationPack {
                 Copy-Item -LiteralPath $wp -Destination (Join-Path $wpDir (Split-Path -Leaf $wp)) -Force
                 $wallpaperSaved = $true
             }
-        } catch { }
+        } catch { Write-Verbose 'Wallpaper export skipped' }
+    }
+
+    # System & Battery Reports
+    $reportMod = Join-Path -Path $PSScriptRoot -ChildPath 'Report.psm1'
+    if (Test-Path -LiteralPath $reportMod) {
+        Import-Module $reportMod -Force
+        $repDir = Join-Path -Path $DestinationRoot -ChildPath 'reports'
+        New-Item -ItemType Directory -Path $repDir -Force | Out-Null
+        [void](Export-SystemReportHtml -OutputPath (Join-Path $repDir 'system-report.html'))
+        [void](Export-BatteryReportHtml -OutputPath (Join-Path $repDir 'battery-report.html'))
     }
 
     # Drivers
@@ -212,6 +222,19 @@ function Restore-MigrationPack {
     if ($WifiPassword -and $manifest.WifiSaved) {
         $wifiFile = Join-Path -Path $PackRoot -ChildPath 'wifi\wifi-profiles.nxkwifi'
         if (Test-Path -LiteralPath $wifiFile) { [void](Import-WifiProfilesEncrypted -BackupFile $wifiFile -Password $WifiPassword) }
+    }
+
+    # Wallpaper
+    if ($manifest.WallpaperSaved) {
+        $wpDir = Join-Path -Path $PackRoot -ChildPath 'wallpaper'
+        $wpFile = Get-ChildItem -LiteralPath $wpDir -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($wpFile) {
+            $localWpDir = Join-Path -Path $env:LocalAppData -ChildPath 'NexoraKit\wallpaper'
+            if (-not (Test-Path -LiteralPath $localWpDir)) { New-Item -ItemType Directory -Path $localWpDir -Force | Out-Null }
+            $dstWp = Join-Path -Path $localWpDir -ChildPath $wpFile.Name
+            Copy-Item -LiteralPath $wpFile.FullName -Destination $dstWp -Force
+            Set-ItemProperty -Path 'HKCU:\Control Panel\Desktop' -Name 'WallPaper' -Value $dstWp -ErrorAction SilentlyContinue
+        }
     }
 
     # Apps

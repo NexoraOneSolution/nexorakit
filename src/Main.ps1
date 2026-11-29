@@ -10,6 +10,7 @@ param(
     [string]$Preset,
     [string]$Apps,
     [string]$Tweaks,
+    [string]$Code,
     [string]$Action,
     [switch]$Silent,
     [switch]$Json,
@@ -649,6 +650,22 @@ try {
         }
 
         $queue = New-Object System.Collections.ArrayList
+        if ($Code) {
+            $cleanCode = $Code.Trim().ToUpperInvariant()
+            if ($cleanCode -notmatch '^NXK-') { $cleanCode = "NXK-$cleanCode" }
+            try {
+                $shared = Invoke-RestMethod -Uri "https://nexorakit-forms.nexoraonesolution.com/api/presets/$cleanCode" -TimeoutSec 10
+                if ($shared.apps) {
+                    $catalog = Get-AppCatalog -RootPath $RootDir -OSFamily $targetOS.Family
+                    foreach ($id in $shared.apps) {
+                        $m = $catalog | Where-Object { $_.id -ieq $id } | Select-Object -First 1
+                        if ($m) { [void]$queue.Add($m) }
+                    }
+                }
+            } catch {
+                Write-Status "Could not load share code '$cleanCode': $($_.Exception.Message)" -Level Warn
+            }
+        }
         if ($Preset) {
             foreach ($a in (Get-PresetApps -PresetName $Preset -RootPath $RootDir -OSFamily $targetOS.Family)) { [void]$queue.Add($a) }
         }
@@ -684,6 +701,22 @@ try {
         Write-Status "Silent mode: $($targetOS.Name) ($($targetOS.Architecture))." -Level Info
 
         $queue = New-Object System.Collections.ArrayList
+        if ($Code) {
+            $cleanCode = $Code.Trim().ToUpperInvariant()
+            if ($cleanCode -notmatch '^NXK-') { $cleanCode = "NXK-$cleanCode" }
+            try {
+                $shared = Invoke-RestMethod -Uri "https://nexorakit-forms.nexoraonesolution.com/api/presets/$cleanCode" -TimeoutSec 10
+                if ($shared.apps) {
+                    $catalog = Get-AppCatalog -RootPath $RootDir -OSFamily $targetOS.Family
+                    foreach ($id in $shared.apps) {
+                        $m = $catalog | Where-Object { $_.id -ieq $id } | Select-Object -First 1
+                        if ($m) { [void]$queue.Add($m) }
+                    }
+                }
+            } catch {
+                Write-Status "Could not load share code '$cleanCode': $($_.Exception.Message)" -Level Warn
+            }
+        }
         if ($Preset) {
             $presetApps = Get-PresetApps -PresetName $Preset -RootPath $RootDir -OSFamily $targetOS.Family
             foreach ($a in $presetApps) { [void]$queue.Add($a) }
