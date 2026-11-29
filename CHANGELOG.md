@@ -5,6 +5,24 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/NexoraOneSolution/nexorakit/compare/nexorakit-v1.0.0...nexorakit-v1.1.0) (2026-11-29)
+
+
+### Features
+
+* add wallpaper restore, battery/system reports to migration pack, support bundle, and -Code share flag ([5c4ef27](https://github.com/NexoraOneSolution/nexorakit/commit/5c4ef27c1aaed0bd64c2ec6576043aaa353f8314))
+* initial NexoraKit phases 1-9 implementation ([a3f0256](https://github.com/NexoraOneSolution/nexorakit/commit/a3f02565f5c3894ecd27e245d7b39dbe3141fcfa))
+* **phase-10:** add standout health, security, journal, disk/dns/wu tools, unattended XML, and job report ([af3fd57](https://github.com/NexoraOneSolution/nexorakit/commit/af3fd5705631053708f5c491d02bc49c8c97dae1))
+
+
+### Bug Fixes
+
+* **ci:** pin Pester 3.4.0, use npm install, fix shellcheck, add PSScriptAnalyzer settings ([4c3f883](https://github.com/NexoraOneSolution/nexorakit/commit/4c3f883128078fc907f2049ceadb72655622dba8))
+* **ci:** resolve remaining PSScriptAnalyzer rules and release workflow secrets check ([cddf1be](https://github.com/NexoraOneSolution/nexorakit/commit/cddf1becc7a68b12777d5b4113ca8dfee28d940d))
+* **release:** bump VERSION via release-please and dispatch the signed build ([#12](https://github.com/NexoraOneSolution/nexorakit/issues/12)) ([9b8ce80](https://github.com/NexoraOneSolution/nexorakit/commit/9b8ce808590888a6667aeafc2680a7fe7714bd43))
+* resolve Report.psm1 BOM lint warning and router 522 browser origin ([79bc995](https://github.com/NexoraOneSolution/nexorakit/commit/79bc995513666379d34fcc686c830ee6f4e4ee2c))
+* **tauri:** remove broken beforeBuildCommand prefix and document OS release assets in README ([21170c1](https://github.com/NexoraOneSolution/nexorakit/commit/21170c1ec8d2f33189d820ce1304dfc77c6fb3ab))
+
 ## [Unreleased]
 
 ### Added
