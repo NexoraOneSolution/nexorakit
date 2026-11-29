@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build (e.g. v1.1.0)'
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -13,6 +21,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Stamp version from tag
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { Write-Error "Bad tag '$env:TAG'"; exit 1 }
+          $ver = $env:TAG.TrimStart('v')
+          [IO.File]::WriteAllText('VERSION', "$ver`n")
+          $sh = [IO.File]::ReadAllText('get.sh') -replace 'NEXORAKIT_VERSION="[^"]*"', "NEXORAKIT_VERSION=`"$ver`""
+          [IO.File]::WriteAllText('get.sh', $sh)
 
       - name: Authenticode Sign Scripts (if certificate secret provided)
         shell: powershell
@@ -33,7 +52,7 @@ jobs:
       - name: Build Lite Online Bundle & SHA256SUMS
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = $env:TAG
           $ver = $tag.TrimStart('v')
           New-Item -ItemType Directory -Path dist/stage -Force | Out-Null
           Copy-Item -Path src, catalog, assets, get.ps1, Start.cmd, Uninstall.ps1, VERSION, LICENSE, THIRD_PARTY_LICENSES.md, README.md -Destination dist/stage -Recurse -Force
@@ -79,6 +98,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
           files: |
             dist/NexoraKit-*.zip
             dist/SHA256SUMS
