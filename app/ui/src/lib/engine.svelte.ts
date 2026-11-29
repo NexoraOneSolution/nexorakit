@@ -39,8 +39,13 @@ class EngineStore {
   log = $state<LogLine[]>([]);
   result = $state<'ok' | 'failed' | 'cancelled' | null>(null);
   panelOpen = $state(false);
+  /** File produced by the last task (e.g. a report), offered as "Show in folder". */
+  outputPath = $state<string | null>(null);
+  /** Increments after every finished task so pages can refresh their data. */
+  finishedCount = $state(0);
   #cancelled = false;
   #ready = false;
+  #toolError = '';
 
   get counts() {
     const c = { done: 0, skipped: 0, failed: 0, total: this.queue.length };
@@ -62,6 +67,15 @@ class EngineStore {
 
   /** Starts an engine task. `apps` lets the UI show the queue before the engine reports. */
   async start(action: string, arg: string | null, label: string, apps: { id: string; name: string }[] = []) {
+    return this.#launch('engine', label, apps, () => invoke('run_engine_action', { action, arg }));
+  }
+
+  /** Starts a Windows tool from src/AppBridge.ps1 (arguments go over stdin, never the command line). */
+  async startTool(tool: string, args: Record<string, unknown>, label: string, items: { id: string; name: string }[] = []) {
+    return this.#launch('tool', label, items, () => invoke('run_tool', { tool, args }));
+  }
+
+  async #launch(_mode: 'engine' | 'tool', label: string, items: { id: string; name: string }[], call: () => Promise<unknown>) {
     if (this.running) {
       toasts.push('warning', 'A task is already running', 'Wait for it to finish or cancel it first.');
       return false;
@@ -69,8 +83,9 @@ class EngineStore {
     this.label = label;
     this.progress = 0;
     this.result = null;
+    this.outputPath = null;
     this.#cancelled = false;
-    this.queue = apps.map((a) => ({ id: a.id, name: a.name, state: 'queued' as ItemState, message: 'Waiting' }));
+    this.queue = items.map((a) => ({ id: a.id, name: a.name, state: 'queued' as ItemState, message: 'Waiting' }));
     this.log = [];
     this.#addLog('info', `${label} started`);
     this.panelOpen = true;
@@ -82,7 +97,7 @@ class EngineStore {
     }
     try {
       this.running = true;
-      await invoke('run_engine_action', { action, arg });
+      await call();
       return true;
     } catch (err) {
       this.running = false;
@@ -102,6 +117,8 @@ class EngineStore {
 
   #onEvent(ev: EngineEvent) {
     if (typeof ev.progress === 'number' && ev.progress > this.progress) this.progress = Math.min(100, ev.progress);
+    if (ev.data && typeof ev.data.path === 'string' && ev.data.path) this.outputPath = ev.data.path;
+    if (ev.type === 'error') this.#toolError = ev.message;
     if (ev.appId) {
       const state = ev.type === 'result' ? toItemState(ev.status) : 'working';
       const idx = this.queue.findIndex((q) => q.id === ev.appId);
@@ -125,13 +142,16 @@ class EngineStore {
       toasts.push('warning', `${this.label} cancelled`);
     } else if (ev.status !== 'OK' || c.failed > 0) {
       this.result = 'failed';
-      toasts.push('error', `${this.label} finished with problems`, c.total ? `${c.failed} of ${c.total} failed. Open the task panel for details.` : ev.message, 8000);
+      const detail = this.#toolError || (c.total ? `${c.failed} of ${c.total} failed. Open the task panel for details.` : ev.message);
+      toasts.push('error', `${this.label} finished with problems`, detail, 8000);
     } else {
       this.result = 'ok';
       toasts.push('success', `${this.label} complete`, c.total ? `${c.done} installed, ${c.skipped} already up to date.` : undefined);
     }
     this.#addLog(this.result === 'ok' ? 'ok' : 'warn', `${this.label}: ${this.result}`);
     settings.lastTask = { label: this.label, result: this.result, at: new Date().toISOString() };
+    this.#toolError = '';
+    this.finishedCount++;
   }
 
   #addLog(level: LogLine['level'], text: string) {

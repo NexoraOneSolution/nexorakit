@@ -1,15 +1,27 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "NexoraKit: only allowlisted Rust commands, signed updates, restart after update and opening https links. No shell or filesystem access from the UI.",
-  "windows": ["main"],
+  "description": "NexoraKit: only allowlisted Rust commands, signed updates, restart after update, OS file dialogs, revealing generated reports in Explorer and opening https links. No shell or filesystem access from the UI.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:default",
     "updater:default",
     "process:allow-restart",
     {
       "identifier": "opener:allow-open-url",
-      "allow": [{ "url": "https://*" }, { "url": "mailto:*" }]
-    }
+      "allow": [
+        {
+          "url": "https://*"
+        },
+        {
+          "url": "mailto:*"
+        }
+      ]
+    },
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "opener:allow-reveal-item-in-dir"
   ]
 }

@@ -37,7 +37,19 @@ export interface EngineEvent {
   status: string;
   progress: number;
   message: string;
+  data?: { path?: string | null } & Record<string, unknown>;
 }
+
+export interface TweakItem {
+  id: string;
+  name: string;
+  description?: string;
+  applied: boolean;
+}
+
+export type PageId =
+  | 'home' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
+  | 'maintenance' | 'backup' | 'usb' | 'licensing' | 'settings' | 'about';
 
 export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';
 
@@ -49,4 +61,3 @@ export interface PaletteCommand {
   run: () => void;
 }
 
-export type PageId = 'home' | 'install' | 'updates' | 'maintenance' | 'settings' | 'about';

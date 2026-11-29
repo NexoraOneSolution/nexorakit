@@ -10,6 +10,12 @@
   import Install from './pages/Install.svelte';
   import Updates from './pages/Updates.svelte';
   import Maintenance from './pages/Maintenance.svelte';
+  import Health from './pages/Health.svelte';
+  import Debloat from './pages/Debloat.svelte';
+  import Performance from './pages/Performance.svelte';
+  import Backup from './pages/Backup.svelte';
+  import Usb from './pages/Usb.svelte';
+  import Licensing from './pages/Licensing.svelte';
   import Settings from './pages/Settings.svelte';
   import About from './pages/About.svelte';
   import { getPlatformInfo } from './lib/tauri';
@@ -29,12 +35,20 @@
   const versionLabel = $derived(/^\d/.test(platform.version) ? `v${platform.version}` : platform.version || '');
   const osLabel = $derived(({ windows: 'Windows', macos: 'macOS', linux: 'Linux' } as Record<string, string>)[platform.os] ?? platform.os);
 
-  const nav: { id: PageId; label: string; icon: string }[] = [
+  type NavItem = { id: PageId; label: string; icon: string; windowsOnly?: boolean; group?: string };
+  const allNav: NavItem[] = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'install', label: 'Install apps', icon: 'download' },
     { id: 'updates', label: 'Updates', icon: 'refresh' },
-    { id: 'maintenance', label: 'Clean & repair', icon: 'wrench' }
+    { id: 'health', label: 'PC health', icon: 'shield', windowsOnly: true, group: 'Optimize' },
+    { id: 'debloat', label: 'Debloat & privacy', icon: 'sparkles', windowsOnly: true, group: 'Optimize' },
+    { id: 'performance', label: 'Performance', icon: 'rocket', windowsOnly: true, group: 'Optimize' },
+    { id: 'maintenance', label: 'Repair & clean', icon: 'wrench', group: 'Optimize' },
+    { id: 'backup', label: 'Backup & restore', icon: 'package', windowsOnly: true, group: 'Tools' },
+    { id: 'usb', label: 'USB maker', icon: 'download', windowsOnly: true, group: 'Tools' },
+    { id: 'licensing', label: 'Licensing', icon: 'lock', windowsOnly: true, group: 'Tools' }
   ];
+  const nav = $derived(allNav.filter((n) => !n.windowsOnly || platform.os === 'windows'));
   const navBottom: { id: PageId; label: string; icon: string }[] = [
     { id: 'settings', label: 'Settings', icon: 'settings' },
     { id: 'about', label: 'About', icon: 'info' }
@@ -47,7 +61,6 @@
   }
   const updateAll = () => engine.start('update-all', null, 'Updating all apps');
   const cleanup = () => engine.start('cleanup', null, 'Freeing up space');
-  const runMaint = (action: 'cleanup' | 'report' | 'detect', label: string) => engine.start(action, null, label);
 
   const commands = $derived<PaletteCommand[]>([
     ...[...nav, ...navBottom].map((n) => ({ id: 'go:' + n.id, label: `Go to ${n.label}`, icon: n.icon, run: () => (page = n.id) })),
@@ -68,7 +81,10 @@
   function onKey(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); paletteOpen = !paletteOpen; }
-    else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); page = [...nav, ...navBottom][Number(e.key) - 1].id; }
+    else if (mod && /^[1-9]$/.test(e.key)) {
+      const target = nav[Number(e.key) - 1];
+      if (target) { e.preventDefault(); page = target.id; }
+    }
   }
 
   onMount(() => {
@@ -112,8 +128,9 @@
       <Icon name="search" size={15} /> <span>Search</span> <kbd>Ctrl K</kbd>
     </button>
 
-    <nav aria-label="Main">
-      {#each nav as n (n.id)}
+    <nav aria-label="Main" class="mainnav">
+      {#each nav as n, i (n.id)}
+        {#if n.group && n.group !== nav[i - 1]?.group}<div class="navgroup muted">{n.group}</div>{/if}
         <button class="nav" class:on={page === n.id} aria-current={page === n.id ? 'page' : undefined} onclick={() => (page = n.id)}>
           <Icon name={n.icon} size={18} /> {n.label}
           {#if n.id === 'updates' && updater.phase === 'available'}<span class="pip" title="Update available"></span>{/if}
@@ -146,7 +163,19 @@
           {:else if page === 'updates'}
             <Updates version={platform.version} {updateAll} />
           {:else if page === 'maintenance'}
-            <Maintenance os={platform.os} run={runMaint} />
+            <Maintenance os={platform.os} {cleanup} />
+          {:else if page === 'health'}
+            <Health />
+          {:else if page === 'debloat'}
+            <Debloat />
+          {:else if page === 'performance'}
+            <Performance />
+          {:else if page === 'backup'}
+            <Backup />
+          {:else if page === 'usb'}
+            <Usb />
+          {:else if page === 'licensing'}
+            <Licensing />
           {:else if page === 'settings'}
             <Settings openWizard={() => (wizardOpen = true)} />
           {:else}

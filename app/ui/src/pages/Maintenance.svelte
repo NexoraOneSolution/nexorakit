@@ -2,51 +2,115 @@
   import Icon from '../components/Icon.svelte';
   import { engine } from '../lib/engine.svelte';
 
-  let { os, run }: { os: string; run: (action: 'cleanup' | 'report' | 'detect', label: string) => void } = $props();
+  let { os, cleanup }: { os: string; cleanup: () => void } = $props();
 
-  const items = $derived([
-    { action: 'cleanup' as const, icon: 'trash', title: 'Free up space', body: os === 'windows'
-        ? 'Removes temp files, the Windows Update cache, thumbnail and browser caches (close your browsers first), and empties the Recycle Bin.'
-        : os === 'macos' ? 'Runs brew cleanup, clears user caches and flushes DNS.' : 'Cleans the package cache, old logs and unused Flatpak runtimes.',
-      cta: 'Clean up' },
-    ...(os === 'windows' ? [{ action: 'report' as const, icon: 'file', title: 'System report', body: 'Creates a branded HTML report with hardware, disk health, battery, installed apps and licence status. Great for customers.', cta: 'Create report' }] : []),
-    { action: 'detect' as const, icon: 'cpu', title: 'Check this PC', body: 'Detects the operating system, architecture and package managers NexoraKit can use.', cta: 'Run check' }
-  ]);
+  const repairs = [
+    { id: 'sfc', label: 'Check system files', hint: 'SFC scan: finds and repairs damaged Windows files.', slow: true },
+    { id: 'dism', label: 'Repair Windows image', hint: 'DISM RestoreHealth: fixes the component store SFC relies on.', slow: true },
+    { id: 'wu', label: 'Fix Windows Update', hint: 'Resets update services and the download cache.' },
+    { id: 'network', label: 'Fix internet connection', hint: 'Resets Winsock and TCP/IP and flushes DNS. Restart afterwards.' },
+    { id: 'store', label: 'Fix Microsoft Store', hint: 'Clears the Store cache.' },
+    { id: 'spooler', label: 'Fix printing', hint: 'Restarts the print spooler and clears stuck print jobs.' },
+    { id: 'search', label: 'Fix Windows Search', hint: 'Rebuilds the search index.' }
+  ];
+  let picked = $state<string[]>([]);
+  let technician = $state('');
+
+  function runRepairs() {
+    const items = repairs.filter((r) => picked.includes(r.id)).map((r) => ({ id: r.id, name: r.label }));
+    engine.startTool('repair.run', { ids: picked }, `Running ${items.length} ${items.length === 1 ? 'repair' : 'repairs'}`, items);
+  }
+  function toggle(id: string) {
+    picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
+  }
 </script>
 
 <div class="page">
   <header class="ph">
     <div>
-      <h1>Clean & repair</h1>
-      <p class="muted">Safe maintenance tasks. Each one shows exactly what it did in the task panel.</p>
+      <h1>Repair & clean</h1>
+      <p class="muted">Free up space, fix common Windows problems and create reports.</p>
     </div>
   </header>
 
-  <div class="list">
-    {#each items as it (it.action)}
-      <section class="card row">
-        <span class="big"><Icon name={it.icon} size={22} /></span>
-        <div class="grow">
-          <h3>{it.title}</h3>
-          <p class="muted">{it.body}</p>
-        </div>
-        <button class="btn" disabled={engine.running} onclick={() => run(it.action, it.title)}>{it.cta}</button>
-      </section>
-    {/each}
-  </div>
+  <section class="card row">
+    <span class="big"><Icon name="trash" size={22} /></span>
+    <div class="grow">
+      <h3>Free up space</h3>
+      <p class="muted small">{os === 'windows'
+        ? 'Removes temp files, the Windows Update cache, thumbnail and browser caches (close your browsers first), and empties the Recycle Bin.'
+        : os === 'macos' ? 'Runs brew cleanup, clears user caches and flushes DNS.' : 'Cleans the package cache, old logs and unused Flatpak runtimes.'}</p>
+    </div>
+    <button class="btn primary" disabled={engine.running} onclick={cleanup}>Clean up</button>
+  </section>
 
   {#if os === 'windows'}
-    <p class="muted small more"><Icon name="info" size={14} /> Debloat, privacy, repair, driver backup, Wi-Fi backup and the USB maker are available in the NexoraKit console (<code>nexorakit</code> in any terminal). They’re coming to the app next.</p>
+    <section class="card">
+      <div class="headrow">
+        <h3><Icon name="wrench" size={16} /> Fix problems</h3>
+        <button class="link small" onclick={() => (picked = picked.length === repairs.length ? [] : repairs.map((r) => r.id))}>{picked.length === repairs.length ? 'Unselect all' : 'Select all'}</button>
+      </div>
+      <ul class="repairs">
+        {#each repairs as r (r.id)}
+          {@const on = picked.includes(r.id)}
+          <li>
+            <button class="rep" class:on role="checkbox" aria-checked={on} onclick={() => toggle(r.id)}>
+              <span class="tick"><Icon name="check" size={12} stroke={3} /></span>
+              <span class="t"><b>{r.label}</b><span class="muted small">{r.hint}{r.slow ? ' Can take 10–30 minutes.' : ''}</span></span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      <div class="foot">
+        <button class="btn ghost" disabled={engine.running} onclick={() => engine.startTool('restore.point', {}, 'Creating a restore point')}><Icon name="shield" size={15} /> Create restore point</button>
+        <button class="btn primary" disabled={engine.running || picked.length === 0} onclick={runRepairs}>Run {picked.length || ''} selected</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3><Icon name="file" size={16} /> Reports</h3>
+      <div class="reports">
+        <div class="rp">
+          <b>System report</b>
+          <span class="muted small">Branded HTML report: hardware, disk health, battery, installed apps and licence status. Saved to the Desktop.</span>
+          <div class="inline">
+            <input bind:value={technician} placeholder="Technician name (optional)" maxlength="80" aria-label="Technician name" />
+            <button class="btn" disabled={engine.running} onclick={() => engine.startTool('report.system', { technician }, 'Creating system report')}>Create</button>
+          </div>
+        </div>
+        <div class="rp">
+          <b>Battery health</b>
+          <span class="muted small">Laptop battery capacity and wear (Windows battery report).</span>
+          <button class="btn" disabled={engine.running} onclick={() => engine.startTool('report.battery', {}, 'Creating battery report')}>Create</button>
+        </div>
+        <div class="rp">
+          <b>Support bundle</b>
+          <span class="muted small">Zips NexoraKit logs and system info so you can attach them to a support request. Nothing is uploaded.</span>
+          <button class="btn" disabled={engine.running} onclick={() => engine.startTool('report.support', {}, 'Creating support bundle')}>Create</button>
+        </div>
+      </div>
+    </section>
   {/if}
 </div>
 
 <style>
-  .list { display: grid; gap: 10px; }
-  .row { display: flex; align-items: center; gap: 16px; margin: 0; }
+  .row { display: flex; align-items: center; gap: 16px; }
   .grow { flex: 1; min-width: 0; }
   .big { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--accent); flex: none; }
-  h3 { margin: 0 0 2px; font-size: 15px; }
-  p { margin: 0; line-height: 1.5; }
-  .more { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
-  code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+  h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 15px; }
+  p { margin: 0; }
+  .headrow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .repairs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+  .rep { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: all var(--t-fast); }
+  .rep:hover { border-color: var(--border-strong); }
+  .rep.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .rep .t { display: grid; gap: 2px; }
+  .tick { margin-top: 2px; width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; border: 1.5px solid var(--border-strong); color: transparent; flex: none; }
+  .on .tick { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
+  .rp { display: grid; gap: 6px; align-content: start; justify-items: start; padding: 14px; border-radius: var(--r-md); background: var(--surface-2); }
+  .inline { display: flex; gap: 8px; width: 100%; }
+  input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
 </style>

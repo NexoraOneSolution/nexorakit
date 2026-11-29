@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { spawn } from 'node:child_process';
 
 const catalogDir = resolve(__dirname, '../../catalog');
 
@@ -21,6 +22,24 @@ function devCatalog(): Plugin {
         }
         res.setHeader('Content-Type', 'application/json');
         res.end(body);
+      });
+
+      // Dev-only: run read-only bridge queries for real so the browser preview shows real data.
+      const queries = new Set(['health.overview', 'tweaks.list', 'bloat.list', 'startup.list', 'license.status', 'usb.list', 'journal.list']);
+      server.middlewares.use('/__tool', (req, res) => {
+        const tool = decodeURIComponent((req.url ?? '').replace(/^\//, ''));
+        res.setHeader('Content-Type', 'application/json');
+        if (process.platform !== 'win32' || !queries.has(tool)) { res.statusCode = 404; res.end('{"error":"not available"}'); return; }
+        const bridge = resolve(__dirname, '../../src/AppBridge.ps1');
+        const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', bridge, '-Tool', tool]);
+        let out = '';
+        p.stdout.on('data', (d) => (out += d));
+        p.on('close', () => {
+          const ev = out.split(/\r?\n/).filter((l) => l.startsWith('{')).map((l) => JSON.parse(l)).find((e) => e.type === 'data' || e.type === 'error');
+          if (!ev || ev.type === 'error') { res.statusCode = 500; res.end(JSON.stringify({ error: ev?.message ?? 'no data' })); return; }
+          res.end(JSON.stringify(ev.data ?? null));
+        });
+        p.stdin.end('{}');
       });
     }
   };

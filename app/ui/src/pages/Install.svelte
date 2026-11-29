@@ -10,7 +10,7 @@
   $effect(() => { settings.selection = selected; });
 </script>
 
-<div class="page with-bar">
+<div class="page">
   <header class="ph">
     <div>
       <h1>Install apps</h1>
@@ -32,13 +32,5 @@
   </div>
 {/if}
 
-<style>
-  .with-bar { padding-bottom: 84px; }
-  .actionbar {
-    position: absolute; left: 24px; right: 24px; bottom: 16px; display: flex; align-items: center; gap: 12px;
-    padding: 10px 10px 10px 18px; border-radius: var(--r-lg); background: var(--surface-elevated);
-    border: 1px solid var(--border); box-shadow: var(--shadow-lg); animation: up var(--t-med) cubic-bezier(.2,.9,.3,1.1);
-  }
-  .spacer { flex: 1; }
-  @keyframes up { from { transform: translateY(16px); opacity: 0; } }
+<style>
 </style>

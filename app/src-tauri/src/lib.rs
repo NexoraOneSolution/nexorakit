@@ -15,13 +15,16 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(engine::EngineState::default())
         .invoke_handler(tauri::generate_handler![
             engine::get_platform_info,
             engine::get_catalog,
             engine::is_engine_running,
             engine::run_engine_action,
-            engine::cancel_engine
+            engine::cancel_engine,
+            engine::run_tool,
+            engine::tool_query
         ])
         .run(tauri::generate_context!())
         .expect("error while running NexoraKit");

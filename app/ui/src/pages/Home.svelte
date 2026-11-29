@@ -63,8 +63,8 @@
     {/if}
     <button class="tile" onclick={() => go('maintenance')}>
       <Icon name="wrench" size={22} />
-      <b>Clean & repair</b>
-      <span class="muted small">Reports and maintenance tools</span>
+      <b>Repair & clean</b>
+      <span class="muted small">Fix problems, reports and cleanup</span>
     </button>
   </div>
 
@@ -75,14 +75,14 @@
         <dt>System</dt><dd>{osLabel}</dd>
         <dt>Architecture</dt><dd>{platform.arch}</dd>
         <dt>NexoraKit</dt><dd>{fmtVersion(platform.version)}
-          {#if updater.phase === 'available'}<button class="link small" onclick={() => go('updates')}>· {updater.version} available</button>{/if}
+          {#if updater.phase === 'available'}<button class="link small" onclick={() => go('updates')}>Â· {updater.version} available</button>{/if}
         </dd>
       </dl>
     </section>
     <section class="card">
       <h3><Icon name="info" size={16} /> Last activity</h3>
       {#if last}
-        <p class="la"><span class="dotc {last.result}"></span><b>{last.label}</b> <span class="muted">· {last.result === 'ok' ? 'completed' : last.result} · {ago(last.at)}</span></p>
+        <p class="la"><span class="dotc {last.result}"></span><b>{last.label}</b> <span class="muted">Â· {last.result === 'ok' ? 'completed' : last.result} Â· {ago(last.at)}</span></p>
       {:else}
         <p class="muted">Nothing yet. Start by setting up this PC.</p>
       {/if}
