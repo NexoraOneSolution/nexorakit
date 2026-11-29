@@ -5,9 +5,7 @@
       "release-type": "simple",
       "package-name": "nexorakit",
       "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        "VERSION"
-      ]
+      "version-file": "VERSION"
     }
   }
 }
