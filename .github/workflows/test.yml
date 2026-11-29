@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  pester:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Pester Tests
+        shell: powershell
+        run: |
+          $res = Invoke-Pester -Path ./tests -PassThru
+          if ($res.FailedCount -gt 0) { exit 1 }
+
+  workers-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test nexorakit-router
+        working-directory: infra/nexorakit-router
+        run: npm ci && npm test
+      - name: Test nexorakit-forms
+        working-directory: infra/nexorakit-forms
+        run: npm ci && npm test

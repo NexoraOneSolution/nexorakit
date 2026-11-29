@@ -1,0 +1,14 @@
+<Configuration>
+  <VGpu>Enable</VGpu>
+  <Networking>Enable</Networking>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>d:\AI\Antigravity IDE\projects\nexorakit</HostFolder>
+      <SandboxFolder>C:\NexoraKit</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>cmd.exe /c start "" "C:\NexoraKit\Start.cmd"</Command>
+  </LogonCommand>
+</Configuration>

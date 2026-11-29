@@ -1,0 +1,39 @@
+name: Lint & Schema Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  powershell-lint:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PSScriptAnalyzer
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+      - name: Run PSScriptAnalyzer (zero warnings)
+        shell: pwsh
+        run: |
+          $results = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Warning,Error
+          if ($results) {
+            $results | Format-Table -AutoSize
+            exit 1
+          }
+      - name: Validate Catalog Schema & officialDomain
+        shell: pwsh
+        run: ./tools/Test-CatalogSchema.ps1
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run shellcheck on get.sh (if present)
+        run: |
+          if [ -f get.sh ]; then
+            shellcheck get.sh
+          else
+            echo "get.sh not added yet (Phase 8)"
+          fi

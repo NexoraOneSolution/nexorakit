@@ -1,0 +1,19 @@
+{
+  "id": "gamer",
+  "name": "Gamer",
+  "description": "Game launchers, voice chat, streaming, GPU monitoring, and game runtimes",
+  "apps": [
+    "chrome",
+    "discord",
+    "steam",
+    "epicgames",
+    "gog-galaxy",
+    "obs",
+    "spotify",
+    "7zip",
+    "msi-afterburner",
+    "vcredist-x64",
+    "vcredist-x86",
+    "directx-runtime"
+  ]
+}

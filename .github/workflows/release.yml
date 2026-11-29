@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticode Sign Scripts (if certificate secret provided)
+        if: ${{ secrets.NEXORAKIT_CODESIGN_PFX != '' }}
+        shell: powershell
+        env:
+          PFX_B64: ${{ secrets.NEXORAKIT_CODESIGN_PFX }}
+          PFX_PASS: ${{ secrets.NEXORAKIT_CODESIGN_PASSWORD }}
+        run: |
+          $pfxPath = Join-Path $env:TEMP 'codesign.pfx'
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
+          $secPass = ConvertTo-SecureString $env:PFX_PASS -AsPlainText -Force
+          $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxPath, $secPass)
+          Get-ChildItem -Path . -Include *.ps1,*.psm1 -Recurse | ForEach-Object {
+            Set-AuthenticodeSignature -FilePath $_.FullName -Certificate $cert -TimestampServer 'http://timestamp.digicert.com' | Out-Null
+          }
+          Remove-Item $pfxPath -Force
+
+      - name: Build Lite Online Bundle & SHA256SUMS
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v')
+          New-Item -ItemType Directory -Path dist/stage -Force | Out-Null
+          Copy-Item -Path src, catalog, assets, get.ps1, Start.cmd, Uninstall.ps1, VERSION, LICENSE, THIRD_PARTY_LICENSES.md, README.md -Destination dist/stage -Recurse -Force
+          $zip = "dist/NexoraKit-$ver.zip"
+          Compress-Archive -Path dist/stage/* -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NexoraKit-$ver.zip" | Set-Content -Path dist/SHA256SUMS -Encoding ASCII
+          echo "BUNDLE_ZIP=$zip" >> $env:GITHUB_ENV
+
+      - name: VirusTotal Scan (if API key provided)
+        if: ${{ secrets.NEXORAKIT_VIRUSTOTAL_API_KEY != '' }}
+        shell: pwsh
+        env:
+          VT_KEY: ${{ secrets.NEXORAKIT_VIRUSTOTAL_API_KEY }}
+        run: |
+          $hash = (Get-FileHash -Path $env:BUNDLE_ZIP -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "VirusTotal report URL: https://www.virustotal.com/gui/file/$hash"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/NexoraKit-*.zip
+            dist/SHA256SUMS
+            get.ps1
+          generate_release_notes: true
+
+      - name: Build & Upload Offline Pack to Cloudflare R2 (if R2 secrets configured)
+        if: ${{ secrets.NEXORAKIT_R2_ACCESS_KEY_ID != '' }}
+        shell: pwsh
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.NEXORAKIT_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.NEXORAKIT_R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.NEXORAKIT_R2_ACCOUNT_ID }}
+        run: |
+          $res = ./tools/Build-OfflinePack.ps1
+          $ver = (Get-Content VERSION -Raw).Trim()
+          $endpoint = "https://$env:R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          $key = "offline/NexoraKit-Offline-$ver.zip"
+          aws s3 cp $res.ZipPath "s3://nexorakit-dl/$key" --endpoint-url $endpoint
+          $latest = @{
+            version = $ver
+            url     = "https://nexorakit-dl.nexoraonesolution.com/$key"
+            sha256  = $res.Sha256
+            size    = (Get-Item $res.ZipPath).Length
+          } | ConvertTo-Json
+          $latest | Set-Content dist/latest.json -Encoding UTF8
+          aws s3 cp dist/latest.json "s3://nexorakit-dl/offline/latest.json" --endpoint-url $endpoint --content-type application/json

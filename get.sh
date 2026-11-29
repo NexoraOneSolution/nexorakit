@@ -1,0 +1,266 @@
+#!/bin/sh
+# NexoraKit Linux & macOS POSIX Bootstrapper and Engine
+# Usage: curl -fsSL https://nexorakit.nexoraonesolution.com | sh
+
+set -eu
+
+NEXORAKIT_VERSION="1.0.0"
+NEXORAKIT_URL="https://nexorakit.nexoraonesolution.com"
+GITHUB_REPO="NexoraOneSolution/nexorakit"
+
+JSON_MODE=0
+SILENT_MODE=0
+PRESET=""
+APPS=""
+ACTION=""
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -Json|--json) JSON_MODE=1; shift ;;
+    -Silent|--silent) SILENT_MODE=1; shift ;;
+    -Preset|--preset) PRESET="${2:-}"; shift 2 ;;
+    -Apps|--apps) APPS="${2:-}"; shift 2 ;;
+    -Action|--action) ACTION="${2:-}"; shift 2 ;;
+    -Install|--install) ACTION="install-self"; shift ;;
+    *) shift ;;
+  esac
+done
+
+emit_event() {
+  ev_type="$1"
+  ev_step="$2"
+  ev_app="$3"
+  ev_status="$4"
+  ev_prog="$5"
+  ev_msg="$6"
+  if [ "$JSON_MODE" -eq 1 ]; then
+    printf '{"type":"%s","step":"%s","appId":"%s","status":"%s","progress":%s,"message":"%s"}\n' \
+      "$ev_type" "$ev_step" "$ev_app" "$ev_status" "$ev_prog" "$ev_msg"
+  else
+    printf '  [%s] %s\n' "$ev_status" "$ev_msg"
+  fi
+}
+
+detect_os() {
+  UNAME_S=$(uname -s)
+  UNAME_M=$(uname -m)
+  case "$UNAME_M" in
+    x86_64|amd64) ARCH="x64" ;;
+    arm64|aarch64) ARCH="ARM64" ;;
+    *) ARCH="$UNAME_M" ;;
+  esac
+
+  OS_FAMILY="linux"
+  DISTRO="linux"
+  PKG_MGR="unknown"
+
+  if [ "$UNAME_S" = "Darwin" ]; then
+    OS_FAMILY="macos"
+    DISTRO="macos"
+    PKG_MGR="brew"
+  elif [ -f /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    DISTRO="${ID:-linux}"
+    if command -v apt-get >/dev/null 2>&1; then
+      PKG_MGR="apt"
+    elif command -v dnf >/dev/null 2>&1; then
+      PKG_MGR="dnf"
+    elif command -v pacman >/dev/null 2>&1; then
+      PKG_MGR="pacman"
+    elif command -v flatpak >/dev/null 2>&1; then
+      PKG_MGR="flatpak"
+    fi
+  fi
+}
+
+run_privileged() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  else
+    "$@"
+  fi
+}
+
+ensure_brew_macos() {
+  if [ "$OS_FAMILY" = "macos" ] && ! command -v brew >/dev/null 2>&1; then
+    printf 'Homebrew is not installed. Install Homebrew now? [y/N]: '
+    read -r ans
+    case "$ans" in
+      [Yy]*)
+        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        ;;
+      *)
+        emit_event "log" "brew" "" "Warn" 0 "Homebrew skipped. Some macOS installs require brew."
+        return 1
+        ;;
+    esac
+  fi
+  return 0
+}
+
+install_pkg() {
+  pkg_id="$1"
+  emit_event "progress" "install" "$pkg_id" "Installing" 50 "Installing $pkg_id via $PKG_MGR..."
+  case "$PKG_MGR" in
+    brew)
+      ensure_brew_macos || return 1
+      brew install "$pkg_id" >/dev/null 2>&1 || brew install --cask "$pkg_id" >/dev/null 2>&1
+      ;;
+    apt)
+      run_privileged apt-get update -qq
+      run_privileged apt-get install -y "$pkg_id"
+      ;;
+    dnf)
+      run_privileged dnf install -y "$pkg_id"
+      ;;
+    pacman)
+      run_privileged pacman -S --noconfirm --needed "$pkg_id"
+      ;;
+    flatpak)
+      flatpak install -y flathub "$pkg_id"
+      ;;
+    *)
+      emit_event "result" "install" "$pkg_id" "Failed" 100 "No supported package manager found."
+      return 1
+      ;;
+  esac
+  emit_event "result" "install" "$pkg_id" "OK" 100 "Installed $pkg_id"
+}
+
+run_cleanup() {
+  emit_event "progress" "cleanup" "" "Running" 20 "Running $OS_FAMILY system cleanup..."
+  if [ "$OS_FAMILY" = "macos" ]; then
+    if command -v brew >/dev/null 2>&1; then
+      brew cleanup >/dev/null 2>&1 || true
+    fi
+    rm -rf "$HOME/Library/Caches/com.apple.Safari" 2>/dev/null || true
+    run_privileged dscacheutil -flushcache >/dev/null 2>&1 || true
+    emit_event "result" "cleanup" "" "OK" 100 "macOS cleanup complete (brew cleanup, caches, DNS flush)."
+  else
+    case "$PKG_MGR" in
+      apt) run_privileged apt-get autoremove -y >/dev/null 2>&1 || true; run_privileged apt-get clean >/dev/null 2>&1 || true ;;
+      dnf) run_privileged dnf clean all >/dev/null 2>&1 || true ;;
+      pacman) run_privileged pacman -Sc --noconfirm >/dev/null 2>&1 || true ;;
+    esac
+    if command -v journalctl >/dev/null 2>&1; then
+      run_privileged journalctl --vacuum-time=7d >/dev/null 2>&1 || true
+    fi
+    if command -v flatpak >/dev/null 2>&1; then
+      flatpak uninstall --unused -y >/dev/null 2>&1 || true
+    fi
+    emit_event "result" "cleanup" "" "OK" 100 "Linux cleanup complete (package cache, journal vacuum, flatpak unused)."
+  fi
+}
+
+install_on_system() {
+  if [ "$OS_FAMILY" = "macos" ]; then
+    DEST="/usr/local/nexorakit"
+    run_privileged mkdir -p "$DEST"
+    run_privileged cp "$0" "$DEST/get.sh"
+    run_privileged chmod +x "$DEST/get.sh"
+    run_privileged ln -sf "$DEST/get.sh" /usr/local/bin/nexorakit
+    if command -v osacompile >/dev/null 2>&1; then
+      osacompile -e 'do shell script "/usr/local/bin/nexorakit"' -o "/Applications/NexoraKit.app" 2>/dev/null || true
+    fi
+    emit_event "result" "install-self" "" "OK" 100 "Installed NexoraKit to $DEST and /usr/local/bin/nexorakit"
+  else
+    DEST="/opt/nexorakit"
+    run_privileged mkdir -p "$DEST"
+    run_privileged cp "$0" "$DEST/get.sh"
+    run_privileged chmod +x "$DEST/get.sh"
+    run_privileged ln -sf "$DEST/get.sh" /usr/local/bin/nexorakit
+    if [ -d /usr/share/applications ]; then
+      printf '[Desktop Entry]\nName=NexoraKit\nExec=/usr/local/bin/nexorakit\nType=Application\nTerminal=true\nCategories=Utility;\n' | run_privileged tee /usr/share/applications/nexorakit.desktop >/dev/null
+    fi
+    emit_event "result" "install-self" "" "OK" 100 "Installed NexoraKit to $DEST and /usr/local/bin/nexorakit"
+  fi
+}
+
+preset_packages() {
+  case "$1" in
+    basic|Basic) echo "firefox vlc" ;;
+    office|Office) echo "firefox libreoffice vlc" ;;
+    developer|Developer) echo "firefox git python3 nodejs" ;;
+    *) echo "firefox vlc git" ;;
+  esac
+}
+
+detect_os
+
+if [ "$ACTION" = "detect" ]; then
+  emit_event "detect" "detect" "" "OK" 100 "OS=$OS_FAMILY Distro=$DISTRO Arch=$ARCH PkgMgr=$PKG_MGR"
+  exit 0
+fi
+
+if [ "$ACTION" = "cleanup" ]; then
+  run_cleanup
+  exit 0
+fi
+
+if [ "$ACTION" = "install-self" ]; then
+  install_on_system
+  exit 0
+fi
+
+if [ "$SILENT_MODE" -eq 1 ] || [ "$JSON_MODE" -eq 1 ]; then
+  if [ -n "$PRESET" ]; then
+    for p in $(preset_packages "$PRESET"); do
+      install_pkg "$p" || true
+    done
+  elif [ -n "$APPS" ]; then
+    OLD_IFS="$IFS"
+    IFS=','
+    for a in $APPS; do
+      install_pkg "$a" || true
+    done
+    IFS="$OLD_IFS"
+  else
+    emit_event "detect" "detect" "" "OK" 100 "OS=$OS_FAMILY Distro=$DISTRO Arch=$ARCH PkgMgr=$PKG_MGR"
+  fi
+  exit 0
+fi
+
+# Interactive menu (zenity / osascript / POSIX TUI)
+if [ "$OS_FAMILY" = "linux" ] && command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+  CHOICE=$(zenity --list --title="NexoraKit v$NEXORAKIT_VERSION" --text="Detected: $DISTRO ($ARCH) via $PKG_MGR" \
+    --column="Action" "Install Basic Preset" "Install Developer Preset" "System Cleanup" "Install NexoraKit on this PC" 2>/dev/null || echo "")
+  case "$CHOICE" in
+    "Install Basic Preset") for p in $(preset_packages basic); do install_pkg "$p"; done ;;
+    "Install Developer Preset") for p in $(preset_packages developer); do install_pkg "$p"; done ;;
+    "System Cleanup") run_cleanup ;;
+    "Install NexoraKit on this PC") install_on_system ;;
+  esac
+  exit 0
+fi
+
+if [ "$OS_FAMILY" = "macos" ] && command -v osascript >/dev/null 2>&1; then
+  CHOICE=$(osascript -e 'choose from list {"Install Basic Preset", "Install Developer Preset", "System Cleanup", "Install NexoraKit on this PC"} with title "NexoraKit" with prompt "Detected macOS ('"$ARCH"')"' 2>/dev/null || echo "false")
+  case "$CHOICE" in
+    *"Basic"*) for p in $(preset_packages basic); do install_pkg "$p"; done ;;
+    *"Developer"*) for p in $(preset_packages developer); do install_pkg "$p"; done ;;
+    *"Cleanup"*) run_cleanup ;;
+    *"Install NexoraKit"*) install_on_system ;;
+  esac
+  exit 0
+fi
+
+# POSIX TUI fallback
+printf '\n  NexoraKit v%s — NexoraOne Solution (%s)\n' "$NEXORAKIT_VERSION" "$NEXORAKIT_URL"
+printf '  Detected: %s (%s) | Package Manager: %s\n\n' "$DISTRO" "$ARCH" "$PKG_MGR"
+printf '  [1] Install Basic Preset (firefox, vlc)\n'
+printf '  [2] Install Developer Preset (firefox, git, python3, nodejs)\n'
+printf '  [3] System Cleanup\n'
+printf '  [4] Install NexoraKit on this PC\n'
+printf '  [Q] Quit\n\n'
+printf '  Select option: '
+read -r opt
+case "$opt" in
+  1) for p in $(preset_packages basic); do install_pkg "$p"; done ;;
+  2) for p in $(preset_packages developer); do install_pkg "$p"; done ;;
+  3) run_cleanup ;;
+  4) install_on_system ;;
+  *) printf '  Goodbye.\n' ;;
+esac

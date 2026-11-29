@@ -1,0 +1,18 @@
+{
+  "id": "office",
+  "name": "Office PC",
+  "description": "Productivity suite, PDF reader, communication, and essentials for office workstations",
+  "apps": [
+    "chrome",
+    "edge",
+    "libreoffice",
+    "adobereader",
+    "7zip",
+    "zoom",
+    "teams",
+    "vlc",
+    "greenshot",
+    "vcredist-x64",
+    "dotnet-desktop-8"
+  ]
+}

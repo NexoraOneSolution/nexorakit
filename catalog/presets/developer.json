@@ -1,0 +1,23 @@
+{
+  "id": "developer",
+  "name": "Developer",
+  "description": "Code editors, Git, runtimes, containers, API tools, and power utilities",
+  "apps": [
+    "firefox",
+    "vscode",
+    "git",
+    "python",
+    "nodejs",
+    "temurin-jdk",
+    "docker-desktop",
+    "postman",
+    "notepadpp",
+    "windowsterminal",
+    "powershell7",
+    "7zip",
+    "powertoys",
+    "dbeaver",
+    "vcredist-x64",
+    "dotnet-desktop-8"
+  ]
+}

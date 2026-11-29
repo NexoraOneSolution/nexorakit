@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexoraKit — One command. Every app. Clean PC.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">NexoraKit</div>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#faq">FAQ</a>
+        <a href="contact.html">Contact / Business</a>
+        <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="border-top:none;">
+      <h1>One command. Every app. Clean PC.</h1>
+      <p>Free, open-source all-in-one software installer and PC maintenance toolkit by <strong>NexoraOne Solution</strong>. Official vendor downloads only — online or completely offline.</p>
+
+      <div class="cmd-box">
+        <div class="tabs">
+          <button class="tab-btn" id="tabWin" type="button">Windows (PowerShell as Admin)</button>
+          <button class="tab-btn" id="tabUnix" type="button">Linux / macOS</button>
+        </div>
+        <div class="cmd-row">
+          <code class="cmd-code" id="cmdText">irm https://nexorakit.nexoraonesolution.com | iex</code>
+          <button class="btn" id="btnCopy" type="button">Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2>Everything you need for a fresh or slow PC</h2>
+      <div class="grid">
+        <div class="card"><h3>101+ Official Apps</h3><p>Installed silently via winget, Chocolatey, Homebrew, apt/dnf/pacman, or verified vendor URLs.</p></div>
+        <div class="card"><h3>6 Ready Presets</h3><p>Basic PC, Office PC, Developer, Gamer, IT Technician, Student — plus shareable custom JSON presets.</p></div>
+        <div class="card"><h3>Debloat &amp; Privacy</h3><p>Remove bloatware, disable ads, Copilot/Recall &amp; telemetry. Restore point created first; every tweak has Undo.</p></div>
+        <div class="card"><h3>Cleanup &amp; Repair</h3><p>Clean temp, Windows Update &amp; browser caches; run SFC, DISM, network &amp; store resets.</p></div>
+        <div class="card"><h3>Extra Technician Tools</h3><p>Encrypted Wi-Fi backup, user file &amp; PC migration, bootable Windows USB maker, and branded HTML reports.</p></div>
+        <div class="card"><h3>Full Offline Mode</h3><p>Build self-contained offline packs for air-gapped deployments with SHA256-verified local installers.</p></div>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <h2>Downloads</h2>
+      <p style="color:var(--muted);">Prefer an installer or offline pack instead of the one-line command?</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+        <a class="btn" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">Latest GitHub Release</a>
+        <a class="btn secondary" href="https://nexorakit-dl.nexoraonesolution.com/offline/latest.json">Offline Pack Manifest (R2)</a>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2>FAQ &amp; Trust</h2>
+      <div class="grid">
+        <div class="card"><h3>Is it safe?</h3><p>100% open source under MIT. Zero obfuscation, zero telemetry, and SHA256/Authenticode verification on every download.</p></div>
+        <div class="card"><h3>Does it include activation tools?</h3><p>No. NexoraKit only checks activation status read-only and lets you enter your own official product key.</p></div>
+        <div class="card"><h3>Need custom branding or fleet management?</h3><p>NexoraOne Solution offers custom presets, branded builds, and remote management. <a href="contact.html">Request a quote</a>.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      &copy; 2026 NexoraOne Solution &middot; <a href="contact.html">nexorakit-support@nexoraonesolution.com</a> &middot; MIT License
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

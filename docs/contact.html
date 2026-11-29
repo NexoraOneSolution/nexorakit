@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact &amp; Support — NexoraKit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html">NexoraKit</a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:700px; padding:40px 24px;">
+    <h1>Contact NexoraOne Solution</h1>
+    <p style="color:var(--muted);">Request a business quote, custom preset, branded build, or report a bug.</p>
+
+    <form id="contactForm">
+      <!-- Honeypot trap -->
+      <div class="hidden"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+
+      <div class="form-group">
+        <label for="request_type">Request Type *</label>
+        <select id="request_type" name="request_type" required>
+          <option value="support-bug">Support / Bug Report</option>
+          <option value="business-quote">Business Quote</option>
+          <option value="custom-preset">Custom Preset</option>
+          <option value="branded-version">Branded Version</option>
+          <option value="remote-management">Remote Management (NexoraKit Cloud)</option>
+          <option value="app-request">App Catalog Request</option>
+          <option value="feedback">Feedback</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group"><label for="name">Your Name *</label><input id="name" name="name" required></div>
+      <div class="form-group"><label for="email">Email Address *</label><input id="email" name="email" type="email" required></div>
+      <div class="form-group"><label for="phone">Phone / WhatsApp</label><input id="phone" name="phone"></div>
+      <div class="form-group"><label for="company">Company Name</label><input id="company" name="company"></div>
+
+      <div class="form-group hidden" id="pcCountGroup">
+        <label for="pc_count">Number of PCs</label>
+        <input id="pc_count" name="pc_count" type="number" min="1">
+      </div>
+
+      <div class="form-group"><label for="os">Operating System</label><input id="os" name="os" placeholder="e.g. Windows 11 Pro"></div>
+      <div class="form-group"><label for="app_version">NexoraKit Version</label><input id="app_version" name="app_version" placeholder="e.g. 1.0.0"></div>
+      <div class="form-group"><label for="message">Message *</label><textarea id="message" name="message" rows="5" required></textarea></div>
+      <div class="form-group"><label for="attachment">Optional Screenshot or Log File (max 10 MB)</label><input id="attachment" name="attachment" type="file"></div>
+
+      <div class="form-group" style="display:flex; align-items:center; gap:10px;">
+        <input id="consent" type="checkbox" required style="width:auto;">
+        <label for="consent" style="margin:0; font-weight:normal;">I agree to NexoraOne Solution processing this request to reply to me.</label>
+      </div>
+
+      <div id="turnstileBox" class="form-group"></div>
+      <button class="btn" type="submit" id="btnSubmit">Send Request</button>
+    </form>
+
+    <div id="statusBox" class="status-box hidden"></div>
+  </main>
+
+  <script src="contact.js"></script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NexoraKit — NexoraOne Solution"
+        Height="760" Width="1160" MinHeight="640" MinWidth="960"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="BgBrush" Color="#0F172A"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#111827"/>
+        <SolidColorBrush x:Key="CardBrush" Color="#1E293B"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#94A3B8"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#38BDF8"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#334155"/>
+
+        <Style TargetType="Button" x:Key="NavButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="PrimaryButton">
+            <Setter Property="Background" Value="#0284C7"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="SecondaryButton">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="54"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="145"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Header -->
+        <Border Grid.Row="0" Grid.ColumnSpan="2" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="NexoraKit" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtVersionBadge" Text=" v1.0.0" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,2,0,0"/>
+                    <TextBlock Text="  |  NexoraOne Solution" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="6,2,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button x:Name="BtnUpdateAvailable" Content="Update Available" Style="{StaticResource PrimaryButton}" Background="#059669" Visibility="Collapsed" Margin="0,0,10,0"/>
+                    <Button x:Name="BtnToggleTheme" Content="Light / Dark" Style="{StaticResource SecondaryButton}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Left Sidebar -->
+        <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="SidebarNav" Margin="6,10">
+                    <Button Tag="Home" Content="Home" Style="{StaticResource NavButton}"/>
+                    <Button Tag="InstallApps" Content="Install Apps" Style="{StaticResource NavButton}"/>
+                    <Button Tag="UpdateApps" Content="Update Apps" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Debloat" Content="Debloat" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Privacy" Content="Privacy" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Cleanup" Content="Cleanup" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Repair" Content="Repair" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Performance" Content="Performance" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Drivers" Content="Drivers" Style="{StaticResource NavButton}"/>
+                    <Button Tag="BackupMigration" Content="Backup &amp; Migration" Style="{StaticResource NavButton}"/>
+                    <Button Tag="WifiBackup" Content="Wi-Fi Backup" Style="{StaticResource NavButton}"/>
+                    <Button Tag="UsbMaker" Content="USB Maker" Style="{StaticResource NavButton}"/>
+                    <Button Tag="SystemReport" Content="System Report" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Licensing" Content="Licensing" Style="{StaticResource NavButton}"/>
+                    <Button Tag="Settings" Content="Settings" Style="{StaticResource NavButton}"/>
+                    <Button Tag="About" Content="About" Style="{StaticResource NavButton}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Main Content Area -->
+        <ScrollViewer Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="24,18">
+            <Grid x:Name="PagesHost">
+
+                <!-- 1. HOME -->
+                <StackPanel x:Name="PageHome" Visibility="Visible">
+                    <TextBlock Text="System Overview &amp; Quick Actions" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,16">
+                        <TextBlock x:Name="TxtHomeSummary" Text="Loading system summary..." FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"/>
+                    </Border>
+                    <WrapPanel>
+                        <Button x:Name="BtnHomeQuickOffice" Content="Install Office PC Preset" Style="{StaticResource PrimaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnHomeQuickCleanup" Content="Quick Temp Cleanup" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnHomeInstallOnPC" Content="Install NexoraKit on this PC" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnHomeReport" Content="Export HTML Report" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- 2. INSTALL APPS -->
+                <StackPanel x:Name="PageInstallApps" Visibility="Collapsed">
+                    <TextBlock Text="Install Applications" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <WrapPanel Margin="0,0,0,10">
+                        <TextBox x:Name="TxtAppSearch" Width="220" Height="30" Padding="6,4" Margin="0,0,8,6" ToolTip="Search apps..."/>
+                        <ComboBox x:Name="CmbCategory" Width="150" Height="30" Margin="0,0,8,6"/>
+                        <ComboBox x:Name="CmbPreset" Width="170" Height="30" Margin="0,0,8,6"/>
+                        <Button x:Name="BtnApplyPreset" Content="Load Preset" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6"/>
+                        <Button x:Name="BtnSavePreset" Content="Save My Preset" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6"/>
+                        <Button x:Name="BtnInstallSelected" Content="Install Selected" Style="{StaticResource PrimaryButton}" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    <ListBox x:Name="LstApps" Height="380" Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}" Margin="2,3">
+                                    <TextBlock Text="{Binding DisplayLabel}"/>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <!-- 3. UPDATE APPS -->
+                <StackPanel x:Name="PageUpdateApps" Visibility="Collapsed">
+                    <TextBlock Text="Update Installed Applications" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <TextBlock Text="Upgrades all installed packages via winget (and Chocolatey if present)." Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,14"/>
+                    <Button x:Name="BtnUpdateAllApps" Content="Update All Apps Now" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
+                </StackPanel>
+
+                <!-- 4. DEBLOAT -->
+                <StackPanel x:Name="PageDebloat" Visibility="Collapsed">
+                    <TextBlock Text="Windows Debloat (Reversible)" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <WrapPanel Margin="0,0,0,12">
+                        <Button x:Name="BtnApplyAllDebloat" Content="Apply Recommended Debloat Tweaks" Style="{StaticResource PrimaryButton}" Margin="0,0,10,6"/>
+                        <Button x:Name="BtnRemoveSelectedBloat" Content="Remove Selected Appx Apps" Style="{StaticResource SecondaryButton}" Margin="0,0,10,6"/>
+                        <Button x:Name="BtnRemoveOneDrive" Content="Uninstall OneDrive" Style="{StaticResource SecondaryButton}" Margin="0,0,10,6"/>
+                        <Button x:Name="BtnUndoAllDebloat" Content="Undo All Tweaks" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    <ListBox x:Name="LstBloatware" Height="340" Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}" Margin="2,3">
+                                    <TextBlock Text="{Binding DisplayLabel}"/>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <!-- 5. PRIVACY -->
+                <StackPanel x:Name="PagePrivacy" Visibility="Collapsed">
+                    <TextBlock Text="Privacy Controls (Reversible)" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <WrapPanel Margin="0,0,0,12">
+                        <Button x:Name="BtnApplyAllPrivacy" Content="Apply All Privacy Tweaks" Style="{StaticResource PrimaryButton}" Margin="0,0,10,6"/>
+                        <Button x:Name="BtnUndoPrivacy" Content="Undo All Tweaks" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    <ListBox x:Name="LstPrivacyTweaks" Height="320" Background="{DynamicResource CardBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Foreground="{DynamicResource TextBrush}" Margin="2,3">
+                                    <TextBlock Text="{Binding DisplayLabel}"/>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button x:Name="BtnApplySelectedPrivacy" Content="Apply Selected Privacy Tweaks" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                </StackPanel>
+
+                <!-- 6. CLEANUP -->
+                <StackPanel x:Name="PageCleanup" Visibility="Collapsed">
+                    <TextBlock Text="System Cleanup" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <CheckBox x:Name="ChkCleanBrowsers" Content="Clean Closed Browser Caches (Chrome, Edge, Firefox)" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="ChkCleanRecycle" Content="Empty Recycle Bin" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="ChkCleanPrefetch" Content="Clean Prefetch" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,8"/>
+                    <CheckBox x:Name="ChkCleanDism" Content="Run DISM Component Store Cleanup (slow)" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,14"/>
+                    <Button x:Name="BtnRunCleanup" Content="Run System Cleanup" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"/>
+                </StackPanel>
+
+                <!-- 7. REPAIR -->
+                <StackPanel x:Name="PageRepair" Visibility="Collapsed">
+                    <TextBlock Text="System Repair Tools" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <WrapPanel>
+                        <Button x:Name="BtnRepSfc" Content="SFC /scannow" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnRepDism" Content="DISM /RestoreHealth" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnRepWU" Content="Reset Windows Update" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnRepNet" Content="Network Stack Reset" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnRepStore" Content="Microsoft Store Reset" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnRepSpooler" Content="Print Spooler Fix" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnRepSearch" Content="Rebuild Search Index" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- 8. PERFORMANCE -->
+                <StackPanel x:Name="PagePerformance" Visibility="Collapsed">
+                    <TextBlock Text="Performance &amp; Power Plans" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <WrapPanel Margin="0,0,0,12">
+                        <Button x:Name="BtnPlanBalanced" Content="Power: Balanced" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"/>
+                        <Button x:Name="BtnPlanHigh" Content="Power: High Performance" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"/>
+                        <Button x:Name="BtnPlanUltimate" Content="Power: Ultimate Performance" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8"/>
+                        <Button x:Name="BtnPerfTweaks" Content="Apply Performance Tweaks" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8"/>
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- 9. DRIVERS -->
+                <StackPanel x:Name="PageDrivers" Visibility="Collapsed">
+                    <TextBlock Text="Driver Backup &amp; Restore" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <WrapPanel>
+                        <Button x:Name="BtnDriversBackup" Content="Export All Third-Party Drivers" Style="{StaticResource PrimaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnDriversRestore" Content="Restore Drivers from Folder" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                        <Button x:Name="BtnDriversWU" Content="Open Windows Update Optional Drivers" Style="{StaticResource SecondaryButton}" Margin="0,0,10,10"/>
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- 10-12. PHASE 5 EXTRA TOOLS -->
+                <StackPanel x:Name="PageBackupMigration" Visibility="Collapsed">
+                    <TextBlock Text="Backup &amp; PC Migration" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <TextBlock Text="Create a verified migration pack (user folders, bookmarks, winget app list, drivers, wallpaper) or restore on a new PC." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <WrapPanel Margin="0,0,0,8">
+                        <CheckBox x:Name="ChkMigDesktop" Content="Desktop" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                        <CheckBox x:Name="ChkMigDocuments" Content="Documents" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                        <CheckBox x:Name="ChkMigDownloads" Content="Downloads" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                        <CheckBox x:Name="ChkMigPictures" Content="Pictures" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                        <CheckBox x:Name="ChkMigBookmarks" Content="Bookmarks" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                        <CheckBox x:Name="ChkMigApps" Content="Installed Apps (winget)" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                        <CheckBox x:Name="ChkMigDrivers" Content="Drivers" Foreground="{DynamicResource TextBrush}" Margin="0,0,12,6"/>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <Button x:Name="BtnCreateMigration" Content="Create Migration Pack..." Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnRestoreMigration" Content="Restore Migration Pack..." Style="{StaticResource SecondaryButton}"/>
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel x:Name="PageWifiBackup" Visibility="Collapsed">
+                    <TextBlock Text="Encrypted Wi-Fi Profile Backup &amp; Restore" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <TextBlock Text="Warning: Backup contains real Wi-Fi passwords and is encrypted with AES-256 using your password." Foreground="#FBBF24" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="Encryption Password:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <PasswordBox x:Name="TxtWifiPassword" Width="240" Height="30" Padding="6,4"/>
+                    </StackPanel>
+                    <WrapPanel>
+                        <Button x:Name="BtnExportWifi" Content="Export Encrypted Wi-Fi Backup..." Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnImportWifi" Content="Restore Wi-Fi Backup..." Style="{StaticResource SecondaryButton}"/>
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel x:Name="PageUsbMaker" Visibility="Collapsed">
+                    <TextBlock Text="Windows Install USB Maker (Removable USB Only)" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <TextBlock Text="Only removable USB drives are listed. System and fixed disks are never shown. Formats GPT + FAT32 and splits install.wim if &gt; 4 GB." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBox x:Name="TxtIsoPath" Width="360" Height="30" Padding="6,4" Margin="0,0,8,0" ToolTip="Path to Windows 10/11 .iso"/>
+                        <Button x:Name="BtnBrowseIso" Content="Browse ISO..." Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnGetOfficialIso" Content="Official Microsoft ISO" Style="{StaticResource SecondaryButton}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <ComboBox x:Name="CmbUsbDisks" Width="360" Height="30" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnRefreshUsb" Content="Refresh USB Drives" Style="{StaticResource SecondaryButton}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="Type Disk # to confirm wipe:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox x:Name="TxtConfirmDiskNum" Width="80" Height="30" Padding="6,4" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnCreateUsb" Content="Create Bootable Windows USB" Style="{StaticResource PrimaryButton}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 13. SYSTEM REPORT -->
+                <StackPanel x:Name="PageSystemReport" Visibility="Collapsed">
+                    <TextBlock Text="System Information &amp; Branded HTML Report" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="Technician Name:" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox x:Name="TxtTechName" Text="NexoraOne Technician" Width="240" Height="30" Padding="6,4" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnExportHtmlReport" Content="Generate &amp; Open HTML Report" Style="{StaticResource PrimaryButton}"/>
+                    </StackPanel>
+                    <Button x:Name="BtnExportBattery" Content="Generate Battery Health Report" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"/>
+                </StackPanel>
+
+                <!-- 14. LICENSING -->
+                <StackPanel x:Name="PageLicensing" Visibility="Collapsed">
+                    <TextBlock Text="Windows &amp; Office Licensing (Official Only)" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,12">
+                        <TextBlock x:Name="TxtLicenseStatus" Text="Click Refresh to inspect activation status..." FontFamily="Consolas" FontSize="12" TextWrapping="Wrap"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBox x:Name="TxtProductKey" Width="260" Height="30" Padding="6,4" Margin="0,0,8,0" ToolTip="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"/>
+                        <Button x:Name="BtnApplyProductKey" Content="Apply Product Key" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                        <Button x:Name="BtnRefreshLicense" Content="Refresh Status" Style="{StaticResource SecondaryButton}"/>
+                    </StackPanel>
+                    <WrapPanel>
+                        <Button x:Name="BtnOpenActivationSettings" Content="Open Windows Activation Settings" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnOpenMsPurchase" Content="Official Microsoft Purchase Page" Style="{StaticResource SecondaryButton}"/>
+                    </WrapPanel>
+                </StackPanel>
+
+                <!-- 15. SETTINGS -->
+                <StackPanel x:Name="PageSettings" Visibility="Collapsed">
+                    <TextBlock Text="NexoraKit Settings" FontSize="20" FontWeight="Bold" Margin="0,0,0,12"/>
+                    <CheckBox x:Name="ChkAutoUpdate" Content="Check GitHub Releases for updates automatically (once per day)" IsChecked="True" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12"/>
+                    <WrapPanel Margin="0,0,0,16">
+                        <Button x:Name="BtnSaveSettings" Content="Save Settings" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnCheckUpdatesNow" Content="Check for Updates Now" Style="{StaticResource SecondaryButton}"/>
+                    </WrapPanel>
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+                        <WrapPanel>
+                            <Button x:Name="BtnSettingsInstallPC" Content="Install NexoraKit on this PC" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
+                            <Button x:Name="BtnSettingsUninstallPC" Content="Uninstall NexoraKit" Style="{StaticResource SecondaryButton}"/>
+                        </WrapPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 16. ABOUT -->
+                <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+                    <TextBlock Text="About NexoraKit" FontSize="20" FontWeight="Bold" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="TxtAboutDetails" TextWrapping="Wrap" Margin="0,0,0,14"
+                               Text="NexoraKit — Free All-in-One PC Setup Toolkit by NexoraOne Solution.&#x0a;One command. Every app. Clean PC.&#x0a;&#x0a;License: MIT | Official sources only | Zero telemetry by default."/>
+                    <WrapPanel>
+                        <Button x:Name="BtnContactSupport" Content="Contact / Report a Problem" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"/>
+                        <Button x:Name="BtnOpenWebsite" Content="Visit nexorakit.nexoraonesolution.com" Style="{StaticResource SecondaryButton}"/>
+                    </WrapPanel>
+                </StackPanel>
+
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Bottom Log & Progress Panel -->
+        <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="24"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="0,0,0,4">
+                    <TextBlock x:Name="TxtProgressStatus" Text="Ready" Foreground="{DynamicResource MutedBrush}" FontSize="12" DockPanel.Dock="Left" VerticalAlignment="Center"/>
+                    <ProgressBar x:Name="ProgressMain" Width="220" Height="12" DockPanel.Dock="Right" Minimum="0" Maximum="100" Value="0"/>
+                </DockPanel>
+                <TextBox x:Name="TxtLogOutput" Grid.Row="1" IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
+                         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                         FontFamily="Consolas" FontSize="12"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

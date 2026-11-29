@@ -1,0 +1,26 @@
+name: Weekly Catalog Update
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-catalog:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh Direct Download Hashes
+        shell: pwsh
+        run: ./tools/Update-Catalog.ps1
+      - name: Open PR if catalog changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore(catalog): weekly direct download hash refresh"
+          branch: chore/weekly-catalog-update
+          title: "chore(catalog): weekly direct download hash refresh"
+          body: "Automated weekly refresh of official vendor download hashes in `catalog/apps.json`."

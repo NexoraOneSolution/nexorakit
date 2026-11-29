@@ -1,0 +1,19 @@
+{
+  "id": "student",
+  "name": "Student",
+  "description": "Study, research, note-taking, office, and communication tools",
+  "apps": [
+    "chrome",
+    "libreoffice",
+    "sumatrapdf",
+    "obsidian",
+    "anki",
+    "zotero",
+    "zoom",
+    "discord",
+    "vlc",
+    "7zip",
+    "bitwarden",
+    "vcredist-x64"
+  ]
+}

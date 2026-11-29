@@ -1,0 +1,28 @@
+name = "nexorakit-forms"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [
+  { pattern = "nexorakit-forms.nexoraonesolution.com/*", zone_name = "nexoraonesolution.com" }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexorakit-forms-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "ATTACHMENTS"
+bucket_name = "nexorakit-forms-attachments"
+
+[vars]
+ALLOWED_ORIGIN = "https://nexorakit.nexoraonesolution.com"
+NEXORAKIT_SUPPORT_EMAIL = "nexorakit-support@nexoraonesolution.com"
+NEXORAKIT_SALES_EMAIL = "nexorakit-sales@nexoraonesolution.com"
+
+# Set these encrypted secrets via `npx wrangler secret put <NAME>`:
+# SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS
+# RESEND_API_KEY (optional backup)
+# TURNSTILE_SECRET_KEY
+# NEXORAKIT_ADMIN_TOKEN

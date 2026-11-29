@@ -1,0 +1,11 @@
+name = "nexorakit-router"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+routes = [
+  { pattern = "nexorakit.nexoraonesolution.com/*", zone_name = "nexoraonesolution.com" }
+]
+
+[vars]
+GITHUB_REPO = "NexoraOneSolution/nexorakit"
+PAGES_ORIGIN = "https://nexoraonesolution.github.io/nexorakit"

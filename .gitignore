@@ -1,0 +1,24 @@
+# NexoraKit build & runtime artifacts
+dist/
+offline-build/
+packages/
+*.zip
+*.7z
+*.log
+logs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Local secrets / certificates
+*.pfx
+*.p12
+*.cer
+.env
+.dev.vars
+wrangler.toml.local

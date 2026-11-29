@@ -1,0 +1,25 @@
+{
+  "id": "it-technician",
+  "name": "IT Technician",
+  "description": "Diagnostics, remote support, disk analyzers, network tools, and security utilities",
+  "apps": [
+    "firefox",
+    "7zip",
+    "notepadpp",
+    "everything",
+    "powertoys",
+    "cpuz",
+    "hwinfo",
+    "crystaldiskinfo",
+    "wiztree",
+    "sysinternals",
+    "advanced-ip-scanner",
+    "putty",
+    "winscp",
+    "wireshark",
+    "anydesk",
+    "rustdesk",
+    "malwarebytes",
+    "rufus"
+  ]
+}

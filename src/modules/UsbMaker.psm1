@@ -1,0 +1,113 @@
+<#
+.SYNOPSIS
+    NexoraKit Windows Install USB Maker Module.
+.DESCRIPTION
+    Lists removable USB disks only (never system or fixed disks), requires
+    typed disk-number confirmation, formats GPT + FAT32, copies Windows 10/11
+    ISO contents, and splits install.wim with DISM when larger than 4 GB.
+#>
+
+function Get-RemovableUsbDisks {
+    [CmdletBinding()]
+    param()
+
+    try {
+        $disks = @(Get-Disk -ErrorAction Stop | Where-Object {
+            $_.BusType -eq 'USB' -and -not $_.IsSystem -and -not $_.IsBoot -and $_.OperationalStatus -ne 'Offline'
+        })
+        $result = New-Object System.Collections.ArrayList
+        foreach ($d in $disks) {
+            [void]$result.Add([PSCustomObject]@{
+                Number       = $d.Number
+                FriendlyName = $d.FriendlyName
+                SizeGB       = [math]::Round($d.Size / 1GB, 1)
+                Partition    = $d.PartitionStyle
+            })
+        }
+        return @($result)
+    } catch {
+        return @()
+    }
+}
+
+function Open-MicrosoftIsoDownloadPage {
+    [CmdletBinding()]
+    param()
+    Start-Process 'https://www.microsoft.com/software-download/windows11'
+}
+
+function New-WindowsInstallUsb {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$IsoPath,
+        [Parameter(Mandatory = $true)][int]$DiskNumber,
+        [Parameter(Mandatory = $true)][int]$ConfirmDiskNumber
+    )
+
+    if ($DiskNumber -ne $ConfirmDiskNumber) {
+        return [PSCustomObject]@{ Success = $false; Message = 'Confirmation disk number did not match. Aborted without changes.' }
+    }
+
+    if (-not (Test-Path -LiteralPath $IsoPath -PathType Leaf) -or ($IsoPath -notmatch '\.iso$')) {
+        return [PSCustomObject]@{ Success = $false; Message = "Valid .iso file not found: $IsoPath" }
+    }
+
+    $usbDisks = Get-RemovableUsbDisks
+    $target = $usbDisks | Where-Object { $_.Number -eq $DiskNumber } | Select-Object -First 1
+    if (-not $target) {
+        return [PSCustomObject]@{ Success = $false; Message = "Disk $DiskNumber is not a valid removable USB disk. Operation blocked for safety." }
+    }
+
+    $mounted = $null
+    try {
+        # 1. Wipe, GPT, FAT32
+        Clear-Disk -Number $DiskNumber -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop
+        Initialize-Disk -Number $DiskNumber -PartitionStyle GPT -ErrorAction Stop
+        $part = New-Partition -DiskNumber $DiskNumber -UseMaximumSize -AssignDriveLetter -ErrorAction Stop
+        $vol  = Format-Volume -Partition $part -FileSystem FAT32 -NewFileSystemLabel 'NEXORA_WIN' -Confirm:$false -ErrorAction Stop
+        $usbDrive = "$($vol.DriveLetter):"
+
+        # 2. Mount ISO
+        $mounted = Mount-DiskImage -ImagePath $IsoPath -PassThru -ErrorAction Stop
+        $isoDriveLetter = ($mounted | Get-Volume).DriveLetter
+        $isoRoot = "${isoDriveLetter}:"
+
+        $wimPath = Join-Path -Path $isoRoot -ChildPath 'sources\install.wim'
+        $needsSplit = $false
+        if (Test-Path -LiteralPath $wimPath -PathType Leaf) {
+            if ((Get-Item -LiteralPath $wimPath).Length -gt 4GB) {
+                $needsSplit = $true
+            }
+        }
+
+        if ($needsSplit) {
+            & robocopy.exe "$isoRoot" "$usbDrive" /E /XF install.wim /R:1 /W:1 /NP /NFL /NDL | Out-Null
+            $destSources = Join-Path -Path $usbDrive -ChildPath 'sources'
+            if (-not (Test-Path -LiteralPath $destSources)) { New-Item -ItemType Directory -Path $destSources -Force | Out-Null }
+            $swmOut = Join-Path -Path $destSources -ChildPath 'install.swm'
+            & dism.exe /Split-Image /ImageFile:"$wimPath" /SWMFile:"$swmOut" /FileSize:3800 | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "DISM /Split-Image failed with exit code $LASTEXITCODE" }
+        } else {
+            & robocopy.exe "$isoRoot" "$usbDrive" /E /R:1 /W:1 /NP /NFL /NDL | Out-Null
+        }
+
+        return [PSCustomObject]@{
+            Success    = $true
+            Drive      = $usbDrive
+            SplitWim   = $needsSplit
+            Message    = "Bootable Windows USB created on $usbDrive (Disk $DiskNumber, GPT/FAT32, SplitWim=$needsSplit)."
+        }
+    } catch {
+        return [PSCustomObject]@{ Success = $false; Message = "USB creation failed: $($_.Exception.Message)" }
+    } finally {
+        if ($mounted) {
+            Dismount-DiskImage -ImagePath $IsoPath -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+Export-ModuleMember -Function @(
+    'Get-RemovableUsbDisks',
+    'Open-MicrosoftIsoDownloadPage',
+    'New-WindowsInstallUsb'
+)

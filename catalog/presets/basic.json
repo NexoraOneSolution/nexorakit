@@ -1,0 +1,14 @@
+{
+  "id": "basic",
+  "name": "Basic PC",
+  "description": "Essential everyday apps for home users (browser, archive, PDF, media)",
+  "apps": [
+    "chrome",
+    "firefox",
+    "7zip",
+    "vlc",
+    "sumatrapdf",
+    "vcredist-x64",
+    "dotnet-desktop-8"
+  ]
+}

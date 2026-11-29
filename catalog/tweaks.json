@@ -1,0 +1,152 @@
+{
+  "debloatTweaks": [
+    {
+      "id": "disable-start-ads",
+      "name": "Disable Start Menu Ads & Suggestions",
+      "category": "Debloat",
+      "description": "Turns off promoted apps, tips, and suggestions in Start Menu and Settings.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338388Enabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338389Enabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SystemPaneSuggestionsEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SoftLandingEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "disable-lockscreen-tips",
+      "name": "Disable Lock Screen Tips & Spotlight Ads",
+      "category": "Debloat",
+      "description": "Turns off fun facts, tips, and promotional content on the lock screen.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "RotatingLockScreenOverlayEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338387Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "disable-copilot-recall",
+      "name": "Disable Windows Copilot & Recall",
+      "category": "Debloat",
+      "description": "Disables Copilot integration and Windows Recall AI snapshots via policy.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", "name": "TurnOffWindowsCopilot", "type": "DWord", "value": 1 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "name": "DisableAIDataAnalysis", "type": "DWord", "value": 1 }
+      ]
+    },
+    {
+      "id": "disable-bing-search",
+      "name": "Disable Web / Bing Results in Windows Search",
+      "category": "Debloat",
+      "description": "Keeps Windows Search local-only without Bing web suggestions.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "type": "DWord", "value": 1 },
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "BingSearchEnabled", "type": "DWord", "value": 0 }
+      ]
+    }
+  ],
+  "privacyTweaks": [
+    {
+      "id": "min-telemetry",
+      "name": "Set Telemetry to Lowest Allowed Level",
+      "category": "Privacy",
+      "description": "Sets diagnostic data collection to Security/Basic (0/1).",
+      "changes": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "disable-advertising-id",
+      "name": "Disable Advertising ID",
+      "category": "Privacy",
+      "description": "Prevents apps from using your advertising ID for personalized ads.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "disable-activity-history",
+      "name": "Disable Activity History",
+      "category": "Privacy",
+      "description": "Stops Windows from collecting and syncing activity history.",
+      "changes": [
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "EnableActivityFeed", "type": "DWord", "value": 0 },
+        { "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "PublishUserActivities", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "disable-location",
+      "name": "Disable Location Tracking",
+      "category": "Privacy",
+      "description": "Denies system-wide location access for apps and services.",
+      "changes": [
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location", "name": "Value", "type": "String", "value": "Deny" }
+      ]
+    },
+    {
+      "id": "block-camera",
+      "name": "Block App Access to Camera (Global)",
+      "category": "Privacy",
+      "description": "Denies app access to the camera globally.",
+      "changes": [
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\webcam", "name": "Value", "type": "String", "value": "Deny" }
+      ]
+    },
+    {
+      "id": "block-microphone",
+      "name": "Block App Access to Microphone (Global)",
+      "category": "Privacy",
+      "description": "Denies app access to the microphone globally.",
+      "changes": [
+        { "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone", "name": "Value", "type": "String", "value": "Deny" }
+      ]
+    }
+  ],
+  "performanceTweaks": [
+    {
+      "id": "visual-effects-perf",
+      "name": "Set Visual Effects for Best Performance",
+      "category": "Performance",
+      "description": "Optimizes Windows visual effects for maximum responsiveness.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects", "name": "VisualFXSetting", "type": "DWord", "value": 2 }
+      ]
+    },
+    {
+      "id": "enable-game-mode",
+      "name": "Enable Windows Game Mode",
+      "category": "Performance",
+      "description": "Prioritizes system resources for games when playing.",
+      "changes": [
+        { "path": "HKCU:\\Software\\Microsoft\\GameBar", "name": "AutoGameModeEnabled", "type": "DWord", "value": 1 }
+      ]
+    },
+    {
+      "id": "enable-hags",
+      "name": "Enable Hardware-Accelerated GPU Scheduling",
+      "category": "Performance",
+      "description": "Reduces latency and improves GPU scheduling (requires reboot).",
+      "changes": [
+        { "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", "name": "HwSchMode", "type": "DWord", "value": 2 }
+      ]
+    }
+  ],
+  "bloatwareApps": [
+    { "id": "king.com.CandyCrushSaga", "name": "Candy Crush Saga", "protected": false },
+    { "id": "king.com.CandyCrushSodaSaga", "name": "Candy Crush Soda Saga", "protected": false },
+    { "id": "Microsoft.BingNews", "name": "Microsoft News", "protected": false },
+    { "id": "Microsoft.BingWeather", "name": "Microsoft Weather", "protected": false },
+    { "id": "Microsoft.GamingApp", "name": "Xbox App", "protected": false },
+    { "id": "Microsoft.XboxGamingOverlay", "name": "Xbox Game Bar", "protected": false },
+    { "id": "Microsoft.MicrosoftSolitaireCollection", "name": "Microsoft Solitaire Collection", "protected": false },
+    { "id": "Clipchamp.Clipchamp", "name": "Clipchamp", "protected": false },
+    { "id": "SpotifyAB.SpotifyMusic", "name": "Spotify (Store Stub)", "protected": false },
+    { "id": "Disney.37853FC22B2CE", "name": "Disney+", "protected": false },
+    { "id": "Microsoft.GetHelp", "name": "Get Help", "protected": false },
+    { "id": "Microsoft.Getstarted", "name": "Microsoft Tips", "protected": false },
+    { "id": "Microsoft.Todos", "name": "Microsoft To Do", "protected": false },
+    { "id": "Microsoft.WindowsFeedbackHub", "name": "Feedback Hub", "protected": false },
+    { "id": "Microsoft.WindowsStore", "name": "Microsoft Store [PROTECTED]", "protected": true },
+    { "id": "Microsoft.WindowsCalculator", "name": "Calculator [PROTECTED]", "protected": true },
+    { "id": "Microsoft.Windows.Photos", "name": "Photos [PROTECTED]", "protected": true },
+    { "id": "Microsoft.WindowsTerminal", "name": "Windows Terminal [PROTECTED]", "protected": true }
+  ]
+}
