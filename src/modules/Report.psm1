@@ -85,10 +85,22 @@ function Export-BatteryReportHtml {
     $parent = Split-Path -Parent $OutputPath
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
 
-    & powercfg.exe /batteryreport /output $OutputPath 2>&1 | Out-Null
+    # Desktops and VMs have no battery: powercfg writes to stderr, which must not abort the caller.
+    $message = 'Battery report created.'
+    try {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        & powercfg.exe /batteryreport /output $OutputPath 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) { $message = 'No battery found (desktop PC or virtual machine); battery report skipped.' }
+    } catch {
+        $message = "Battery report skipped: $($_.Exception.Message)"
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
     return [PSCustomObject]@{
         Success = (Test-Path -LiteralPath $OutputPath)
         Path    = $OutputPath
+        Message = $message
     }
 }
 

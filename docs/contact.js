@@ -41,6 +41,7 @@
     } finally {
       btnSubmit.disabled = false;
       btnSubmit.textContent = 'Send Request';
+      if (window.turnstile) { window.turnstile.reset(); }
     }
   });
 })();

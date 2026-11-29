@@ -33,9 +33,28 @@ Describe 'Tweaks & Undo Module' {
             $res.Success | Should Be $true
             (Get-ItemProperty -LiteralPath $testReg -Name 'TestDword').TestDword | Should Be 42
 
-            $undo = Invoke-UndoTweak -TweakId 'unit-test-tweak' -StatePath $testState
+            $undo = Invoke-UndoTweak -TweakId 'unit-test-tweak' -StatePath $testState -AdditionalAllowedKeys @("$testReg|TestDword")
             $undo.Success | Should Be $true
             (Get-ItemProperty -LiteralPath $testReg -Name 'TestDword' -ErrorAction SilentlyContinue) | Should Be $null
+        } finally {
+            if (Test-Path -LiteralPath $testReg) { Remove-Item -LiteralPath $testReg -Recurse -Force }
+            if (Test-Path -LiteralPath $testState) { Remove-Item -LiteralPath $testState -Force }
+        }
+    }
+
+    It 'Blocks undo of a planted state entry that targets a registry path outside the catalog' {
+        $testReg = 'HKCU:\Software\NexoraKitTestPlanted'
+        $testState = Join-Path $env:TEMP 'nexorakit-undo-planted.json'
+        $tweak = [PSCustomObject]@{
+            id      = 'unit-test-tweak'
+            name    = 'Planted'
+            changes = @([PSCustomObject]@{ path = $testReg; name = 'Debugger'; type = 'String'; value = 'x' })
+        }
+        try {
+            Invoke-ApplyTweak -Tweak $tweak -StatePath $testState -SkipRestorePoint | Out-Null
+            $undo = Invoke-UndoTweak -TweakId 'unit-test-tweak' -StatePath $testState
+            $undo.Success | Should Be $false
+            $undo.Message | Should Match 'Blocked undo'
         } finally {
             if (Test-Path -LiteralPath $testReg) { Remove-Item -LiteralPath $testReg -Recurse -Force }
             if (Test-Path -LiteralPath $testState) { Remove-Item -LiteralPath $testState -Force }

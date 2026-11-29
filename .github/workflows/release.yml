@@ -39,9 +39,33 @@ jobs:
           Copy-Item -Path src, catalog, assets, get.ps1, Start.cmd, Uninstall.ps1, VERSION, LICENSE, THIRD_PARTY_LICENSES.md, README.md -Destination dist/stage -Recurse -Force
           $zip = "dist/NexoraKit-$ver.zip"
           Compress-Archive -Path dist/stage/* -DestinationPath $zip -CompressionLevel Optimal
-          $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  NexoraKit-$ver.zip" | Set-Content -Path dist/SHA256SUMS -Encoding ASCII
+          $lines = foreach ($f in @($zip, 'get.ps1', 'get.sh')) {
+            "{0}  {1}" -f (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLowerInvariant(), (Split-Path -Leaf $f)
+          }
+          [IO.File]::WriteAllText((Join-Path $PWD 'dist/SHA256SUMS'), (($lines -join "`n") + "`n"))
           echo "BUNDLE_ZIP=$zip" >> $env:GITHUB_ENV
+
+      - name: Sign SHA256SUMS with the NexoraOne release key (required)
+        shell: pwsh
+        env:
+          RELEASE_KEY: ${{ secrets.NEXORAKIT_RELEASE_SIGNING_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_KEY)) {
+            Write-Error 'NEXORAKIT_RELEASE_SIGNING_KEY secret is missing. Releases must be signed. Run tools/New-ReleaseSigningKey.ps1 first.'
+            exit 1
+          }
+          $rsa = [System.Security.Cryptography.RSA]::Create()
+          $rsa.ImportFromPem($env:RELEASE_KEY)
+          $data = [IO.File]::ReadAllBytes('dist/SHA256SUMS')
+          $sig  = $rsa.SignData($data, [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+          [IO.File]::WriteAllBytes('dist/SHA256SUMS.sig', $sig)
+          # Self-check against the public key pinned in the repo, so a key/pin mismatch never ships
+          Import-Module ./src/modules/ReleaseTrust.psm1 -Force
+          if (-not (Test-ReleaseKeyConfigured)) { Write-Error 'Public key is not pinned in src/modules/ReleaseTrust.psm1.'; exit 1 }
+          if (-not (Test-ReleaseSignature -DataPath 'dist/SHA256SUMS' -SignaturePath 'dist/SHA256SUMS.sig')) {
+            Write-Error 'Signature does not verify with the pinned public key. Aborting release.'; exit 1
+          }
+          Write-Host 'SHA256SUMS signed and verified against the pinned public key.'
 
       - name: VirusTotal Scan (if API key provided)
         shell: pwsh
@@ -58,6 +82,7 @@ jobs:
           files: |
             dist/NexoraKit-*.zip
             dist/SHA256SUMS
+            dist/SHA256SUMS.sig
             get.ps1
             get.sh
           generate_release_notes: true

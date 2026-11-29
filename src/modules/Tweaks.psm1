@@ -181,7 +181,9 @@ function Invoke-UndoTweak {
     param(
         [Parameter(Mandatory = $true)]
         [string]$TweakId,
-        [string]$StatePath
+        [string]$StatePath,
+        # Extra "path|name" keys that may be reverted (used by tests and by callers with their own catalogs)
+        [string[]]$AdditionalAllowedKeys = @()
     )
 
     $state = Read-UndoState -StatePath $StatePath
@@ -196,11 +198,17 @@ function Invoke-UndoTweak {
             foreach ($tc in $tw.changes) { [void]$allowedRegistry.Add("$($tc.path)|$($tc.name)") }
         }
     }
+    if (Get-Command -Name 'Get-ExplorerTweaksCatalog' -ErrorAction SilentlyContinue) {
+        foreach ($tw in @(Get-ExplorerTweaksCatalog)) {
+            foreach ($tc in $tw.changes) { [void]$allowedRegistry.Add("$($tc.path)|$($tc.name)") }
+        }
+    }
+    foreach ($k in $AdditionalAllowedKeys) { [void]$allowedRegistry.Add($k) }
 
     $entry = $state[$TweakId]
     foreach ($c in $entry.changes) {
         $isAllowed = $allowedRegistry.Contains("$($c.path)|$($c.name)") -or ($TweakId -like 'startup-*' -and $c.path -match '^HK(CU|LM):\\Software\\Microsoft\\Windows\\CurrentVersion\\Run$')
-        if (-not $isAllowed -and $TweakId -ne 'unit-test-tweak') {
+        if (-not $isAllowed) {
             return [PSCustomObject]@{ Success = $false; Id = $TweakId; Message = "Blocked undo for untrusted registry path '$($c.path)'." }
         }
         if ($c.existed) {

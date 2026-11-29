@@ -12,9 +12,76 @@ SILENT_MODE=0
 PRESET=""
 APPS=""
 ACTION=""
+NEXORAKIT_RELEASE_BASE="https://github.com/NexoraOneSolution/nexorakit/releases/latest/download"
+
+# BEGIN NEXORAKIT RELEASE PUBLIC KEY
+NEXORAKIT_RELEASE_PUBKEY='-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA5m1YuCkkFVG+cis2n4k5
+iixarUROkioNZo3i92OwLslSZGxbQEbWzobOs533SnJQ02ua8xgWUgreDTpwZKvi
+Z+irTnKwl1Q0awfKsFHjR3IX5Ws/46qDyYSPWgnVB7O8GcSka74jLSgZCHBji2pN
+qsjRpaiX7SWOxWMs3BDbUHAMa6Bj3fgFqunOyC9RlkR35aSCTk6PUPqV6p3JyWsm
+LEUDXmty1vaQjvgAPJUGdY43i0hFNx4Kjt4OAyxmnjPNSc5CVUu+RjvgsT8WTolH
+2ZBPsY3hrnXkhrW6JRIZl8DtEMb+YES0tHVjsZb7JQxsm60o6qzaPxHhP1H5NgVQ
+QJ0PGnY6S4hm585Dhmoh+dDq/NqGT3fkk03cHrqIseEnB0a/wX2Z7TRGUlF9igpP
+ObCuAujJlYu/1SE8hTJpR5OyFLB5MiZ8KeTrAoagBXsBR5Ii9jhttY/o3hq3XqID
+hCwgF3gKvXyvlNt325pPYHTL50aM9ExZr2UjHweoOFfdAgMBAAE=
+-----END PUBLIC KEY-----'
+# END NEXORAKIT RELEASE PUBLIC KEY
 
 json_escape() {
-  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+  printf '%s' "$1" | tr -d '\000-\010\013-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+# True only when a controlling terminal can actually be opened (works under `curl | sh`).
+has_tty() {
+  ( : </dev/tty ) 2>/dev/null
+}
+
+# Usage: answer=$(ask "prompt" "default")  - prompt goes to stderr, answer to stdout.
+ask() {
+  printf '%s' "$1" >&2
+  if has_tty; then
+    IFS= read -r _ask_val </dev/tty || _ask_val="$2"
+  else
+    _ask_val="$2"
+    printf '%s\n' "$2" >&2
+  fi
+  printf '%s' "$_ask_val"
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# Download the released get.sh and verify it against the signed SHA256SUMS.
+fetch_verified_script() {
+  dest="$1"
+  work=$(mktemp -d /tmp/nexorakit.XXXXXX)
+  curl -fsSL "$NEXORAKIT_RELEASE_BASE/get.sh" -o "$work/get.sh" || { rm -rf "$work"; return 1; }
+  curl -fsSL "$NEXORAKIT_RELEASE_BASE/SHA256SUMS" -o "$work/SHA256SUMS" || { rm -rf "$work"; return 1; }
+  if [ -n "$NEXORAKIT_RELEASE_PUBKEY" ]; then
+    if ! command -v openssl >/dev/null 2>&1; then
+      emit_event "result" "verify" "" "Failed" 100 "openssl is required to verify the NexoraKit release signature."
+      rm -rf "$work"; return 1
+    fi
+    curl -fsSL "$NEXORAKIT_RELEASE_BASE/SHA256SUMS.sig" -o "$work/SHA256SUMS.sig" || { rm -rf "$work"; return 1; }
+    printf '%s\n' "$NEXORAKIT_RELEASE_PUBKEY" > "$work/pub.pem"
+    if ! openssl dgst -sha256 -verify "$work/pub.pem" -signature "$work/SHA256SUMS.sig" "$work/SHA256SUMS" >/dev/null 2>&1; then
+      emit_event "result" "verify" "" "Failed" 100 "Release signature verification FAILED. Not signed by NexoraOne Solution."
+      rm -rf "$work"; return 1
+    fi
+  else
+    emit_event "log" "verify" "" "Warn" 0 "No release signing key pinned in this build; checking SHA256 only."
+  fi
+  expected=$(awk '$2=="get.sh"{print $1}' "$work/SHA256SUMS")
+  actual=$(sha256_of "$work/get.sh")
+  if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+    emit_event "result" "verify" "" "Failed" 100 "get.sh checksum mismatch."
+    rm -rf "$work"; return 1
+  fi
+  mv "$work/get.sh" "$dest"
+  rm -rf "$work"
 }
 
 emit_event() {
@@ -77,12 +144,7 @@ run_privileged() {
 
 ensure_brew_macos() {
   if [ "$OS_FAMILY" = "macos" ] && ! command -v brew >/dev/null 2>&1; then
-    printf 'Homebrew is not installed. Install Homebrew now? [y/N]: '
-    if [ -r /dev/tty ]; then
-      read -r ans </dev/tty
-    else
-      ans="n"
-    fi
+    ans=$(ask 'Homebrew is not installed. Install Homebrew now? [y/N]: ' 'n')
     case "$ans" in
       [Yy]*)
         /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -151,9 +213,8 @@ run_cleanup() {
 }
 
 install_on_system() {
-  TMP_SCRIPT=$(mktemp /tmp/nexorakit-get.XXXXXX.sh)
-  curl -fsSL "$NEXORAKIT_URL/?os=sh" -o "$TMP_SCRIPT"
-  if ! head -n 1 "$TMP_SCRIPT" | grep -q '^#!/bin/sh'; then
+  TMP_SCRIPT=$(mktemp /tmp/nexorakit-get.XXXXXX)
+  if ! fetch_verified_script "$TMP_SCRIPT"; then
     rm -f "$TMP_SCRIPT"
     emit_event "result" "install-self" "" "Failed" 100 "Downloaded script failed verification."
     return 1
@@ -267,12 +328,12 @@ main() {
   printf '  [3] System Cleanup\n'
   printf '  [4] Install NexoraKit on this PC\n'
   printf '  [Q] Quit\n\n'
-  printf '  Select option: '
-  if [ -r /dev/tty ]; then
-    read -r opt </dev/tty
-  else
-    opt="Q"
+  if ! has_tty; then
+    printf '  No interactive terminal found. Run unattended, e.g.:\n'
+    printf '    curl -fsSL %s | sh -s -- -Silent -Preset basic\n' "$NEXORAKIT_URL"
+    exit 0
   fi
+  opt=$(ask '  Select option: ' 'Q')
   case "$opt" in
     1) for p in $(preset_packages basic); do install_pkg "$p"; done ;;
     2) for p in $(preset_packages developer); do install_pkg "$p"; done ;;

@@ -40,6 +40,29 @@ try {
     Write-Warning "Could not configure TLS 1.2: $($_.Exception.Message)"
 }
 
+# BEGIN NEXORAKIT RELEASE PUBLIC KEY
+$ReleasePublicKeyModulus  = '5m1YuCkkFVG+cis2n4k5iixarUROkioNZo3i92OwLslSZGxbQEbWzobOs533SnJQ02ua8xgWUgreDTpwZKviZ+irTnKwl1Q0awfKsFHjR3IX5Ws/46qDyYSPWgnVB7O8GcSka74jLSgZCHBji2pNqsjRpaiX7SWOxWMs3BDbUHAMa6Bj3fgFqunOyC9RlkR35aSCTk6PUPqV6p3JyWsmLEUDXmty1vaQjvgAPJUGdY43i0hFNx4Kjt4OAyxmnjPNSc5CVUu+RjvgsT8WTolH2ZBPsY3hrnXkhrW6JRIZl8DtEMb+YES0tHVjsZb7JQxsm60o6qzaPxHhP1H5NgVQQJ0PGnY6S4hm585Dhmoh+dDq/NqGT3fkk03cHrqIseEnB0a/wX2Z7TRGUlF9igpPObCuAujJlYu/1SE8hTJpR5OyFLB5MiZ8KeTrAoagBXsBR5Ii9jhttY/o3hq3XqIDhCwgF3gKvXyvlNt325pPYHTL50aM9ExZr2UjHweoOFfd'
+$ReleasePublicKeyExponent = 'AQAB'
+# END NEXORAKIT RELEASE PUBLIC KEY
+
+function Test-NexoraReleaseSignature {
+    param([string]$DataPath, [string]$SignaturePath)
+    $rsa = $null
+    try {
+        $p = New-Object System.Security.Cryptography.RSAParameters
+        $p.Modulus  = [Convert]::FromBase64String($ReleasePublicKeyModulus)
+        $p.Exponent = [Convert]::FromBase64String($ReleasePublicKeyExponent)
+        $rsa = New-Object System.Security.Cryptography.RSACng
+        $rsa.ImportParameters($p)
+        return $rsa.VerifyData([IO.File]::ReadAllBytes($DataPath), [IO.File]::ReadAllBytes($SignaturePath),
+            [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    } catch {
+        return $false
+    } finally {
+        if ($rsa) { $rsa.Dispose() }
+    }
+}
+
 function Test-IsAdmin {
     $identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
@@ -75,7 +98,7 @@ if (-not (Test-IsAdmin)) {
     return
 }
 
-$tempRoot   = Join-Path -Path $env:TEMP -ChildPath $ProductName
+$tempRoot   = Join-Path -Path $env:TEMP -ChildPath ("$ProductName-" + [guid]::NewGuid().ToString('N'))
 $extractDir = Join-Path -Path $tempRoot -ChildPath 'app'
 
 try {
@@ -107,7 +130,8 @@ try {
         $release = Invoke-RestMethod -Uri $releaseApi -Headers $headers
 
         $bundleAsset = $release.assets | Where-Object { $_.name -match '^NexoraKit-.*\.zip$' -and $_.name -notmatch 'Offline' } | Select-Object -First 1
-        $sumsAsset   = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS' -or $_.name -eq 'SHA256SUMS.txt' } | Select-Object -First 1
+        $sumsAsset   = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS' } | Select-Object -First 1
+        $sigAsset    = $release.assets | Where-Object { $_.name -eq 'SHA256SUMS.sig' } | Select-Object -First 1
 
         if (-not $bundleAsset) {
             throw "Release '$($release.tag_name)' does not contain a NexoraKit bundle zip."
@@ -117,16 +141,31 @@ try {
         }
 
         $zipPath  = Join-Path -Path $tempRoot -ChildPath $bundleAsset.name
-        $sumsPath = Join-Path -Path $tempRoot -ChildPath $sumsAsset.name
+        $sumsPath = Join-Path -Path $tempRoot -ChildPath 'SHA256SUMS'
+        $sigPath  = Join-Path -Path $tempRoot -ChildPath 'SHA256SUMS.sig'
 
         Write-Host "[$ProductName] Downloading $($bundleAsset.name) ($($release.tag_name))..." -ForegroundColor Cyan
         Invoke-WebRequest -Uri $bundleAsset.browser_download_url -OutFile $zipPath -UseBasicParsing
         Invoke-WebRequest -Uri $sumsAsset.browser_download_url -OutFile $sumsPath -UseBasicParsing
 
-        # 4. Verify SHA256 checksum
-        $expectedLine = Get-Content -LiteralPath $sumsPath | Where-Object { $_ -match [regex]::Escape($bundleAsset.name) } | Select-Object -First 1
+        # 4a. Verify the release was signed by NexoraOne Solution (pinned public key)
+        if ($ReleasePublicKeyModulus -notlike 'REPLACE_WITH_*') {
+            if (-not $sigAsset) {
+                throw "Release '$($release.tag_name)' is not signed (SHA256SUMS.sig missing). Aborting for safety."
+            }
+            Invoke-WebRequest -Uri $sigAsset.browser_download_url -OutFile $sigPath -UseBasicParsing
+            if (-not (Test-NexoraReleaseSignature -DataPath $sumsPath -SignaturePath $sigPath)) {
+                throw "Release signature verification FAILED for '$($release.tag_name)'. This download was not signed by NexoraOne Solution. Aborting."
+            }
+            Write-Host "[$ProductName] Release signature verified (NexoraOne Solution)." -ForegroundColor Green
+        } else {
+            Write-Warning "[$ProductName] This bootstrapper has no release signing key configured; only the SHA256 checksum is checked."
+        }
+
+        # 4b. Verify SHA256 checksum (exact file-name match)
+        $expectedLine = Get-Content -LiteralPath $sumsPath | Where-Object { ($_ -split '\s+', 2)[1] -eq $bundleAsset.name } | Select-Object -First 1
         if (-not $expectedLine) {
-            throw "Checksum entry for '$($bundleAsset.name)' not found in $($sumsAsset.name)."
+            throw "Checksum entry for '$($bundleAsset.name)' not found in SHA256SUMS."
         }
 
         $expectedHash = ($expectedLine -split '\s+')[0].Trim().ToUpperInvariant()

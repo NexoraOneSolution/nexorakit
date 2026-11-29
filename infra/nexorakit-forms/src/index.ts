@@ -128,6 +128,8 @@ async function verifyCloudflareAccessJwt(jwt: string, teamDomain: string, expect
     const header = JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(parts[0]))) as { kid?: string; alg?: string };
     const payload = JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(parts[1]))) as { aud?: string[]; exp?: number; iss?: string };
 
+    if (header.alg !== 'RS256') return false;
+    if (payload.iss !== `https://${teamDomain}`) return false;
     if (!payload.exp || payload.exp * 1000 < Date.now()) return false;
     if (!Array.isArray(payload.aud) || !payload.aud.includes(expectedAud)) return false;
 
@@ -204,13 +206,21 @@ async function sendNotificationEmail(
   return false;
 }
 
+/** Atomic per-day counter (no race between concurrent submissions). */
 async function nextDailyTicketId(db: D1Database): Promise<string> {
   const now = new Date();
   const ymd = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`;
-  const prefix = `NXK-${ymd}-`;
-  const row = await db.prepare('SELECT COUNT(*) as cnt FROM submissions WHERE id LIKE ?').bind(`${prefix}%`).first<{ cnt: number }>();
-  const seq = String((row?.cnt ?? 0) + 1).padStart(4, '0');
-  return `${prefix}${seq}`;
+  const row = await db
+    .prepare('INSERT INTO ticket_counters (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1 RETURNING n')
+    .bind(ymd)
+    .first<{ n: number }>();
+  if (!row) throw new Error('ticket counter unavailable');
+  return `NXK-${ymd}-${String(row.n).padStart(4, '0')}`;
+}
+
+/** Name used in the auto-reply: letters, spaces and . ' - only, so it cannot carry links or markup. */
+export function greetingName(name: string): string {
+  return /^[\p{L}\p{M} .'-]{1,60}$/u.test(name) && !/\.[a-z]{2,}/i.test(name) ? name : 'there';
 }
 
 export default {
@@ -238,7 +248,11 @@ export default {
         const verifyResp = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ secret: env.TURNSTILE_SECRET_KEY, response: token })
+          body: new URLSearchParams({
+            secret: env.TURNSTILE_SECRET_KEY,
+            response: token,
+            remoteip: request.headers.get('CF-Connecting-IP') || ''
+          })
         });
         const verifyData = (await verifyResp.json()) as { success?: boolean };
         if (!verifyData.success) {
@@ -425,7 +439,7 @@ async function queueEmailsAndRespond(
       const ackOk = await sendNotificationEmail(env, {
         to: info.email,
         subject: `[${info.id}] We received your NexoraKit request`,
-        text: `Hi ${info.name},\n\nThank you for contacting NexoraOne Solution. Your reference ID is ${info.id}.\nWe will reply within 1 business day.\n\n- NexoraKit Support`
+        text: `Hi ${greetingName(info.name)},\n\nThank you for contacting NexoraOne Solution. Your reference ID is ${info.id}.\nWe will reply within 1 business day.\n\n- NexoraKit Support`
       });
       sentOk = sentOk && ackOk;
     }
