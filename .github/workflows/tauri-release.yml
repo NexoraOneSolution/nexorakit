@@ -42,7 +42,7 @@ jobs:
 
       - name: Install UI dependencies
         working-directory: app/ui
-        run: npm ci
+        run: npm install --no-audit --no-fund && npm run build
 
       - name: Build Tauri Bundle & Updater Artifacts
         uses: tauri-apps/tauri-action@v0

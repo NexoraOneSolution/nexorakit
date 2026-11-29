@@ -1,5 +1,8 @@
 # NexoraKit build & runtime artifacts
 dist/
+app/ui/dist/
+node_modules/
+app/src-tauri/target/
 offline-build/
 packages/
 *.zip

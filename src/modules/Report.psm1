@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     NexoraKit System Info & Branded HTML Report Module.
 .DESCRIPTION

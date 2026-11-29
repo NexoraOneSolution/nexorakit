@@ -17,13 +17,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/NexoraOneSolution/nexorakit/test.yml?label=CI&style=flat-square)](https://github.com/NexoraOneSolution/nexorakit/actions)
 
-[Website](https://nexorakit.nexoraonesolution.com) · [Support](mailto:nexorakit-support@nexoraonesolution.com) · [Contact Form](https://nexorakit.nexoraonesolution.com/contact) · [Report Issue](https://github.com/NexoraOneSolution/nexorakit/issues)
+[Website](https://nexorakit.nexoraonesolution.com) · [Contact & Support](https://nexorakit.nexoraonesolution.com/contact.html) · [Email](mailto:nexorakit-support@nexoraonesolution.com) · [Report Issue](https://github.com/NexoraOneSolution/nexorakit/issues)
 
 </div>
 
 ---
 
-NexoraKit is a free, open-source, one-line installer and PC maintenance toolkit for Windows (with Linux and macOS app install support). Pick a preset or individual apps, install everything silently from official vendor sources, and clean, debloat, or repair your PC — online or completely offline.
+NexoraKit is a free, open-source, cross-platform software installer, system optimizer, and IT technician toolkit by **NexoraOne Solution**. Run it with a single command from any terminal, install the native **Tauri 2** desktop app (Windows, Linux, macOS), or deploy completely offline.
 
 ## Quick Start
 
@@ -45,9 +45,16 @@ irm https://raw.githubusercontent.com/NexoraOneSolution/nexorakit/main/get.ps1 |
 curl -fsSL https://nexorakit.nexoraonesolution.com | sh
 ```
 
+### Native Desktop App (Windows, Linux & macOS)
+
+Download the native installer for your OS from [GitHub Releases](https://github.com/NexoraOneSolution/nexorakit/releases):
+- **Windows**: `NexoraKit_*_x64-setup.exe` (NSIS) / `.msi`
+- **Linux**: `.deb`, `.rpm`, `.AppImage`
+- **macOS**: Universal `.dmg` (Apple Silicon + Intel)
+
 ### Offline Mode
 
-Download the offline pack from [nexorakit-dl.nexoraonesolution.com](https://nexorakit-dl.nexoraonesolution.com/offline/latest.json), extract the zip, and run `Start.cmd` as Administrator. No internet connection is required.
+Download the self-contained offline pack from [nexorakit-dl.nexoraonesolution.com](https://nexorakit-dl.nexoraonesolution.com/offline/latest.json), extract the zip, and run `Start.cmd` as Administrator. No internet connection is required.
 
 ---
 
@@ -55,123 +62,84 @@ Download the offline pack from [nexorakit-dl.nexoraonesolution.com](https://nexo
 
 | Feature | Description |
 | --- | --- |
-| **App Installer** | ~80 popular free apps installed silently via `winget`, `choco`, or verified official vendor URLs (`brew` on macOS; `apt`/`dnf`/`pacman`/`flatpak` on Linux). |
-| **Presets** | Ready-made profiles: **Basic PC**, **Office PC**, **Developer**, **Gamer**, **IT Technician**, and custom JSON presets. |
-| **Debloat** | Remove selected preinstalled Appx apps, disable consumer ads, Start suggestions, and lock screen tips. |
-| **Cleanup** | Clean user/Windows temp, Windows Update cache, browser caches, Recycle Bin, thumbnails, and DISM component store, showing space freed. |
-| **Repair** | Run `sfc /scannow`, `DISM /RestoreHealth`, Windows Update reset, network stack reset, and Microsoft Store reset. |
-| **Privacy** | Toggle telemetry, advertising ID, activity history, Bing in Search, and Copilot/Recall — each with an Undo option. |
-| **System Report** | Inspect CPU, RAM, disk SMART health, battery, drivers, and read-only Windows license status (`slmgr /dli`), exported to HTML. |
-| **Extra Tools** | Encrypted Wi-Fi password backup, user files & PC migration pack, Windows Install USB maker, and Portable USB mode. |
-| **Offline Mode** | Build a self-contained zip with `Build-OfflinePack.ps1` for air-gapped or slow-network deployments. |
-
----
-
-## Screenshots
-
-> *Screenshots will be added once the console TUI and WPF GUI phases are complete.*
+| **App Installer** | 101 free apps installed silently via `winget`, `choco`, `brew`, `apt`/`dnf`/`pacman`/`flatpak`, or verified official vendor URLs. |
+| **6 Built-in Presets** | **Basic PC**, **Office PC**, **Developer**, **Gamer**, **IT Technician**, **Student** + custom JSON & `NXK-XXXX` share codes. |
+| **Health & Security** | PC Health Score (0–100), "Fix All Safe Issues", Before/After snapshots, Security Audit (Defender, Firewall, BitLocker, Secure Boot, TPM, SMBv1), and hardware-aware driver tool suggestions. |
+| **Debloat & Privacy** | Remove preinstalled Appx bloatware (Store/Calculator/Photos/Terminal protected), disable Start ads, Copilot/Recall, Bing search, telemetry, and camera/mic access — all with **Undo**. |
+| **Cleanup & Repair** | Clean user/Windows temp, WU cache, closed browser caches, Recycle Bin, and DISM store; run SFC, DISM, WU reset, network reset, Store reset, spooler, and search rebuild. |
+| **Undo Timeline** | Local `journal.json` records every change with date-based rollback + System Restore point creation. |
+| **Extra Technician Tools** | AES-256 encrypted Wi-Fi backup (`.nxkwifi`), user files & PC migration (`robocopy`), removable-USB-only Windows ISO creator (`autounattend.xml` + `install.wim` splitting), and Disk Analyzer. |
+| **System & Job Reports** | Branded HTML hardware/SMART/battery reports + printable Technician Service Job Reports. |
+| **Offline Mode** | Build full or per-preset offline packs (`tools/Build-OfflinePack.ps1`) with SHA256 verification and automatic online fallback. |
+| **Opt-in Fleet Cloud** | Disabled by default (`nexorakit enroll <token>`). Polls `nexorakit-cloud.nexoraonesolution.com` over HTTPS with HMAC-signed allowlisted actions only. |
 
 ---
 
 ## Silent & Unattended Usage
 
-Pass switches directly to the bootstrapper for automated deployments:
-
 ```powershell
-# Install the Office PC preset silently without prompts
-& ([scriptblock]::Create((irm https://get.nexoraonesolution.com))) -Preset Office -Silent
+# Install the Office PC preset silently
+& ([scriptblock]::Create((irm https://nexorakit.nexoraonesolution.com))) -Preset Office -Silent
 
 # Install specific apps by catalog ID
-& ([scriptblock]::Create((irm https://get.nexoraonesolution.com))) -Apps "7zip,vscode,git" -Silent
+& ([scriptblock]::Create((irm https://nexorakit.nexoraonesolution.com))) -Apps "7zip,vscode,git" -Silent
 
 # Apply a JSON list of tweak IDs silently
-& ([scriptblock]::Create((irm https://get.nexoraonesolution.com))) -Tweaks "tweaks.json" -Silent
+& ([scriptblock]::Create((irm https://nexorakit.nexoraonesolution.com))) -Tweaks "tweaks.json" -Silent
 
-# Launch the optional WPF dark-theme GUI
-& ([scriptblock]::Create((irm https://get.nexoraonesolution.com))) -GUI
+# Stream JSON progress events (used by the Tauri 2 desktop app)
+.\src\Main.ps1 -Json -Action detect
 ```
 
 ---
 
-## App Catalog
+## Building the Native Desktop App Locally
 
-All apps live in `catalog/apps.json`. Every entry specifies its `officialDomain` and package IDs or verified direct download metadata:
+The cross-platform desktop app lives in `/app` (**Tauri 2 + Rust + Svelte 5 + TypeScript**):
 
-```json
-{
-  "id": "7zip",
-  "name": "7-Zip",
-  "category": "Utilities",
-  "description": "Free file archiver with high compression ratio",
-  "homepage": "https://www.7-zip.org/",
-  "officialDomain": "7-zip.org",
-  "publisher": "Igor Pavlov",
-  "license": "LGPL-2.1",
-  "redistributable": true,
-  "os": ["windows"],
-  "winget": "7zip.7zip",
-  "choco": "7zip",
-  "direct": {
-    "url": "https://www.7-zip.org/a/7z2409-x64.exe",
-    "sha256": "...",
-    "silentArgs": "/S"
-  }
-}
+```sh
+cd app/ui
+npm install
+npm run build
+
+cd ../src-tauri
+cargo test
+cargo tauri build
 ```
 
-CI verifies that every direct URL's host matches `officialDomain` and rejects third-party mirrors.
+GitHub Actions (`.github/workflows/tauri-release.yml`) automatically builds and publishes Windows, Linux, and macOS bundles whenever a `v*` tag is pushed.
+
+---
+
+## Testing & Verification
+
+```powershell
+# Run all 52 Pester unit & integration tests
+Invoke-Pester -Path .\tests
+
+# Validate catalog/apps.json schema and officialDomain enforcement
+.\tools\Test-CatalogSchema.ps1
+
+# Test cleanly in Windows Sandbox
+# Open .\tests\sandbox\NexoraKit.wsb
+```
 
 ---
 
 ## Is It Safe?
 
 - **100% Open Source & Readable**: Zero obfuscation, zero encoded PowerShell commands, and zero AV-evasion tricks.
-- **Official Sources Only**: Uses `winget` (Microsoft), native OS package managers, or direct vendor domains.
-- **Verified Downloads**: Release bundles and direct installers are checked with SHA256 (or Authenticode publisher signature when SHA256 is not published by the vendor).
+- **Official Sources Only**: Uses `winget`, native OS package managers, or direct vendor domains verified by `officialDomain` in CI.
+- **Verified Downloads**: Release bundles and direct installers are checked with SHA256 (or Authenticode publisher signature).
 - **No Telemetry**: Zero tracking or analytics by default.
-- **Reversible Tweaks**: Creates a Windows System Restore point before applying tweaks, and every tweak includes an Undo option.
+- **Reversible Tweaks**: Creates a Windows System Restore point before applying tweaks, and every tweak includes an Undo action.
 
 ---
 
-## FAQ
+## License & Disclaimer
 
-<details>
-<summary><strong>Why did Windows Defender / SmartScreen show a warning?</strong></summary>
-
-New or unsigned scripts downloaded from the internet can trigger SmartScreen heuristics. All NexoraKit scripts are plain text and inspectable on GitHub, and releases are SHA256-verified (with Authenticode signing supported in CI).
-</details>
-
-<details>
-<summary><strong>What if winget is missing on my PC?</strong></summary>
-
-NexoraKit detects if `winget` is missing and can install Microsoft's official App Installer package automatically, or fall back to Chocolatey / verified direct vendor downloads.
-</details>
-
-<details>
-<summary><strong>Does it work behind a corporate proxy?</strong></summary>
-
-Yes, `get.ps1` and `Main.ps1` respect Windows system proxy settings and TLS 1.2+. For air-gapped networks, use the Offline Pack.
-</details>
-
-<details>
-<summary><strong>How do I undo a tweak or uninstall an app?</strong></summary>
-
-Every tweak in the PC Tools menu has a built-in **Undo** action, and a System Restore point is created before any system modification. Apps can be uninstalled via Windows Settings or `winget uninstall <id>`.
-</details>
-
----
-
-## Contributing, Security & License
-
-- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Security Policy**: See [SECURITY.md](SECURITY.md)
 - **License**: [MIT License](LICENSE) — Copyright (c) 2026 NexoraOne Solution
 - **Third-Party Licenses**: See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+- **Security Policy**: See [SECURITY.md](SECURITY.md)
 
-Made by **NexoraOne Solution** · [https://nexoraonesolution.com](https://nexoraonesolution.com)
-
----
-
-## Disclaimer
-
-NexoraKit is provided **"as-is"**, without warranty of any kind. It does **not** include, download, or support any unofficial Windows or Office activation, KMS emulation, or license-bypass tools. All third-party software is downloaded directly from its official vendors and remains subject to each vendor's respective license terms.
+NexoraKit is provided **"as-is"**, without warranty of any kind. It does **not** include, download, or support any unofficial Windows or Office activation, KMS emulation, or license-bypass tools. All third-party software is downloaded directly from its official vendors under their respective licenses.
