@@ -28,3 +28,7 @@ NEXORAKIT_SALES_EMAIL = "nexorakit-sales@nexoraonesolution.com"
 # RESEND_API_KEY (optional backup)
 # TURNSTILE_SECRET_KEY
 # NEXORAKIT_ADMIN_TOKEN
+
+# Daily data-retention job (see /privacy)
+[triggers]
+crons = ["17 3 * * *"]

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateShareCode, sanitizePresetPayload, escapeCsvCell, sanitizeDisplayName, isValidEmail, constantTimeEqual, greetingName } from './index';
+import { generateShareCode, sanitizePresetPayload, escapeCsvCell, sanitizeDisplayName, isValidEmail, constantTimeEqual, greetingName, runRetention } from './index';
 
 describe('nexorakit-forms security helpers', () => {
   it('generates 8-char NXK-XXXXXXXX share codes', () => {
@@ -31,5 +31,21 @@ describe('nexorakit-forms security helpers', () => {
     expect(greetingName('Verify at evil.com now')).toBe('there');
     expect(greetingName('<b>x</b>')).toBe('there');
     expect(greetingName('Pay 100 USD')).toBe('there');
+  });
+
+  it('retention job deletes old rows and attachments older than 90 days', async () => {
+    const now = new Date('2026-11-29T00:00:00Z');
+    const calls: { sql: string; args: unknown[] }[] = [];
+    const db = { prepare: (sql: string) => ({ bind: (...args: unknown[]) => ({ run: async () => { calls.push({ sql, args }); return { meta: { changes: sql.startsWith('DELETE FROM submissions') ? 3 : 1 } }; } }) }) };
+    const deleted: string[][] = [];
+    const objects = [
+      { key: 'NXK-20260101-0001/a.png', uploaded: new Date('2026-01-01T00:00:00Z') },
+      { key: 'NXK-20261120-0001/b.png', uploaded: new Date('2026-11-20T00:00:00Z') }
+    ];
+    const r2 = { list: async () => ({ objects, truncated: false }), delete: async (keys: string[]) => { deleted.push(keys); } };
+    const res = await runRetention({ DB: db, ATTACHMENTS: r2 } as never, now);
+    expect(res).toEqual({ submissions: 3, presets: 1, attachments: 1 });
+    expect(deleted).toEqual([['NXK-20260101-0001/a.png']]);
+    expect(calls[0].args[0]).toBe('2024-11-29T00:00:00.000Z');
   });
 });

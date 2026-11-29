@@ -416,8 +416,39 @@ export default {
     } catch {
       return jsonResponse({ error: 'Invalid request' }, 400, origin);
     }
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runRetention(env).then((r) => console.log('retention', JSON.stringify(r))));
   }
 };
+
+/** Daily retention job (cron): matches the promises on /privacy. */
+export async function runRetention(env: Env, now = new Date()): Promise<{ submissions: number; presets: number; attachments: number }> {
+  const twoYearsAgo = new Date(now.getTime() - 730 * 24 * 3600 * 1000).toISOString();
+  const ninetyDaysAgo = new Date(now.getTime() - 90 * 24 * 3600 * 1000);
+
+  const subs = await env.DB.prepare('DELETE FROM submissions WHERE created_at < ?').bind(twoYearsAgo).run();
+  const presets = await env.DB.prepare('DELETE FROM shared_presets WHERE expires_at < ?').bind(now.toISOString()).run();
+
+  let attachments = 0;
+  let cursor: string | undefined;
+  do {
+    const page = await env.ATTACHMENTS.list({ cursor, limit: 500 });
+    const old = page.objects.filter((o) => o.uploaded < ninetyDaysAgo).map((o) => o.key);
+    if (old.length) {
+      await env.ATTACHMENTS.delete(old);
+      attachments += old.length;
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+
+  if (attachments) {
+    await env.DB.prepare('UPDATE submissions SET attachment_key = NULL WHERE attachment_key IS NOT NULL AND created_at < ?')
+      .bind(ninetyDaysAgo.toISOString()).run();
+  }
+  return { submissions: subs.meta.changes ?? 0, presets: presets.meta.changes ?? 0, attachments };
+}
 
 async function queueEmailsAndRespond(
   env: Env,

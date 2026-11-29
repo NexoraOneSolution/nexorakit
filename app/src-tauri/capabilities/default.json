@@ -1,10 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Strict NexoraKit capabilities: no arbitrary shell access, only allowlisted Rust commands.",
+  "description": "NexoraKit: only allowlisted Rust commands, signed updates, restart after update and opening https links. No shell or filesystem access from the UI.",
   "windows": ["main"],
   "permissions": [
     "core:default",
-    "updater:default"
+    "updater:default",
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }, { "url": "mailto:*" }]
+    }
   ]
 }

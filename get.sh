@@ -135,11 +135,36 @@ detect_os() {
 run_privileged() {
   if [ "$(id -u)" -eq 0 ]; then
     "$@"
-  elif command -v sudo >/dev/null 2>&1; then
+  elif command -v sudo >/dev/null 2>&1 && { has_tty || sudo -n true 2>/dev/null; }; then
     sudo "$@"
+  elif command -v pkexec >/dev/null 2>&1; then
+    # Desktop app (no terminal): graphical polkit password prompt.
+    pkexec "$@"
   else
     "$@"
   fi
+}
+
+update_all() {
+  emit_event "progress" "update-all" "" "Running" 20 "Updating all installed apps via $PKG_MGR..."
+  rc=0
+  case "$PKG_MGR" in
+    brew) brew update >/dev/null 2>&1 && brew upgrade >/dev/null 2>&1 || rc=1 ;;
+    apt) { run_privileged apt-get update -qq && run_privileged env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq; } >/dev/null 2>&1 || rc=1 ;;
+    dnf) run_privileged dnf upgrade -y -q >/dev/null 2>&1 || rc=1 ;;
+    pacman) run_privileged pacman -Syu --noconfirm >/dev/null 2>&1 || rc=1 ;;
+    flatpak) : ;;
+    *) rc=1 ;;
+  esac
+  if command -v flatpak >/dev/null 2>&1; then
+    flatpak update -y --noninteractive >/dev/null 2>&1 || true
+  fi
+  if [ "$rc" -eq 0 ]; then
+    emit_event "result" "update-all" "" "OK" 100 "All apps are up to date."
+  else
+    emit_event "result" "update-all" "" "Failed" 100 "Update failed or no supported package manager ($PKG_MGR)."
+  fi
+  return "$rc"
 }
 
 ensure_brew_macos() {
@@ -274,6 +299,10 @@ main() {
   if [ "$ACTION" = "cleanup" ]; then
     run_cleanup
     exit 0
+  fi
+  if [ "$ACTION" = "update-all" ]; then
+    update_all
+    exit $?
   fi
   if [ "$ACTION" = "install-self" ]; then
     install_on_system
