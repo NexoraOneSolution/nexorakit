@@ -1,174 +1,164 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { invoke } from '@tauri-apps/api/core';
-  import { listen } from '@tauri-apps/api/event';
+  import Icon from './components/Icon.svelte';
+  import TaskPanel from './components/TaskPanel.svelte';
+  import Toasts from './components/Toasts.svelte';
+  import UpdateBanner from './components/UpdateBanner.svelte';
+  import CommandPalette from './components/CommandPalette.svelte';
+  import Onboarding from './components/Onboarding.svelte';
+  import Home from './pages/Home.svelte';
+  import Install from './pages/Install.svelte';
+  import Updates from './pages/Updates.svelte';
+  import Maintenance from './pages/Maintenance.svelte';
+  import Settings from './pages/Settings.svelte';
+  import About from './pages/About.svelte';
+  import { getPlatformInfo } from './lib/tauri';
+  import { catalog } from './lib/catalog.svelte';
+  import { engine } from './lib/engine.svelte';
+  import { updater } from './lib/updater.svelte';
+  import { settings, applyTheme } from './lib/settings.svelte';
+  import { toasts } from './lib/toasts.svelte';
+  import type { PageId, PaletteCommand, PlatformInfo } from './lib/types';
 
-  interface EngineEvent {
-    type: string;
-    step: string;
-    appId: string;
-    status: string;
-    progress: number;
-    message: string;
-  }
+  let platform = $state<PlatformInfo>({ os: 'windows', arch: '', version: '' });
+  let page = $state<PageId>('home');
+  let paletteOpen = $state(false);
+  let wizardOpen = $state(false);
+  let booted = $state(false);
 
-  const allPages = [
-    { id: 'home', label: 'Home', os: ['windows', 'linux', 'macos'] },
-    { id: 'install', label: 'Install Apps', os: ['windows', 'linux', 'macos'] },
-    { id: 'update', label: 'Update Apps', os: ['windows', 'linux', 'macos'] },
-    { id: 'debloat', label: 'Debloat', os: ['windows'] },
-    { id: 'privacy', label: 'Privacy', os: ['windows'] },
-    { id: 'cleanup', label: 'Cleanup', os: ['windows', 'linux', 'macos'] },
-    { id: 'repair', label: 'Repair', os: ['windows'] },
-    { id: 'performance', label: 'Performance', os: ['windows'] },
-    { id: 'drivers', label: 'Drivers', os: ['windows'] },
-    { id: 'backup', label: 'Backup & Migration', os: ['windows'] },
-    { id: 'wifi', label: 'Wi-Fi Backup', os: ['windows'] },
-    { id: 'usb', label: 'USB Maker', os: ['windows'] },
-    { id: 'report', label: 'System Report', os: ['windows'] },
-    { id: 'licensing', label: 'Licensing', os: ['windows'] },
-    { id: 'settings', label: 'Settings', os: ['windows', 'linux', 'macos'] },
-    { id: 'about', label: 'About / Contact', os: ['windows', 'linux', 'macos'] }
+  const versionLabel = $derived(/^\d/.test(platform.version) ? `v${platform.version}` : platform.version || '');
+  const osLabel = $derived(({ windows: 'Windows', macos: 'macOS', linux: 'Linux' } as Record<string, string>)[platform.os] ?? platform.os);
+
+  const nav: { id: PageId; label: string; icon: string }[] = [
+    { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'install', label: 'Install apps', icon: 'download' },
+    { id: 'updates', label: 'Updates', icon: 'refresh' },
+    { id: 'maintenance', label: 'Clean & repair', icon: 'wrench' }
+  ];
+  const navBottom: { id: PageId; label: string; icon: string }[] = [
+    { id: 'settings', label: 'Settings', icon: 'settings' },
+    { id: 'about', label: 'About', icon: 'info' }
   ];
 
-  let osName = $state('windows');
-  let arch = $state('x86_64');
-  let activePage = $state('home');
-  let lightTheme = $state(false);
-  let progress = $state(0);
-  let statusText = $state('Ready');
-  let logs = $state<string[]>(['NexoraKit Tauri 2 Desktop initialized.']);
-  let paletteOpen = $state(false);
-  let paletteQuery = $state('');
+  function installApps(ids: string[]) {
+    const apps = ids.map((id) => catalog.byId(id)).filter((a) => !!a).map((a) => ({ id: a!.id, name: a!.name }));
+    if (!apps.length) return;
+    engine.start('install-apps', apps.map((a) => a.id).join(','), `Installing ${apps.length} ${apps.length === 1 ? 'app' : 'apps'}`, apps);
+  }
+  const updateAll = () => engine.start('update-all', null, 'Updating all apps');
+  const cleanup = () => engine.start('cleanup', null, 'Freeing up space');
+  const runMaint = (action: 'cleanup' | 'report' | 'detect', label: string) => engine.start(action, null, label);
 
-  const visiblePages = $derived(allPages.filter(p => p.os.includes(osName)));
+  const commands = $derived<PaletteCommand[]>([
+    ...[...nav, ...navBottom].map((n) => ({ id: 'go:' + n.id, label: `Go to ${n.label}`, icon: n.icon, run: () => (page = n.id) })),
+    { id: 'wizard', label: 'Set up this PC', icon: 'sparkles', run: () => (wizardOpen = true) },
+    { id: 'update-all', label: 'Update all apps', icon: 'refresh', run: updateAll },
+    { id: 'cleanup', label: 'Free up space', icon: 'trash', run: cleanup },
+    { id: 'self-update', label: 'Check for NexoraKit updates', icon: 'rocket', run: () => updater.check(false) },
+    { id: 'theme', label: 'Toggle light / dark theme', icon: 'moon', run: () => (settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') }
+  ]);
 
-  function toggleTheme() {
-    lightTheme = !lightTheme;
-    document.documentElement.classList.toggle('light', lightTheme);
+  function addToSelection(id: string) {
+    if (!settings.selection.includes(id)) settings.selection = [...settings.selection, id];
+    page = 'install';
+    const app = catalog.byId(id);
+    toasts.push('info', `${app?.name ?? id} added to your install list`, undefined, 2500);
   }
 
-  async function runAction(action: string, arg?: string) {
-    statusText = `Running ${action}...`;
-    progress = 10;
-    logs = [...logs, `> Executing ${action}${arg ? ' (' + arg + ')' : ''}...`];
-    try {
-      await invoke('run_engine_action', { action, arg: arg ?? null });
-    } catch (err) {
-      logs = [...logs, `ERROR: ${String(err)}`];
-      statusText = 'Ready';
-    }
+  function onKey(e: KeyboardEvent) {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); paletteOpen = !paletteOpen; }
+    else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); page = [...nav, ...navBottom][Number(e.key) - 1].id; }
   }
 
-  onMount(async () => {
-    try {
-      const info = await invoke<{ os: string; arch: string }>('get_platform_info');
-      osName = info.os;
-      arch = info.arch;
-    } catch { /* Browser preview fallback */ }
+  onMount(() => {
+    applyTheme(settings.theme);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onScheme = () => settings.theme === 'system' && applyTheme('system');
+    mq.addEventListener('change', onScheme);
 
-    await listen<EngineEvent>('engine-event', (event) => {
-      const p = event.payload;
-      progress = p.progress;
-      statusText = `${p.step}: ${p.status}`;
-      logs = [...logs, `[${p.status}] ${p.message}`];
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        paletteOpen = !paletteOpen;
+    (async () => {
+      platform = await getPlatformInfo().catch(() => platform);
+      await Promise.all([catalog.load(platform.os), engine.init()]);
+      booted = true;
+      let showWizard = !settings.onboarded;
+      if (import.meta.env.DEV) {
+        // Dev-only screenshot hooks: ?page=install&theme=dark&wizard=0
+        const q = new URLSearchParams(location.search);
+        if (q.get('page')) page = q.get('page') as PageId;
+        if (q.get('theme')) applyTheme(q.get('theme') as 'dark' | 'light');
+        if (q.get('wizard') === '0') showWizard = false;
+        if (q.get('pick')) settings.selection = q.get('pick')!.split(',');
       }
-    });
+      if (showWizard) wizardOpen = true;
+      // Quiet background check; the banner appears only if an update exists.
+      if (settings.autoUpdate) setTimeout(() => updater.check(true), 2500);
+    })();
+
+    return () => mq.removeEventListener('change', onScheme);
   });
 </script>
 
-<div class="shell">
-  <header class="topbar">
-    <div>
-      <strong style="color:var(--accent); font-size:17px;">NexoraKit</strong>
-      <span style="color:var(--muted); font-size:12px; margin-left:8px;">v1.0.0 | {osName} ({arch}) | NexoraOne Solution</span>
-    </div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn secondary" onclick={() => (paletteOpen = true)}>Ctrl+K Search</button>
-      <button class="btn secondary" onclick={toggleTheme}>{lightTheme ? 'Dark' : 'Light'} Theme</button>
-    </div>
-  </header>
+<svelte:window onkeydown={onKey} />
 
-  <aside class="sidebar">
-    {#each visiblePages as page}
-      <button class="nav-btn {activePage === page.id ? 'active' : ''}" onclick={() => (activePage = page.id)}>
-        {page.label}
-      </button>
-    {/each}
+<div class="nk-shell" class:booted>
+  <aside class="side">
+    <div class="brand">
+      <img src="/logo.png" alt="" width="28" height="28" />
+      <div><b>NexoraKit</b><span class="muted small">by NexoraOne</span></div>
+    </div>
+
+    <button class="search-btn" onclick={() => (paletteOpen = true)}>
+      <Icon name="search" size={15} /> <span>Search</span> <kbd>Ctrl K</kbd>
+    </button>
+
+    <nav aria-label="Main">
+      {#each nav as n (n.id)}
+        <button class="nav" class:on={page === n.id} aria-current={page === n.id ? 'page' : undefined} onclick={() => (page = n.id)}>
+          <Icon name={n.icon} size={18} /> {n.label}
+          {#if n.id === 'updates' && updater.phase === 'available'}<span class="pip" title="Update available"></span>{/if}
+          {#if n.id === 'install' && settings.selection.length}<span class="num">{settings.selection.length}</span>{/if}
+        </button>
+      {/each}
+    </nav>
+
+    <div class="spacer"></div>
+
+    <nav aria-label="More">
+      {#each navBottom as n (n.id)}
+        <button class="nav" class:on={page === n.id} aria-current={page === n.id ? 'page' : undefined} onclick={() => (page = n.id)}>
+          <Icon name={n.icon} size={18} /> {n.label}
+        </button>
+      {/each}
+    </nav>
+    <div class="ver muted small">{versionLabel} · {osLabel}</div>
   </aside>
 
-  <main class="main">
-    {#if activePage === 'home'}
-      <h2>System Overview</h2>
-      <div class="card">
-        <p>Platform: <strong>{osName}</strong> ({arch})</p>
-        <p style="color:var(--muted);">One command. Every app. Clean PC. Official vendor sources only.</p>
-      </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn" onclick={() => runAction('detect')}>Detect System</button>
-        <button class="btn secondary" onclick={() => runAction('install-preset', 'office')}>Install Office Preset</button>
-        <button class="btn secondary" onclick={() => runAction('cleanup')}>Quick Cleanup</button>
-        <button class="btn secondary" onclick={() => runAction('report')}>Export HTML Report</button>
-      </div>
-    {:else if activePage === 'install'}
-      <h2>Install Applications</h2>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn" onclick={() => runAction('install-preset', 'basic')}>Basic PC</button>
-        <button class="btn" onclick={() => runAction('install-preset', 'office')}>Office PC</button>
-        <button class="btn" onclick={() => runAction('install-preset', 'developer')}>Developer</button>
-        <button class="btn" onclick={() => runAction('install-preset', 'gamer')}>Gamer</button>
-        <button class="btn" onclick={() => runAction('install-preset', 'it-technician')}>IT Technician</button>
-        <button class="btn" onclick={() => runAction('install-preset', 'student')}>Student</button>
-      </div>
-    {:else if activePage === 'update'}
-      <h2>Update All Installed Apps</h2>
-      <button class="btn" onclick={() => runAction('update-all')}>Update All Apps Now</button>
-    {:else if activePage === 'cleanup'}
-      <h2>System Cleanup</h2>
-      <button class="btn" onclick={() => runAction('cleanup')}>Run System Cleanup</button>
-    {:else if activePage === 'report'}
-      <h2>System Report</h2>
-      <button class="btn" onclick={() => runAction('report')}>Generate Branded HTML Report</button>
-    {:else if activePage === 'about'}
-      <h2>About NexoraKit</h2>
-      <div class="card">
-        <p><strong>NexoraKit</strong> by NexoraOne Solution — MIT License.</p>
-        <p style="color:var(--muted);">Official sources only. Zero telemetry by default.</p>
-        <a class="btn" href="https://nexorakit.nexoraonesolution.com/contact" target="_blank">Contact / Report a Problem</a>
-      </div>
-    {:else}
-      <h2>{visiblePages.find(p => p.id === activePage)?.label}</h2>
-      <div class="card">
-        <p style="color:var(--muted);">Powered by the NexoraKit engine ({osName}). Use the PowerShell/sh engine commands or quick actions on Home.</p>
-      </div>
-    {/if}
-
-    {#if paletteOpen}
-      <div class="card" style="position:fixed; top:70px; left:50%; transform:translateX(-50%); width:420px; z-index:99;">
-        <input bind:value={paletteQuery} placeholder="Jump to page..." style="width:100%; padding:8px; margin-bottom:8px;" />
-        {#each visiblePages.filter(p => p.label.toLowerCase().includes(paletteQuery.toLowerCase())) as p}
-          <button class="nav-btn" onclick={() => { activePage = p.id; paletteOpen = false; }}>{p.label}</button>
-        {/each}
-        <button class="btn secondary" onclick={() => (paletteOpen = false)}>Close</button>
-      </div>
-    {/if}
-  </main>
-
-  <footer class="logbar">
-    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
-      <span style="color:var(--muted);">{statusText}</span>
-      <progress value={progress} max="100" style="width:220px;"></progress>
-    </div>
-    <div class="logbox">
-      {#each logs as line}
-        <div>{line}</div>
-      {/each}
-    </div>
-  </footer>
+  <div class="main">
+    <UpdateBanner />
+    <main class="scroll">
+      {#key page}
+        <div class="pagewrap">
+          {#if page === 'home'}
+            <Home {platform} {osLabel} go={(p) => (page = p)} openWizard={() => (wizardOpen = true)} {updateAll} {cleanup} />
+          {:else if page === 'install'}
+            <Install install={installApps} />
+          {:else if page === 'updates'}
+            <Updates version={platform.version} {updateAll} />
+          {:else if page === 'maintenance'}
+            <Maintenance os={platform.os} run={runMaint} />
+          {:else if page === 'settings'}
+            <Settings openWizard={() => (wizardOpen = true)} />
+          {:else}
+            <About version={platform.version} {osLabel} />
+          {/if}
+        </div>
+      {/key}
+    </main>
+    <TaskPanel />
+  </div>
 </div>
+
+<Onboarding bind:open={wizardOpen} {osLabel} onInstall={installApps} />
+<CommandPalette bind:open={paletteOpen} {commands} onInstallApp={addToSelection} />
+<Toasts />

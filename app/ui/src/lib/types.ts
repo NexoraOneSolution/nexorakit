@@ -1,0 +1,52 @@
+export interface CatalogApp {
+  id: string;
+  name: string;
+  category: string;
+  description?: string;
+  os?: string[];
+  publisher?: string;
+  homepage?: string;
+  license?: string;
+  winget?: string;
+  brew?: string;
+  flatpak?: string;
+}
+
+export interface Preset {
+  id: string;
+  name: string;
+  description?: string;
+  apps: string[];
+}
+
+export interface Catalog {
+  apps: CatalogApp[];
+  presets: Preset[];
+}
+
+export interface PlatformInfo {
+  os: string; // windows | linux | macos
+  arch: string;
+  version: string;
+}
+
+export interface EngineEvent {
+  type: string;
+  step: string;
+  appId: string;
+  status: string;
+  progress: number;
+  message: string;
+}
+
+export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';
+
+export interface PaletteCommand {
+  id: string;
+  label: string;
+  hint?: string;
+  icon: string;
+  run: () => void;
+}
+
+export type PageId = 'home' | 'install' | 'updates' | 'maintenance' | 'settings' | 'about';

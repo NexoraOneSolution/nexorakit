@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy - NexoraKit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html">NexoraKit</a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="contact.html">Contact</a>
+        <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:760px; padding:40px 24px; line-height:1.6;">
+    <h1>Privacy</h1>
+    <p style="color:var(--muted);">Last updated: 29 November 2026</p>
+
+    <h2>The NexoraKit app and scripts</h2>
+    <ul>
+      <li><strong>No telemetry.</strong> NexoraKit does not collect usage data, analytics or crash reports.</li>
+      <li>It connects to <strong>GitHub</strong> only to download NexoraKit itself and to check for NexoraKit updates (signed by NexoraOne Solution).</li>
+      <li>When you install an app, it is downloaded from that <strong>app's official source</strong> (winget, Homebrew, your Linux package manager or the vendor's own website). Those services have their own privacy policies.</li>
+      <li>Logs of what NexoraKit did are stored <strong>only on your PC</strong> (<code>C:\ProgramData\NexoraKit\logs</code> on Windows) and are never uploaded.</li>
+      <li>The optional remote-management agent is <strong>off by default</strong> and only works after an administrator enrols the PC.</li>
+    </ul>
+
+    <h2>The contact form</h2>
+    <ul>
+      <li>We collect what you type (name, email, optional phone and company, request details and any file you attach) to reply to your request.</li>
+      <li>We store a one-way keyed hash of your IP address for rate limiting, never the IP itself.</li>
+      <li>Cloudflare Turnstile protects the form against bots; see Cloudflare's privacy policy.</li>
+      <li>Submissions are kept for up to 24 months and attachments for up to 90 days, then deleted. Ask us to delete yours at any time.</li>
+      <li>We never sell your data, and we only email you about your request.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>NexoraOne Solution · <a href="contact.html">Contact form</a> · <a href="mailto:nexorakit-support@nexoraonesolution.com">nexorakit-support@nexoraonesolution.com</a></p>
+  </main>
+</body>
+</html>
