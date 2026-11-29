@@ -14,6 +14,8 @@ jobs:
       - name: Run Pester Tests
         shell: powershell
         run: |
+          Install-Module Pester -RequiredVersion 3.4.0 -Force -Scope CurrentUser -SkipPublisherCheck
+          Import-Module Pester -RequiredVersion 3.4.0 -Force
           $res = Invoke-Pester -Path ./tests -PassThru
           if ($res.FailedCount -gt 0) { exit 1 }
 
@@ -21,12 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Test nexorakit-router
         working-directory: infra/nexorakit-router
-        run: npm ci && npm test
+        run: npm install --no-audit --no-fund && npm test
       - name: Test nexorakit-forms
         working-directory: infra/nexorakit-forms
-        run: npm ci && npm test
+        run: npm install --no-audit --no-fund && npm test

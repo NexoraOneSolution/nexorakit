@@ -6,7 +6,6 @@ set -eu
 
 NEXORAKIT_VERSION="1.0.0"
 NEXORAKIT_URL="https://nexorakit.nexoraonesolution.com"
-GITHUB_REPO="NexoraOneSolution/nexorakit"
 
 JSON_MODE=0
 SILENT_MODE=0
