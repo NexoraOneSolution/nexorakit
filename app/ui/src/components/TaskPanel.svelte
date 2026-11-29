@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import { engine } from '../lib/engine.svelte';
+  import { revealPath } from '../lib/tools';
 
   let showLog = $state(false);
   let logEl = $state<HTMLDivElement>();
@@ -50,6 +51,12 @@
             {/each}
           </ul>
         {/if}
+        {#if engine.outputPath}
+          <div class="out">
+            <Icon name="file" size={14} /> <span class="small" title={engine.outputPath}>{engine.outputPath}</span>
+            <button class="btn sm" onclick={() => revealPath(engine.outputPath!)}><Icon name="external" size={13} /> Show in folder</button>
+          </div>
+        {/if}
         <button class="link small" onclick={() => (showLog = !showLog)}>{showLog ? 'Hide' : 'Show'} details</button>
         {#if showLog}
           <div class="log" bind:this={logEl}>
@@ -89,6 +96,8 @@
   .qn { font-weight: 500; white-space: nowrap; }
   .qm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .failed .qm { color: var(--danger); }
+  .out { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); }
+  .out span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .log { font-family: var(--mono); font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 10px; max-height: 180px; overflow: auto; }
   .ll { white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
   .ll .t { color: var(--muted); margin-right: 8px; }

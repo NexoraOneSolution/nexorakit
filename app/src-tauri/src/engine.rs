@@ -47,6 +47,8 @@ pub struct EngineEvent {
     pub progress: u32,
     #[serde(default)]
     pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<Value>,
 }
 
 impl EngineEvent {
@@ -58,8 +60,38 @@ impl EngineEvent {
             status: status.into(),
             progress,
             message,
+            data: None,
         }
     }
+}
+
+/// Read-only Windows tools (return data, may run while a task is running).
+pub const QUERY_TOOLS: &[&str] = &[
+    "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
+];
+
+/// Windows tools that change the system (streamed, one task at a time).
+pub const ACTION_TOOLS: &[&str] = &[
+    "tweaks.apply", "tweaks.undo", "tweaks.set", "tweaks.undoAll", "bloat.remove", "onedrive.remove",
+    "power.plan", "startup.disable", "dns.set", "wu.pause", "wu.resume", "maintenance.schedule",
+    "health.fixall", "repair.run", "restore.point",
+    "drivers.backup", "drivers.restore", "drivers.optional", "wifi.backup", "wifi.restore",
+    "migration.create", "migration.restore", "usb.create", "usb.isoPage",
+    "license.setKey", "license.openActivation", "license.buy",
+    "report.system", "report.battery", "report.support",
+];
+
+const MAX_TOOL_ARGS: usize = 16 * 1024;
+
+fn validate_tool_args(args: &Value) -> Result<String, String> {
+    if !args.is_object() {
+        return Err("Tool arguments must be a JSON object".into());
+    }
+    let s = serde_json::to_string(args).map_err(|e| e.to_string())?;
+    if s.len() > MAX_TOOL_ARGS {
+        return Err("Tool arguments are too large".into());
+    }
+    Ok(s)
 }
 
 pub fn is_allowed_action(action: &str) -> bool {
@@ -175,15 +207,108 @@ pub async fn run_engine_action(
     let script = script_path.to_string_lossy().to_string();
 
     let mut cmd = build_command(&script, &action, arg.as_deref());
-    cmd.current_dir(&engine_dir).stdout(Stdio::piped()).stderr(Stdio::null()).stdin(Stdio::null());
+    cmd.current_dir(&engine_dir);
+    spawn_streaming(app, &state, cmd, action, None)
+}
+
+/// Runs a system-changing Windows tool through `src/AppBridge.ps1`, streaming its events.
+#[tauri::command]
+pub async fn run_tool(app: AppHandle, state: State<'_, EngineState>, tool: String, args: Value) -> Result<(), String> {
+    if !ACTION_TOOLS.contains(&tool.as_str()) {
+        return Err(format!("Disallowed tool: {tool}"));
+    }
+    let payload = validate_tool_args(&args)?;
+    {
+        let running = state.running.lock().map_err(|e| e.to_string())?;
+        if running.is_some() {
+            return Err("Another task is already running. Wait for it to finish or cancel it.".into());
+        }
+    }
+    let cmd = bridge_command(&app, &tool)?;
+    spawn_streaming(app, &state, cmd, tool, Some(payload))
+}
+
+/// Runs a read-only Windows tool and returns its `data` payload.
+#[tauri::command]
+pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Result<Value, String> {
+    if !QUERY_TOOLS.contains(&tool.as_str()) {
+        return Err(format!("Disallowed query: {tool}"));
+    }
+    let payload = validate_tool_args(&args.unwrap_or_else(|| json!({})))?;
+    let mut cmd = bridge_command(&app, &tool)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Write;
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        let mut child = cmd.spawn().map_err(|e| format!("Failed to launch engine: {e}"))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(payload.as_bytes());
+        }
+        let out = child.wait_with_output().map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let mut error: Option<String> = None;
+        for line in text.lines() {
+            if let Ok(ev) = serde_json::from_str::<EngineEvent>(line.trim_start_matches('\u{feff}').trim()) {
+                match ev.event_type.as_str() {
+                    "data" => return Ok(ev.data.unwrap_or(Value::Null)),
+                    "error" => error = Some(ev.message),
+                    _ => {}
+                }
+            }
+        }
+        Err(error.unwrap_or_else(|| "The engine returned no data".into()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn bridge_command(app: &AppHandle, tool: &str) -> Result<Command, String> {
+    if !cfg!(windows) {
+        return Err("This tool is only available on Windows.".into());
+    }
+    let script_path = resolve_engine_path(app, "src/AppBridge.ps1")?;
+    let engine_dir = script_path.parent().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    #[cfg(windows)]
+    let mut c = {
+        let mut c = Command::new(powershell_exe());
+        c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&script_path)
+            .args(["-Tool", tool]);
+        c.creation_flags(CREATE_NO_WINDOW);
+        c
+    };
+    #[cfg(not(windows))]
+    let mut c = {
+        let _ = tool;
+        Command::new("false")
+    };
+    c.current_dir(engine_dir);
+    Ok(c)
+}
+
+/// Spawns an engine process, streams its JSON events to the UI and emits `engine-done`.
+fn spawn_streaming(
+    app: AppHandle,
+    state: &State<'_, EngineState>,
+    mut cmd: Command,
+    step: String,
+    stdin_payload: Option<String>,
+) -> Result<(), String> {
+    cmd.stdout(Stdio::piped()).stderr(Stdio::null());
+    cmd.stdin(if stdin_payload.is_some() { Stdio::piped() } else { Stdio::null() });
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
     let mut child = cmd.spawn().map_err(|e| format!("Failed to launch engine: {e}"))?;
+    if let (Some(payload), Some(mut stdin)) = (stdin_payload, child.stdin.take()) {
+        use std::io::Write;
+        let _ = stdin.write_all(payload.as_bytes());
+        // stdin is dropped here, closing the pipe so the engine can read to EOF.
+    }
     if let Ok(mut running) = state.running.lock() {
         *running = Some(child.id());
     }
 
+    let action = step;
     let app_for_thread = app.clone();
     std::thread::spawn(move || {
         if let Some(stdout) = child.stdout.take() {
@@ -273,6 +398,19 @@ mod tests {
         assert!(is_valid_engine_arg("install-apps", "7zip,vlc,google.chrome"));
         assert!(!is_valid_engine_arg("install-apps", "vlc\" -Command calc"));
         assert!(!is_valid_engine_arg("install-apps", ""));
+    }
+
+    #[test]
+    fn tool_allowlists_are_disjoint_and_args_validated() {
+        for q in QUERY_TOOLS {
+            assert!(!ACTION_TOOLS.contains(q), "{q} is in both lists");
+        }
+        assert!(ACTION_TOOLS.contains(&"usb.create"));
+        assert!(!ACTION_TOOLS.contains(&"Invoke-Expression"));
+        assert!(validate_tool_args(&json!({ "ids": ["a"] })).is_ok());
+        assert!(validate_tool_args(&json!(["not", "an", "object"])).is_err());
+        let big = "x".repeat(MAX_TOOL_ARGS + 1);
+        assert!(validate_tool_args(&json!({ "s": big })).is_err());
     }
 
     #[test]

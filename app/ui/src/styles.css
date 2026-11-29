@@ -117,3 +117,15 @@ input, textarea, pre, .log, .qm, dd { user-select: text; -webkit-user-select: te
 .switch input:checked + .track { background: var(--accent); }
 .switch input:checked + .track .thumb { transform: translateX(16px); }
 .switch input:focus-visible + .track { box-shadow: 0 0 0 3px var(--ring); }
+
+/* Floating action bar: sticks to the bottom of the scroll area while the list scrolls. */
+.actionbar {
+  position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px;
+  max-width: 1116px; margin: -8px auto 16px; padding: 10px 10px 10px 18px; border-radius: var(--r-lg);
+  background: var(--surface-elevated); border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+  animation: barUp var(--t-med) cubic-bezier(.2,.9,.3,1.1);
+}
+.actionbar .spacer { flex: 1; }
+@keyframes barUp { from { transform: translateY(16px); opacity: 0; } }
+.mainnav { display: grid; gap: 2px; overflow-y: auto; }
+.navgroup { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 14px 10px 4px; }
