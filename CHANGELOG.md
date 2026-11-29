@@ -5,6 +5,19 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+
+### Features
+
+* **app:** every NexoraKit tool in the desktop app ([#16](https://github.com/NexoraOneSolution/nexorakit/issues/16)) ([22b425e](https://github.com/NexoraOneSolution/nexorakit/commit/22b425efc4b1dd2dd464ff4ccb89291b879c0ec5))
+* **app:** redesigned desktop app with setup wizard, live install queue and signed OTA updates ([#15](https://github.com/NexoraOneSolution/nexorakit/issues/15)) ([b0db288](https://github.com/NexoraOneSolution/nexorakit/commit/b0db28859d434574cde093970c4ecfd661d259ba))
+
+
+### Bug Fixes
+
+* **release:** tag releases as vX.Y.Z (no component prefix) ([#13](https://github.com/NexoraOneSolution/nexorakit/issues/13)) ([8a9986e](https://github.com/NexoraOneSolution/nexorakit/commit/8a9986e03fb61058ced667431962b842d4d0db84))
+
 ## [1.1.0](https://github.com/NexoraOneSolution/nexorakit/compare/nexorakit-v1.0.0...nexorakit-v1.1.0) (2026-11-29)
 
 
