@@ -96,7 +96,7 @@ jobs:
           Write-Host "VirusTotal report URL: https://www.virustotal.com/gui/file/$hash"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG }}
           files: |
