@@ -1,0 +1,28 @@
+{
+  "appName": "NexoraKit",
+  "tagline": "One command. Every app. Clean PC.",
+  "company": "NexoraOne Solution",
+  "menu": {
+    "home": "Home",
+    "install": "Install Apps",
+    "update": "Update Apps",
+    "debloat": "Debloat",
+    "privacy": "Privacy",
+    "cleanup": "Cleanup",
+    "repair": "Repair",
+    "performance": "Performance",
+    "drivers": "Drivers",
+    "backup": "Backup & Migration",
+    "wifi": "Wi-Fi Backup",
+    "usb": "USB Maker",
+    "report": "System Report",
+    "licensing": "Licensing",
+    "settings": "Settings",
+    "about": "About"
+  },
+  "actions": {
+    "fixSafeIssues": "Fix All Safe Issues",
+    "undoAll": "Undo All Tweaks",
+    "contactSupport": "Contact / Report a Problem"
+  }
+}

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Phase 10 (Standout Features): `src/modules/HealthSecurity.psm1` (PC Health Score 0-100, Fix All Safe Issues, Before/After comparison, Security Audit, and Hardware-Aware Driver Tool Recommendations).
+- Phase 10: `src/modules/Journal.psm1` (Undo Timeline `journal.json` with date-based rollback) and `locales/en.json` i18n base.
+- Phase 10: `src/modules/MoreTools.psm1` (App leftover scanner, Disk Analyzer with Recycle Bin deletion, DNS Switcher, Cloudflare Speed Test, Hosts viewer, Windows Update pause/resume, Explorer tweaks, and Weekly Maintenance Scheduler).
+- Phase 10: `New-UnattendedAnswerFile` (`autounattend.xml` generator) in `UsbMaker.psm1`, `Export-TechnicianJobReportHtml` in `Report.psm1`, and `tests/Standout.Tests.ps1`.
 - Phase 9: Opt-in, disabled-by-default remote management agent (`src/modules/CloudAgent.psm1`) with `nexorakit enroll <token>` / `nexorakit unenroll`, HMAC-SHA256 command verification, strict action allowlist, and `tests/CloudAgent.Tests.ps1`.
 - Phase 9: Separate private `nexorakit-cloud` repository (`d:\AI\Antigravity IDE\projects\nexorakit-cloud`) with Cloudflare Worker, D1 schema, Cloudflare Access fleet dashboard, and Vitest tests.
 - Phase 8: POSIX `sh` bootstrapper & engine (`get.sh`) for Linux (apt/dnf/pacman/flatpak, journal/cache cleanup, `zenity`/`whiptail`/TUI, `/opt/nexorakit`) and macOS (Homebrew prompt, `brew cleanup`, DNS flush, `osascript`, `/usr/local/nexorakit`), plus `-Json` streaming mode.

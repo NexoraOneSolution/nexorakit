@@ -192,8 +192,76 @@ function Export-SystemReportHtml {
     }
 }
 
+function Export-TechnicianJobReportHtml {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$OutputPath,
+        [Parameter(Mandatory = $true)][string]$CustomerName,
+        [Parameter(Mandatory = $true)][string]$TechnicianName,
+        [string]$TicketNumber = '',
+        [string[]]$WorkDone = @(),
+        [string[]]$AppsInstalled = @(),
+        [int]$HealthBefore = 0,
+        [int]$HealthAfter = 0
+    )
+
+    $parent = Split-Path -Parent $OutputPath
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+
+    $workList = ($WorkDone | ForEach-Object { "<li>$([System.Net.WebUtility]::HtmlEncode($_))</li>" }) -join "`n"
+    $appsList = ($AppsInstalled | ForEach-Object { "<li>$([System.Net.WebUtility]::HtmlEncode($_))</li>" }) -join "`n"
+
+    $html = @"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NexoraOne Solution — Job Report $([System.Net.WebUtility]::HtmlEncode($TicketNumber))</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; color: #0f172a; margin: 36px; }
+  .head { display: flex; justify-content: space-between; border-bottom: 2px solid #0284c7; padding-bottom: 12px; }
+  h1 { margin: 0; color: #0284c7; font-size: 22px; }
+  .meta { font-size: 13px; color: #475569; }
+  .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 16px 0; }
+  .sigs { display: flex; justify-content: space-between; margin-top: 48px; }
+  .sig { width: 44%; border-top: 1px solid #334155; padding-top: 6px; font-size: 13px; }
+  @media print { body { margin: 18px; } }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1>NexoraOne Solution — Service Job Report</h1>
+      <div class="meta">Powered by NexoraKit &bull; https://nexorakit.nexoraonesolution.com</div>
+    </div>
+    <div class="meta" style="text-align:right;">
+      <div><strong>Ticket:</strong> $([System.Net.WebUtility]::HtmlEncode($TicketNumber))</div>
+      <div><strong>Date:</strong> $((Get-Date).ToString('yyyy-MM-dd HH:mm'))</div>
+    </div>
+  </div>
+  <div class="box">
+    <strong>Customer:</strong> $([System.Net.WebUtility]::HtmlEncode($CustomerName)) &nbsp;|&nbsp;
+    <strong>Technician:</strong> $([System.Net.WebUtility]::HtmlEncode($TechnicianName)) &nbsp;|&nbsp;
+    <strong>Health Score:</strong> $HealthBefore &rarr; $HealthAfter
+  </div>
+  <h3>Work Performed</h3>
+  <ul>$workList</ul>
+  <h3>Applications Installed</h3>
+  <ul>$appsList</ul>
+  <div class="sigs">
+    <div class="sig">Technician Signature: $([System.Net.WebUtility]::HtmlEncode($TechnicianName))</div>
+    <div class="sig">Customer Acceptance: $([System.Net.WebUtility]::HtmlEncode($CustomerName))</div>
+  </div>
+</body>
+</html>
+"@
+    $html | Set-Content -LiteralPath $OutputPath -Encoding UTF8
+    return [PSCustomObject]@{ Success = $true; Path = $OutputPath }
+}
+
 Export-ModuleMember -Function @(
     'Get-SystemHardwareReport',
     'Export-BatteryReportHtml',
-    'Export-SystemReportHtml'
+    'Export-SystemReportHtml',
+    'Export-TechnicianJobReportHtml'
 )

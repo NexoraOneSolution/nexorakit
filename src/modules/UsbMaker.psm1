@@ -106,8 +106,68 @@ function New-WindowsInstallUsb {
     }
 }
 
+function New-UnattendedAnswerFile {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$OutputPath,
+        [string]$Language = 'en-US',
+        [string]$TimeZone = 'UTC',
+        [string]$LocalAccount = 'User',
+        [string]$Preset = 'Office'
+    )
+
+    $langEsc = [System.Security.SecurityElement]::Escape($Language)
+    $tzEsc   = [System.Security.SecurityElement]::Escape($TimeZone)
+    $acctEsc = [System.Security.SecurityElement]::Escape($LocalAccount)
+    $preEsc  = [System.Security.SecurityElement]::Escape($Preset)
+
+    $xml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+  <settings pass="oobeSystem">
+    <component name="Microsoft-Windows-International-Core" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <InputLocale>$langEsc</InputLocale>
+      <SystemLocale>$langEsc</SystemLocale>
+      <UILanguage>$langEsc</UILanguage>
+      <UserLocale>$langEsc</UserLocale>
+    </component>
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <TimeZone>$tzEsc</TimeZone>
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <ProtectYourPC>3</ProtectYourPC>
+      </OOBE>
+      <UserAccounts>
+        <LocalAccounts>
+          <LocalAccount wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+            <Name>$acctEsc</Name>
+            <Group>Administrators</Group>
+          </LocalAccount>
+        </LocalAccounts>
+      </UserAccounts>
+      <FirstLogonCommands>
+        <SynchronousCommand wcm:action="add" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+          <Order>1</Order>
+          <CommandLine>powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "&amp; ([scriptblock]::Create((irm https://nexorakit.nexoraonesolution.com))) -Preset $preEsc -Silent"</CommandLine>
+          <Description>Run NexoraKit Preset</Description>
+        </SynchronousCommand>
+      </FirstLogonCommands>
+    </component>
+  </settings>
+</unattend>
+"@
+
+    $parent = Split-Path -Parent $OutputPath
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    $xml | Set-Content -LiteralPath $OutputPath -Encoding UTF8
+    return [PSCustomObject]@{ Success = $true; Path = $OutputPath }
+}
+
 Export-ModuleMember -Function @(
     'Get-RemovableUsbDisks',
     'Open-MicrosoftIsoDownloadPage',
-    'New-WindowsInstallUsb'
+    'New-WindowsInstallUsb',
+    'New-UnattendedAnswerFile'
 )
