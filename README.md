@@ -47,10 +47,34 @@ curl -fsSL https://nexorakit.nexoraonesolution.com | sh
 
 ### Native Desktop App (Windows, Linux & macOS)
 
-Download the native installer for your OS from [GitHub Releases](https://github.com/NexoraOneSolution/nexorakit/releases):
-- **Windows**: `NexoraKit_*_x64-setup.exe` (NSIS) / `.msi`
-- **Linux**: `.deb`, `.rpm`, `.AppImage`
-- **macOS**: Universal `.dmg` (Apple Silicon + Intel)
+Download the native installer for your OS from [GitHub Releases](https://github.com/NexoraOneSolution/nexorakit/releases) by matching the file extension:
+
+#### Windows
+| File Name / Extension | What It Is |
+| --- | --- |
+| `NexoraKit_*_x64-setup.exe` | **Windows Installer** (recommended — double-click to install the native desktop app) |
+| `NexoraKit_*_x64_en-US.msi` | **Windows MSI Installer** (for enterprise / Intune / GPO deployment) |
+| `NexoraKit-*.zip` | **Windows Lite Script Bundle** (~85 KB — used by `get.ps1` or `Start.cmd`, no install needed) |
+| `get.ps1` | **Windows One-Liner Bootstrapper** |
+
+#### macOS
+| File Name / Extension | What It Is |
+| --- | --- |
+| `NexoraKit_*_universal.dmg` | **macOS Disk Image** (Apple Silicon M1–M4 + Intel — open and drag to Applications) |
+| `NexoraKit.app.tar.gz` | **macOS Auto-Updater Bundle** (used internally by the Tauri updater) |
+
+#### Linux
+| File Name / Extension | What It Is |
+| --- | --- |
+| `NexoraKit_*_amd64.deb` | **Ubuntu / Debian / Linux Mint / Pop!_OS** (`sudo apt install ./NexoraKit_*.deb`) |
+| `NexoraKit-*.x86_64.rpm` | **Fedora / RHEL / Rocky / AlmaLinux** (`sudo dnf install ./NexoraKit-*.rpm`) |
+| `NexoraKit_*_amd64.AppImage` | **Any Linux distro** (portable single file: `chmod +x` and run) |
+
+#### Security / Verification Files (All Systems)
+| File Name | What It Is |
+| --- | --- |
+| `SHA256SUMS` | Checksums used by `get.ps1` to verify downloads haven't been tampered with |
+| `latest.json` / `*.sig` | Signed manifest files used by the desktop app's built-in auto-updater |
 
 ### Offline Mode
 
