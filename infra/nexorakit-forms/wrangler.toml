@@ -10,7 +10,7 @@ routes = [
 [[d1_databases]]
 binding = "DB"
 database_name = "nexorakit-forms-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "4b61f842-dfb3-4392-9ca9-5a9ee98123ea"
 
 [[r2_buckets]]
 binding = "ATTACHMENTS"
