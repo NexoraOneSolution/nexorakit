@@ -16,12 +16,14 @@
   const power = useQuery<{ plan: string }>('power.current');
   $effect(() => { engine.finishedCount; if (os === 'windows') power.load(); });
 
-  let miniOpen = $state(false);
-  $effect(() => { if (inTauri) invoke<boolean>('is_mini_monitor_open').then((v) => (miniOpen = v)).catch(() => {}); });
-
   async function toggleMini() {
     if (!inTauri) { toasts.push('info', 'The mini monitor opens in the desktop app'); return; }
-    miniOpen = await invoke<boolean>('toggle_mini_monitor');
+    try {
+      const open = await invoke<boolean>('toggle_mini_monitor');
+      toasts.push('info', open ? 'Mini monitor opened' : 'Mini monitor closed', undefined, 1500);
+    } catch (error) {
+      toasts.push('error', `Could not toggle the mini monitor: ${String(error)}`);
+    }
   }
 
   const s = $derived(monitor.snap);
@@ -42,8 +44,8 @@
       <h1>Dashboard</h1>
       <p class="muted">{s?.cpu_name || 'Live system overview'}{#if s} · up {fmtDuration(s.uptime_secs)}{/if}</p>
     </div>
-    <button class="btn" class:primary={!miniOpen} onclick={toggleMini} title="Small always-on-top monitor (Ctrl+Shift+M)">
-      <Icon name="monitor" size={16} /> {miniOpen ? 'Hide mini monitor' : 'Show mini monitor'}
+    <button class="btn primary" onclick={toggleMini} aria-label="Toggle mini monitor" title="Open or close the always-on-top mini monitor (Ctrl+Shift+M)">
+      <Icon name="monitor" size={16} /> Toggle mini monitor
     </button>
   </header>
 
