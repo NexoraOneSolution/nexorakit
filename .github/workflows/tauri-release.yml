@@ -76,3 +76,91 @@ jobs:
           releaseName: 'NexoraKit ${{ env.TAG }}'
           releaseDraft: false
           prerelease: false
+
+  sign-windows:
+    # Free Authenticode signing for open source through SignPath Foundation
+    # (removes the "Unknown publisher" warning). Switched off until the SignPath project is approved:
+    # set the repo variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN to turn it on.
+    # The signed installers replace the unsigned ones on the release, and the OTA updater
+    # signatures (minisign) are made again, because Authenticode changes the file bytes.
+    needs: build-tauri
+    if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Download the unsigned Windows installers from the release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force unsigned | Out-Null
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -D unsigned -p '*_x64-setup.exe' -p '*_x64_en-US.msi'
+          Get-ChildItem unsigned | Format-Table Name, Length
+
+      - name: Upload them for SignPath
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: unsigned/*
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Sign with SignPath (a project owner approves each request)
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'nexorakit' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_SLUG || 'windows-installers' }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 43200
+          output-artifact-directory: signed
+
+      - name: Check the Authenticode signatures
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem signed -File | Where-Object Extension -in '.exe', '.msi'
+          if ($files.Count -lt 2) { throw "Expected 2 signed installers, got $($files.Count)." }
+          foreach ($f in $files) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            if ($s.Status -ne 'Valid') { throw "$($f.Name): signature is $($s.Status)" }
+            "$($f.Name): signed by $($s.SignerCertificate.Subject)"
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Re-make the updater signatures for the signed files
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.NEXORAKIT_TAURI_SIGNING_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.NEXORAKIT_TAURI_SIGNING_KEY_PASSWORD }}
+        run: |
+          foreach ($f in Get-ChildItem signed -File | Where-Object Extension -in '.exe', '.msi') {
+            npx --yes @tauri-apps/cli@2 signer sign $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Updater signing failed for $($f.Name)" }
+            if (-not (Test-Path "$($f.FullName).sig")) { throw "No .sig written for $($f.Name)" }
+          }
+
+      - name: Update latest.json and replace the release files
+        shell: pwsh
+        run: |
+          gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p latest.json -D meta --clobber
+          $json = Get-Content meta/latest.json -Raw | ConvertFrom-Json
+          $changed = 0
+          foreach ($p in $json.platforms.PSObject.Properties) {
+            $name = [Uri]::UnescapeDataString(($p.Value.url -split '/')[-1])
+            $sig = Join-Path signed "$name.sig"
+            if (Test-Path $sig) { $p.Value.signature = (Get-Content $sig -Raw).Trim(); $changed++ }
+          }
+          if ($changed -eq 0) { throw 'No Windows entry in latest.json matched the signed files.' }
+          [IO.File]::WriteAllText("$PWD/meta/latest.json", ($json | ConvertTo-Json -Depth 10))
+          $upload = @(Get-ChildItem signed -File | ForEach-Object FullName) + "$PWD/meta/latest.json"
+          gh release upload $env:TAG -R $env:GITHUB_REPOSITORY --clobber @upload
+          "Replaced $($upload.Count) files; updated $changed updater entries."
