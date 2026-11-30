@@ -10,14 +10,22 @@
 
   const tweaks = useQuery<TweakGroups>('tweaks.list');
   const startup = useQuery<StartupApp[]>('startup.list');
-  $effect(() => { engine.finishedCount; tweaks.load(); startup.load(); desired = {}; });
+  const power = useQuery<{ plan: string }>('power.current');
+  $effect(() => { engine.finishedCount; tweaks.load(); startup.load(); power.load(); desired = {}; });
 
   let desired = $state<Record<string, boolean>>({});
-  let plan = $state<'Balanced' | 'High' | 'Ultimate'>('Balanced');
+  let plan = $state<'Saver' | 'Balanced' | 'High' | 'Ultimate' | ''>('');
   let dns = $state('Cloudflare');
   let pauseDays = $state(7);
 
+  $effect(() => {
+    const active = power.data?.plan;
+    if (active === 'Saver' || active === 'Balanced' || active === 'High' || active === 'Ultimate') plan = active;
+    else if (active === 'Custom') plan = '';
+  });
+
   const plans = [
+    { id: 'Saver', label: 'Power saver', hint: 'Longest battery life' },
     { id: 'Balanced', label: 'Balanced', hint: 'Best for laptops and everyday use' },
     { id: 'High', label: 'High performance', hint: 'Faster, uses more power' },
     { id: 'Ultimate', label: 'Ultimate', hint: 'Maximum speed for desktops and gaming' }
@@ -49,14 +57,21 @@
 
   <section class="card">
     <h3><Icon name="rocket" size={16} /> Power plan</h3>
+    {#if power.data?.plan}
+      <p class="muted small">Active plan: <b>{power.data.plan === 'High' ? 'High performance' : power.data.plan}</b></p>
+    {:else if power.error}
+      <p class="err">Could not read the active power plan: {power.error}</p>
+    {:else}
+      <p class="muted small">Reading the active Windows power plan…</p>
+    {/if}
     <div class="plans" role="radiogroup" aria-label="Power plan">
       {#each plans as p (p.id)}
         <button role="radio" aria-checked={plan === p.id} class:on={plan === p.id} onclick={() => (plan = p.id)}>
-          <b>{p.label}</b><span class="muted small">{p.hint}</span>
+          <b>{p.label}{#if power.data?.plan === p.id}<span class="active-plan">Active</span>{/if}</b><span class="muted small">{p.hint}</span>
         </button>
       {/each}
     </div>
-    <button class="btn" disabled={engine.running} onclick={() => engine.startTool('power.plan', { plan }, `Switching to ${plan} power plan`)}>Use this plan</button>
+    <button class="btn" disabled={engine.running || !plan} onclick={() => plan && engine.startTool('power.plan', { plan }, `Switching to ${plan} power plan`)}>Use this plan</button>
   </section>
 
   <section class="card">
@@ -130,6 +145,7 @@
   .plans button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: var(--r-md); border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: all var(--t-fast); }
   .plans button:hover { border-color: var(--border-strong); }
   .plans button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  .active-plan { margin-left: 8px; color: var(--success); font-size: 11px; font-weight: 600; }
   .inline-apply { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; }
   .startup { list-style: none; margin: 0; padding: 0; display: grid; }
   .startup li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
