@@ -8,7 +8,7 @@
   <div class="banner" role="status">
     <Icon name="rocket" size={18} />
     {#if updater.phase === 'available'}
-      <span><b>NexoraKit {updater.version}</b> is available.</span>
+      <span><b>NexoraOne Kit {updater.version}</b> is available.</span>
       <span class="spacer"></span>
       <button class="btn primary sm" disabled={engine.running} title={engine.running ? 'Finish the current task first' : ''} onclick={() => updater.install()}>
         Update & restart

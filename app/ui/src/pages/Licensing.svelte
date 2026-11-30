@@ -25,7 +25,7 @@
   <header class="ph">
     <div>
       <h1>Licensing</h1>
-      <p class="muted">Check activation and use your own genuine product key. NexoraKit never includes or downloads activation tools.</p>
+      <p class="muted">Check activation and use your own genuine product key. NexoraOne Kit never includes or downloads activation tools.</p>
     </div>
   </header>
 

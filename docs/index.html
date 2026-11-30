@@ -3,31 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NexoraKit — One command. Every app. Clean PC.</title>
+  <title>NexoraOne Kit - Set up, speed up and fix your PC, all in one app</title>
+  <meta name="description" content="Free all-in-one PC app by NexoraOne Solution: install 100+ apps from official sources, live dashboard, debloat, repair, backup and a bootable USB maker. No ads, no tracking.">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header>
     <div class="container nav">
-      <div class="brand">NexoraKit</div>
+      <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
       <nav class="nav-links">
         <a href="#features">Features</a>
-        <a href="#downloads">Downloads</a>
+        <a href="#it-pros">For IT pros</a>
         <a href="#faq">FAQ</a>
-        <a href="contact.html">Contact / Business</a>
+        <a href="contact.html">Contact</a>
         <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero" style="border-top:none;">
-      <h1>One command. Every app. Clean PC.</h1>
-      <p>Free, open-source all-in-one software installer and PC maintenance toolkit by <strong>NexoraOne Solution</strong>. Official vendor downloads only — online or completely offline.</p>
+  <main>
+    <section class="hero container">
+      <div class="hero-text">
+        <span class="eyebrow">Free · No ads · Open source</span>
+        <h1>Set up, speed up and fix your PC, all in one app.</h1>
+        <p>Install the apps you need from their official sources, watch your PC live, remove bloat, repair Windows and back everything up, from one clean app by <strong>NexoraOne Solution</strong>.</p>
+        <div class="cta">
+          <a class="btn big" id="dlPrimary" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+            <span id="dlLabel">Download for Windows</span>
+          </a>
+          <span class="muted small" id="dlMeta">Windows 10 &amp; 11 · 2 MB · signed updates</span>
+        </div>
+        <p class="other muted small">Also for
+          <a href="#" data-os="mac">macOS</a> ·
+          <a href="#" data-os="linux">Linux</a> ·
+          <a href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">all downloads</a>
+        </p>
+      </div>
+      <div class="hero-shot">
+        <img src="img/app-dashboard.png" alt="NexoraOne Kit dashboard showing live CPU, memory, network, power mode and battery health" width="1280" height="900">
+      </div>
+    </section>
 
+    <section id="features" class="container">
+      <h2>Everything your PC needs</h2>
+      <div class="features">
+        <div class="feature"><b>Live dashboard</b><p>CPU, memory, disks, network, temperature and battery health, plus a mini monitor that stays on top while you work or play.</p></div>
+        <div class="feature"><b>100+ apps, one click</b><p>Pick what you need. Installs run silently from each app's official source, and apps you already have are skipped.</p></div>
+        <div class="feature"><b>Debloat &amp; privacy</b><p>Turn off ads, Copilot, Bing in Search and tracking. A restore point comes first, and every switch can be turned back.</p></div>
+        <div class="feature"><b>Repair &amp; clean</b><p>Free up space and fix Windows Update, internet, printing, search and damaged system files.</p></div>
+        <div class="feature"><b>Backup &amp; move</b><p>Encrypted Wi-Fi backup, driver backup, and a migration pack that moves your files and apps to a new PC.</p></div>
+        <div class="feature"><b>USB maker</b><p>Create a bootable Windows installer from Microsoft's official ISO, step by step, without touching internal drives.</p></div>
+      </div>
+    </section>
+
+    <section class="container shots">
+      <figure><img src="img/app-install.png" alt="Install apps page with categories and a selection bar" loading="lazy" width="1280" height="820"><figcaption>Pick your apps and install them in one go.</figcaption></figure>
+      <figure><img src="img/app-health.png" alt="PC health page with health score and security checks" loading="lazy" width="1280" height="820"><figcaption>A health score, security checks and safe one-click fixes.</figcaption></figure>
+    </section>
+
+    <section id="it-pros" class="container pros">
+      <h2>For IT pros</h2>
+      <p class="muted">The same engine runs without installing anything, from the command line, on a USB stick or fully offline.</p>
       <div class="cmd-box">
         <div class="tabs">
-          <button class="tab-btn" id="tabWin" type="button">Windows (PowerShell as Admin)</button>
+          <button class="tab-btn" id="tabWin" type="button">Windows (PowerShell, as admin)</button>
           <button class="tab-btn" id="tabUnix" type="button">Linux / macOS</button>
         </div>
         <div class="cmd-row">
@@ -35,42 +75,28 @@
           <button class="btn" id="btnCopy" type="button">Copy</button>
         </div>
       </div>
+      <ul class="pro-list">
+        <li><b>Silent deploy:</b> <code>-Preset office -Silent</code> or the MSI installer for Intune / GPO.</li>
+        <li><b>Offline packs</b> for PCs without internet, with SHA-256 checked installers.</li>
+        <li><b>Signed releases:</b> every download is checked against the NexoraOne release key before it runs.</li>
+      </ul>
     </section>
 
-    <section id="features">
-      <h2>Everything you need for a fresh or slow PC</h2>
-      <div class="grid">
-        <div class="card"><h3>101+ Official Apps</h3><p>Installed silently via winget, Chocolatey, Homebrew, apt/dnf/pacman, or verified vendor URLs.</p></div>
-        <div class="card"><h3>6 Ready Presets</h3><p>Basic PC, Office PC, Developer, Gamer, IT Technician, Student — plus shareable custom JSON presets.</p></div>
-        <div class="card"><h3>Debloat &amp; Privacy</h3><p>Remove bloatware, disable ads, Copilot/Recall &amp; telemetry. Restore point created first; every tweak has Undo.</p></div>
-        <div class="card"><h3>Cleanup &amp; Repair</h3><p>Clean temp, Windows Update &amp; browser caches; run SFC, DISM, network &amp; store resets.</p></div>
-        <div class="card"><h3>Extra Technician Tools</h3><p>Encrypted Wi-Fi backup, user file &amp; PC migration, bootable Windows USB maker, and branded HTML reports.</p></div>
-        <div class="card"><h3>Full Offline Mode</h3><p>Build self-contained offline packs for air-gapped deployments with SHA256-verified local installers.</p></div>
-      </div>
-    </section>
-
-    <section id="downloads">
-      <h2>Downloads</h2>
-      <p style="color:var(--muted);">Prefer an installer or offline pack instead of the one-line command?</p>
-      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
-        <a class="btn" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">Latest GitHub Release</a>
-        <a class="btn secondary" href="https://nexorakit-dl.nexoraonesolution.com/offline/latest.json">Offline Pack Manifest (R2)</a>
-      </div>
-    </section>
-
-    <section id="faq">
-      <h2>FAQ &amp; Trust</h2>
-      <div class="grid">
-        <div class="card"><h3>Is it safe?</h3><p>100% open source under MIT. Zero obfuscation, zero telemetry, and SHA256/Authenticode verification on every download.</p></div>
-        <div class="card"><h3>Does it include activation tools?</h3><p>No. NexoraKit only checks activation status read-only and lets you enter your own official product key.</p></div>
-        <div class="card"><h3>Need custom branding or fleet management?</h3><p>NexoraOne Solution offers custom presets, branded builds, and remote management. <a href="contact.html">Request a quote</a>.</p></div>
+    <section id="faq" class="container">
+      <h2>FAQ</h2>
+      <div class="faq">
+        <details><summary>Is it free and safe?</summary><p>Yes. NexoraOne Kit is free and open source (MIT). It collects no usage data, apps come from their official sources, and every NexoraOne Kit update is signed and verified before it installs.</p></details>
+        <details><summary>Why does it ask for administrator rights?</summary><p>Installing apps and changing Windows settings need them. It asks once when it starts, so tasks don't fail halfway through.</p></details>
+        <details><summary>Does it include activation tools?</summary><p>No, never. It only shows your activation status and lets you enter your own genuine product key.</p></details>
+        <details><summary>Can I undo changes?</summary><p>Yes. A System Restore point is created before changes, and every setting can be turned back from the app.</p></details>
+        <details><summary>Business support or a branded version?</summary><p>NexoraOne Solution offers custom presets, branded builds and remote management. <a href="contact.html">Get in touch</a>.</p></details>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="container">
-      &copy; 2026 NexoraOne Solution &middot; <a href="contact.html">nexorakit-support@nexoraonesolution.com</a> &middot; MIT License
+      &copy; 2026 NexoraOne Solution &middot; <a href="contact.html">Contact</a> &middot; <a href="privacy.html">Privacy</a> &middot; MIT License
     </div>
   </footer>
   <script src="app.js"></script>

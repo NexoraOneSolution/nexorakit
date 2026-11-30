@@ -317,23 +317,57 @@ function Set-PowerPlanMode {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
-        [ValidateSet('Balanced', 'High', 'Ultimate')]
+        [ValidateSet('Saver', 'Balanced', 'High', 'Ultimate')]
         [string]$Plan
     )
 
-    $guids = @{
-        'Balanced' = '381b4222-f694-41f0-9685-ff5bb260df2e'
-        'High'     = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-        'Ultimate' = 'e9a42b02-d5df-448d-aa00-03f14749eb61'
+    # Built-in aliases work on every Windows language and edition.
+    $alias = @{ 'Saver' = 'SCHEME_MAX'; 'Balanced' = 'SCHEME_BALANCED'; 'High' = 'SCHEME_MIN' }
+    $target = $alias[$Plan]
+
+    if ($Plan -eq 'Ultimate') {
+        $template = 'e9a42b02-d5df-448d-aa00-03f14749eb61'
+        $target = Get-UltimatePlanGuid
+        if (-not $target) {
+            # Hidden on most PCs: copy the template; Windows gives the copy a new GUID.
+            $dup = Invoke-NativeTool powercfg.exe @('-duplicatescheme', $template)
+            $m = [regex]::Match(($dup.Output -join "`n"), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+            if (-not $m.Success) { return [PSCustomObject]@{ Success = $false; Plan = $Plan; Message = 'Ultimate Performance is not available on this edition of Windows.' } }
+            $target = $m.Value
+        }
     }
 
-    $targetGuid = $guids[$Plan]
-    $list = (Invoke-NativeTool powercfg.exe @('/list')).Output -join "`n"
-    if ($list -notmatch $targetGuid -and $Plan -eq 'Ultimate') {
-        [void](Invoke-NativeTool powercfg.exe @('-duplicatescheme', $targetGuid))
+    $r = Invoke-NativeTool powercfg.exe @('/setactive', $target)
+    $ok = ($r.ExitCode -eq 0)
+    $label = @{ Saver = 'Power saver'; Balanced = 'Balanced'; High = 'High performance'; Ultimate = 'Ultimate performance' }[$Plan]
+    return [PSCustomObject]@{ Success = $ok; Plan = $Plan; Message = $(if ($ok) { "Power mode set to $label" } else { "Could not switch power mode: $($r.Errors -join ' ')" }) }
+}
+
+function Get-UltimatePlanGuid {
+    # Returns the GUID of an existing Ultimate Performance plan (template or copy), or $null.
+    $list = (Invoke-NativeTool powercfg.exe @('/list')).Output
+    foreach ($line in $list) {
+        if ($line -match 'e9a42b02-d5df-448d-aa00-03f14749eb61' -or $line -match '\(Ultimate') {
+            $m = [regex]::Match($line, '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+            if ($m.Success) { return $m.Value }
+        }
     }
-    [void](Invoke-NativeTool powercfg.exe @('/setactive', $targetGuid))
-    return [PSCustomObject]@{ Success = ($LASTEXITCODE -eq 0); Plan = $Plan; Message = "Power plan set to $Plan" }
+    return $null
+}
+
+function Get-PowerPlanMode {
+    # Returns Saver | Balanced | High | Ultimate | Custom for the active plan.
+    [CmdletBinding()]
+    param()
+    $guidRx = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+    $active = [regex]::Match(((Invoke-NativeTool powercfg.exe @('/getactivescheme')).Output -join ' '), $guidRx).Value
+    if (-not $active) { return 'Custom' }
+    foreach ($kv in @{ 'Saver' = 'SCHEME_MAX'; 'Balanced' = 'SCHEME_BALANCED'; 'High' = 'SCHEME_MIN' }.GetEnumerator()) {
+        $g = [regex]::Match(((Invoke-NativeTool powercfg.exe @('/query', $kv.Value)).Output | Select-Object -First 1), $guidRx).Value
+        if ($g -and $g -ieq $active) { return $kv.Key }
+    }
+    if ((Get-UltimatePlanGuid) -ieq $active) { return 'Ultimate' }
+    return 'Custom'
 }
 
 function Get-StartupAppsList {
@@ -413,6 +447,8 @@ Export-ModuleMember -Function @(
     'Remove-SelectedBloatware',
     'Remove-OneDriveClient',
     'Set-PowerPlanMode',
+    'Get-PowerPlanMode',
+    'Get-UltimatePlanGuid',
     'Get-StartupAppsList',
     'Disable-StartupApp'
 )

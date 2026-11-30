@@ -1,0 +1,58 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { monitor } from './lib/monitor.svelte';
+  import { fmtRate, pct } from './lib/format';
+  import { inTauri } from './lib/tauri';
+  import Sparkline from './components/Sparkline.svelte';
+
+  // Light polling: CPU, RAM, network and temperature only.
+  onMount(() => monitor.start({ light: true, intervalMs: 1500 }));
+
+  const s = $derived(monitor.snap);
+  const mem = $derived(s ? pct(s.mem_used, s.mem_total) : 0);
+
+  async function drag(e: MouseEvent) {
+    if (!inTauri || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
+    const { getCurrentWindow } = await import('@tauri-apps/api/window');
+    await getCurrentWindow().startDragging();
+  }
+  async function close() {
+    if (!inTauri) return;
+    const { getCurrentWindow } = await import('@tauri-apps/api/window');
+    await getCurrentWindow().close();
+  }
+  const tone = (v: number) => (v >= 90 ? 'bad' : v >= 70 ? 'warn' : 'ok');
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="mm" onmousedown={drag}>
+  <div class="top">
+    <img src="/logo.png" alt="" width="14" height="14" /><span>NexoraOne Kit</span>
+    <button onclick={close} aria-label="Close mini monitor">×</button>
+  </div>
+  <div class="row"><span>CPU</span><b class={tone(s?.cpu ?? 0)}>{Math.round(s?.cpu ?? 0)}%</b></div>
+  <div class="spark"><Sparkline values={monitor.cpuHistory} max={100} height={26} color="#FF3400" /></div>
+  <div class="row"><span>RAM</span><b class={tone(mem)}>{mem}%</b></div>
+  <div class="row"><span>Temp</span><b>{s?.temp_c != null ? `${Math.round(s.temp_c)}°C` : '—'}</b></div>
+  <div class="row net"><span>↓ {fmtRate(s?.net_rx_per_sec ?? 0)}</span><span>↑ {fmtRate(s?.net_tx_per_sec ?? 0)}</span></div>
+</div>
+
+<style>
+  :global(html.mm-view), :global(html.mm-view body) { background: transparent !important; overflow: hidden; }
+  .mm {
+    height: 100vh; box-sizing: border-box; padding: 8px 10px; display: grid; gap: 3px; align-content: start;
+    background: rgb(12 12 14 / 0.92); color: #f2f2f2; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 12px;
+    font: 12px/1.3 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; cursor: grab; user-select: none;
+  }
+  .top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #bdbdbd; margin-bottom: 2px; }
+  .top img { border-radius: 3px; }
+  .top button { margin-left: auto; width: 18px; height: 18px; border: 0; border-radius: 4px; background: transparent; color: #9a9a9a; font-size: 14px; line-height: 1; cursor: pointer; }
+  .top button:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .row span { color: #9a9a9a; }
+  .row b { font-variant-numeric: tabular-nums; font-size: 13px; }
+  .ok { color: #4ade80; } .warn { color: #fbbf24; } .bad { color: #ff5a3c; }
+  .spark { height: 26px; }
+  .net { font-variant-numeric: tabular-nums; font-size: 11px; margin-top: 2px; }
+  .net span { color: #d4d4d4; }
+</style>
