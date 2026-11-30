@@ -1,6 +1,7 @@
 [
   {
     "id": "chrome",
+    "icon": "icons/chrome.png",
     "name": "Google Chrome",
     "category": "Browsers",
     "description": "Fast, secure web browser by Google",
@@ -22,6 +23,7 @@
   },
   {
     "id": "firefox",
+    "icon": "icons/firefox.png",
     "name": "Mozilla Firefox",
     "category": "Browsers",
     "description": "Open-source privacy-focused web browser",
@@ -46,6 +48,7 @@
   },
   {
     "id": "brave",
+    "icon": "icons/brave.png",
     "name": "Brave Browser",
     "category": "Browsers",
     "description": "Privacy browser with built-in ad and tracker blocking",
@@ -67,6 +70,7 @@
   },
   {
     "id": "edge",
+    "icon": "icons/edge.png",
     "name": "Microsoft Edge",
     "category": "Browsers",
     "description": "Microsoft Chromium-based web browser",
@@ -82,6 +86,7 @@
   },
   {
     "id": "opera",
+    "icon": "icons/opera.png",
     "name": "Opera Browser",
     "category": "Browsers",
     "description": "Feature-rich web browser with built-in VPN and sidebar",
@@ -98,6 +103,7 @@
   },
   {
     "id": "vivaldi",
+    "icon": "icons/vivaldi.png",
     "name": "Vivaldi",
     "category": "Browsers",
     "description": "Highly customizable browser for power users",
@@ -114,6 +120,7 @@
   },
   {
     "id": "torbrowser",
+    "icon": "icons/torbrowser.png",
     "name": "Tor Browser",
     "category": "Browsers",
     "description": "Anonymous web browsing over the Tor network",
@@ -130,6 +137,7 @@
   },
   {
     "id": "libreoffice",
+    "icon": "icons/libreoffice.svg",
     "name": "LibreOffice",
     "category": "Office & PDF",
     "description": "Free and open-source office suite (Writer, Calc, Impress)",
@@ -149,6 +157,7 @@
   },
   {
     "id": "msoffice-odt",
+    "icon": "icons/msoffice-odt.png",
     "name": "Microsoft Office (ODT)",
     "category": "Office & PDF",
     "description": "Official Microsoft Office Deployment Tool (requires user's own license)",
@@ -162,6 +171,7 @@
   },
   {
     "id": "adobereader",
+    "icon": "icons/adobereader.png",
     "name": "Adobe Acrobat Reader",
     "category": "Office & PDF",
     "description": "Standard PDF viewer and annotator by Adobe",
@@ -177,6 +187,7 @@
   },
   {
     "id": "foxitreader",
+    "icon": "icons/foxitreader.png",
     "name": "Foxit PDF Reader",
     "category": "Office & PDF",
     "description": "Lightweight, fast PDF reader and form filler",
@@ -192,6 +203,7 @@
   },
   {
     "id": "wpsoffice",
+    "icon": "icons/wpsoffice.png",
     "name": "WPS Office",
     "category": "Office & PDF",
     "description": "Compact office suite compatible with Microsoft Office formats",
@@ -207,6 +219,7 @@
   },
   {
     "id": "sumatrapdf",
+    "icon": "icons/sumatrapdf.png",
     "name": "SumatraPDF",
     "category": "Office & PDF",
     "description": "Ultra-fast, lightweight PDF, ePub, and comic reader",
@@ -221,6 +234,7 @@
   },
   {
     "id": "pdf24",
+    "icon": "icons/pdf24.png",
     "name": "PDF24 Creator",
     "category": "Office & PDF",
     "description": "Free offline PDF merger, splitter, compressor, and converter",
@@ -235,6 +249,7 @@
   },
   {
     "id": "obsidian",
+    "icon": "icons/obsidian.png",
     "name": "Obsidian",
     "category": "Office & PDF",
     "description": "Local-first Markdown knowledge base and note-taking app",
@@ -267,6 +282,7 @@
   },
   {
     "id": "whatsapp",
+    "icon": "icons/whatsapp.svg",
     "name": "WhatsApp Desktop",
     "category": "Communication",
     "description": "Official WhatsApp desktop client",
@@ -281,6 +297,7 @@
   },
   {
     "id": "telegram",
+    "icon": "icons/telegram.svg",
     "name": "Telegram Desktop",
     "category": "Communication",
     "description": "Fast, cloud-based messaging app",
@@ -300,6 +317,7 @@
   },
   {
     "id": "zoom",
+    "icon": "icons/zoom.png",
     "name": "Zoom Workplace",
     "category": "Communication",
     "description": "Video conferencing and online meetings client",
@@ -316,6 +334,7 @@
   },
   {
     "id": "teams",
+    "icon": "icons/teams.png",
     "name": "Microsoft Teams",
     "category": "Communication",
     "description": "Microsoft collaboration, chat, and video meetings",
@@ -331,6 +350,7 @@
   },
   {
     "id": "discord",
+    "icon": "icons/discord.png",
     "name": "Discord",
     "category": "Communication",
     "description": "Voice, video, and text chat for communities and teams",
@@ -347,6 +367,7 @@
   },
   {
     "id": "slack",
+    "icon": "icons/slack.png",
     "name": "Slack",
     "category": "Communication",
     "description": "Team messaging and workspace collaboration",
@@ -363,6 +384,7 @@
   },
   {
     "id": "signal",
+    "icon": "icons/signal.svg",
     "name": "Signal Desktop",
     "category": "Communication",
     "description": "End-to-end encrypted private messaging",
@@ -379,6 +401,7 @@
   },
   {
     "id": "thunderbird",
+    "icon": "icons/thunderbird.png",
     "name": "Mozilla Thunderbird",
     "category": "Communication",
     "description": "Free open-source email, calendar, and contacts client",
@@ -398,6 +421,7 @@
   },
   {
     "id": "vlc",
+    "icon": "icons/vlc.png",
     "name": "VLC Media Player",
     "category": "Media",
     "description": "Universal open-source audio and video player",
@@ -417,6 +441,7 @@
   },
   {
     "id": "klite",
+    "icon": "icons/klite.png",
     "name": "K-Lite Codec Pack Standard",
     "category": "Media",
     "description": "Comprehensive DirectShow filters and Media Player Classic",
@@ -431,6 +456,7 @@
   },
   {
     "id": "spotify",
+    "icon": "icons/spotify.png",
     "name": "Spotify",
     "category": "Media",
     "description": "Music and podcast streaming desktop client",
@@ -447,6 +473,7 @@
   },
   {
     "id": "obs",
+    "icon": "icons/obs.png",
     "name": "OBS Studio",
     "category": "Media",
     "description": "Free open-source screen recording and live streaming",
@@ -466,6 +493,7 @@
   },
   {
     "id": "audacity",
+    "icon": "icons/audacity.png",
     "name": "Audacity",
     "category": "Media",
     "description": "Free open-source multi-track audio editor and recorder",
@@ -485,6 +513,7 @@
   },
   {
     "id": "gimp",
+    "icon": "icons/gimp.png",
     "name": "GIMP",
     "category": "Media",
     "description": "GNU Image Manipulation Program",
@@ -504,6 +533,7 @@
   },
   {
     "id": "handbrake",
+    "icon": "icons/handbrake.png",
     "name": "HandBrake",
     "category": "Media",
     "description": "Open-source video transcoder",
@@ -520,6 +550,7 @@
   },
   {
     "id": "paintnet",
+    "icon": "icons/paintnet.png",
     "name": "Paint.NET",
     "category": "Media",
     "description": "Fast, intuitive image and photo editor for Windows",
@@ -534,6 +565,7 @@
   },
   {
     "id": "inkscape",
+    "icon": "icons/inkscape.png",
     "name": "Inkscape",
     "category": "Media",
     "description": "Open-source vector graphics editor",
@@ -572,6 +604,7 @@
   },
   {
     "id": "irfanview",
+    "icon": "icons/irfanview.png",
     "name": "IrfanView",
     "category": "Media",
     "description": "Fast, compact image viewer and batch converter",
@@ -586,6 +619,7 @@
   },
   {
     "id": "vscode",
+    "icon": "icons/vscode.png",
     "name": "Visual Studio Code",
     "category": "Developer",
     "description": "Lightweight, extensible code editor by Microsoft",
@@ -602,6 +636,7 @@
   },
   {
     "id": "git",
+    "icon": "icons/git.png",
     "name": "Git",
     "category": "Developer",
     "description": "Distributed version control system",
@@ -620,6 +655,7 @@
   },
   {
     "id": "python",
+    "icon": "icons/python.png",
     "name": "Python 3.12",
     "category": "Developer",
     "description": "Python programming language runtime and pip",
@@ -638,6 +674,7 @@
   },
   {
     "id": "nodejs",
+    "icon": "icons/nodejs.png",
     "name": "Node.js LTS",
     "category": "Developer",
     "description": "JavaScript runtime built on Chrome's V8 engine",
@@ -656,6 +693,7 @@
   },
   {
     "id": "temurin-jdk",
+    "icon": "icons/temurin-jdk.png",
     "name": "Eclipse Temurin JDK 21",
     "category": "Developer",
     "description": "Open-source OpenJDK distribution by Adoptium",
@@ -671,6 +709,7 @@
   },
   {
     "id": "docker-desktop",
+    "icon": "icons/docker-desktop.png",
     "name": "Docker Desktop",
     "category": "Developer",
     "description": "Container development platform for Windows and macOS",
@@ -686,6 +725,7 @@
   },
   {
     "id": "postman",
+    "icon": "icons/postman.png",
     "name": "Postman",
     "category": "Developer",
     "description": "API design, testing, and collaboration platform",
@@ -702,6 +742,7 @@
   },
   {
     "id": "notepadpp",
+    "icon": "icons/notepadpp.png",
     "name": "Notepad++",
     "category": "Developer",
     "description": "Fast, lightweight source code and text editor",
@@ -716,6 +757,7 @@
   },
   {
     "id": "windowsterminal",
+    "icon": "icons/windowsterminal.png",
     "name": "Windows Terminal",
     "category": "Developer",
     "description": "Modern tabbed terminal for PowerShell, CMD, and WSL",
@@ -730,6 +772,7 @@
   },
   {
     "id": "powershell7",
+    "icon": "icons/powershell7.png",
     "name": "PowerShell 7",
     "category": "Developer",
     "description": "Cross-platform modern PowerShell",
@@ -745,6 +788,7 @@
   },
   {
     "id": "github-desktop",
+    "icon": "icons/github-desktop.png",
     "name": "GitHub Desktop",
     "category": "Developer",
     "description": "Graphical Git and GitHub workflow client",
@@ -760,6 +804,7 @@
   },
   {
     "id": "dbeaver",
+    "icon": "icons/dbeaver.png",
     "name": "DBeaver Community",
     "category": "Developer",
     "description": "Universal open-source database management tool",
@@ -776,6 +821,7 @@
   },
   {
     "id": "winscp",
+    "icon": "icons/winscp.png",
     "name": "WinSCP",
     "category": "Developer",
     "description": "Free SFTP, SCP, S3, and FTP client for Windows",
@@ -823,6 +869,7 @@
   },
   {
     "id": "wireshark",
+    "icon": "icons/wireshark.png",
     "name": "Wireshark",
     "category": "Developer",
     "description": "Network protocol analyzer and packet capture tool",
@@ -841,6 +888,7 @@
   },
   {
     "id": "insomnia",
+    "icon": "icons/insomnia.png",
     "name": "Insomnia",
     "category": "Developer",
     "description": "Open-source REST, GraphQL, and gRPC API client",
@@ -857,6 +905,7 @@
   },
   {
     "id": "7zip",
+    "icon": "icons/7zip.png",
     "name": "7-Zip",
     "category": "Utilities",
     "description": "High-compression open-source file archiver",
@@ -876,6 +925,7 @@
   },
   {
     "id": "winrar",
+    "icon": "icons/winrar.png",
     "name": "WinRAR",
     "category": "Utilities",
     "description": "Archive manager supporting RAR and ZIP formats",
@@ -890,6 +940,7 @@
   },
   {
     "id": "everything",
+    "icon": "icons/everything.png",
     "name": "Everything",
     "category": "Utilities",
     "description": "Instant NTFS filename search utility",
@@ -904,6 +955,7 @@
   },
   {
     "id": "powertoys",
+    "icon": "icons/powertoys.png",
     "name": "Microsoft PowerToys",
     "category": "Utilities",
     "description": "Official Windows power-user utilities (FancyZones, PowerRename, Run)",
@@ -918,6 +970,7 @@
   },
   {
     "id": "sharex",
+    "icon": "icons/sharex.png",
     "name": "ShareX",
     "category": "Utilities",
     "description": "Open-source screen capture, annotation, and file sharing",
@@ -932,6 +985,7 @@
   },
   {
     "id": "cpuz",
+    "icon": "icons/cpuz.png",
     "name": "CPU-Z",
     "category": "Utilities",
     "description": "Detailed CPU, motherboard, and memory hardware info",
@@ -960,6 +1014,7 @@
   },
   {
     "id": "crystaldiskinfo",
+    "icon": "icons/crystaldiskinfo.png",
     "name": "CrystalDiskInfo",
     "category": "Utilities",
     "description": "HDD/SSD S.M.A.R.T. health and temperature monitor",
@@ -974,6 +1029,7 @@
   },
   {
     "id": "treesize",
+    "icon": "icons/treesize.png",
     "name": "TreeSize Free",
     "category": "Utilities",
     "description": "Fast disk space usage analyzer",
@@ -1002,6 +1058,7 @@
   },
   {
     "id": "rufus",
+    "icon": "icons/rufus.png",
     "name": "Rufus",
     "category": "Utilities",
     "description": "Reliable bootable USB flash drive creator",
@@ -1016,6 +1073,7 @@
   },
   {
     "id": "bleachbit",
+    "icon": "icons/bleachbit.png",
     "name": "BleachBit",
     "category": "Utilities",
     "description": "Open-source disk space cleaner and privacy shredder",
@@ -1033,6 +1091,7 @@
   },
   {
     "id": "sysinternals",
+    "icon": "icons/sysinternals.png",
     "name": "Sysinternals Suite",
     "category": "Utilities",
     "description": "Microsoft troubleshooting tools (Process Explorer, Autoruns, ProcMon)",
@@ -1047,6 +1106,7 @@
   },
   {
     "id": "greenshot",
+    "icon": "icons/greenshot.png",
     "name": "Greenshot",
     "category": "Utilities",
     "description": "Lightweight screenshot tool with quick annotations",
@@ -1061,6 +1121,7 @@
   },
   {
     "id": "revo-uninstaller",
+    "icon": "icons/revo-uninstaller.png",
     "name": "Revo Uninstaller Free",
     "category": "Utilities",
     "description": "Thorough application uninstaller and leftover cleaner",
@@ -1075,6 +1136,7 @@
   },
   {
     "id": "localsend",
+    "icon": "icons/localsend.png",
     "name": "LocalSend",
     "category": "Utilities",
     "description": "Open-source AirDrop alternative over local Wi-Fi",
@@ -1107,6 +1169,7 @@
   },
   {
     "id": "teamviewer",
+    "icon": "icons/teamviewer.png",
     "name": "TeamViewer",
     "category": "Remote Access",
     "description": "Remote support and unattended desktop access",
@@ -1122,6 +1185,7 @@
   },
   {
     "id": "rustdesk",
+    "icon": "icons/rustdesk.png",
     "name": "RustDesk",
     "category": "Remote Access",
     "description": "Open-source remote desktop with self-hosting option",
@@ -1138,6 +1202,7 @@
   },
   {
     "id": "parsec",
+    "icon": "icons/parsec.png",
     "name": "Parsec",
     "category": "Remote Access",
     "description": "Ultra-low-latency remote desktop for creative and gaming work",
@@ -1153,6 +1218,7 @@
   },
   {
     "id": "malwarebytes",
+    "icon": "icons/malwarebytes.png",
     "name": "Malwarebytes",
     "category": "Security",
     "description": "On-demand malware scanner and removal tool",
@@ -1168,6 +1234,7 @@
   },
   {
     "id": "bitwarden",
+    "icon": "icons/bitwarden.png",
     "name": "Bitwarden",
     "category": "Security",
     "description": "Open-source cross-platform password manager",
@@ -1184,6 +1251,7 @@
   },
   {
     "id": "keepassxc",
+    "icon": "icons/keepassxc.png",
     "name": "KeePassXC",
     "category": "Security",
     "description": "Offline open-source password manager",
@@ -1203,6 +1271,7 @@
   },
   {
     "id": "protonvpn",
+    "icon": "icons/protonvpn.png",
     "name": "Proton VPN",
     "category": "Security",
     "description": "Open-source privacy-focused VPN client",
@@ -1219,6 +1288,7 @@
   },
   {
     "id": "tailscale",
+    "icon": "icons/tailscale.png",
     "name": "Tailscale",
     "category": "Security",
     "description": "Zero-config WireGuard mesh VPN",
@@ -1234,6 +1304,7 @@
   },
   {
     "id": "veracrypt",
+    "icon": "icons/veracrypt.png",
     "name": "VeraCrypt",
     "category": "Security",
     "description": "Open-source disk and container encryption",
@@ -1249,6 +1320,7 @@
   },
   {
     "id": "vcredist-x64",
+    "icon": "icons/vcredist-x64.png",
     "name": "Visual C++ 2015-2022 Redistributable (x64)",
     "category": "Runtimes",
     "description": "Microsoft Visual C++ 2015-2022 runtime libraries (64-bit)",
@@ -1263,6 +1335,7 @@
   },
   {
     "id": "vcredist-x86",
+    "icon": "icons/vcredist-x86.png",
     "name": "Visual C++ 2015-2022 Redistributable (x86)",
     "category": "Runtimes",
     "description": "Microsoft Visual C++ 2015-2022 runtime libraries (32-bit)",
@@ -1276,6 +1349,7 @@
   },
   {
     "id": "dotnet-desktop-8",
+    "icon": "icons/dotnet-desktop-8.png",
     "name": ".NET 8 Desktop Runtime",
     "category": "Runtimes",
     "description": "Microsoft .NET 8 Windows Desktop Runtime (LTS)",
@@ -1290,6 +1364,7 @@
   },
   {
     "id": "dotnet-desktop-9",
+    "icon": "icons/dotnet-desktop-9.png",
     "name": ".NET 9 Desktop Runtime",
     "category": "Runtimes",
     "description": "Microsoft .NET 9 Windows Desktop Runtime",
@@ -1303,6 +1378,7 @@
   },
   {
     "id": "directx-runtime",
+    "icon": "icons/directx-runtime.png",
     "name": "DirectX End-User Runtime",
     "category": "Runtimes",
     "description": "Legacy DirectX 9/10/11 runtime components for games and apps",
@@ -1317,6 +1393,7 @@
   },
   {
     "id": "temurin-jre",
+    "icon": "icons/temurin-jre.png",
     "name": "Eclipse Temurin JRE 21",
     "category": "Runtimes",
     "description": "Open-source Java Runtime Environment",
@@ -1332,6 +1409,7 @@
   },
   {
     "id": "webview2",
+    "icon": "icons/webview2.png",
     "name": "Microsoft Edge WebView2 Runtime",
     "category": "Runtimes",
     "description": "WebView2 control runtime required by modern Windows apps",
@@ -1346,6 +1424,7 @@
   },
   {
     "id": "steam",
+    "icon": "icons/steam.png",
     "name": "Steam",
     "category": "Gaming",
     "description": "Valve PC gaming store and launcher",
@@ -1377,6 +1456,7 @@
   },
   {
     "id": "gog-galaxy",
+    "icon": "icons/gog-galaxy.png",
     "name": "GOG Galaxy",
     "category": "Gaming",
     "description": "DRM-free PC game library and launcher",
@@ -1392,6 +1472,7 @@
   },
   {
     "id": "ea-app",
+    "icon": "icons/ea-app.png",
     "name": "EA app",
     "category": "Gaming",
     "description": "Electronic Arts PC game launcher",
@@ -1406,6 +1487,7 @@
   },
   {
     "id": "ubisoft-connect",
+    "icon": "icons/ubisoft-connect.png",
     "name": "Ubisoft Connect",
     "category": "Gaming",
     "description": "Ubisoft PC game launcher and overlay",
@@ -1420,6 +1502,7 @@
   },
   {
     "id": "playnite",
+    "icon": "icons/playnite.png",
     "name": "Playnite",
     "category": "Gaming",
     "description": "Open-source unified video game library manager",
@@ -1434,6 +1517,7 @@
   },
   {
     "id": "msi-afterburner",
+    "icon": "icons/msi-afterburner.png",
     "name": "MSI Afterburner",
     "category": "Gaming",
     "description": "GPU monitoring, fan control, and overclocking utility",
@@ -1448,6 +1532,7 @@
   },
   {
     "id": "anki",
+    "icon": "icons/anki.svg",
     "name": "Anki",
     "category": "Office & PDF",
     "description": "Open-source spaced-repetition flashcard app for studying",
@@ -1464,6 +1549,7 @@
   },
   {
     "id": "zotero",
+    "icon": "icons/zotero.png",
     "name": "Zotero",
     "category": "Office & PDF",
     "description": "Free open-source research and citation manager",
@@ -1480,6 +1566,7 @@
   },
   {
     "id": "calibre",
+    "icon": "icons/calibre.png",
     "name": "Calibre",
     "category": "Office & PDF",
     "description": "Free open-source e-book manager and converter",
@@ -1496,6 +1583,7 @@
   },
   {
     "id": "notion",
+    "icon": "icons/notion.png",
     "name": "Notion",
     "category": "Office & PDF",
     "description": "Connected workspace for notes, docs, and projects",
@@ -1511,6 +1599,7 @@
   },
   {
     "id": "naps2",
+    "icon": "icons/naps2.png",
     "name": "NAPS2",
     "category": "Office & PDF",
     "description": "Open-source document scanning to PDF/TIFF",
@@ -1544,6 +1633,7 @@
   },
   {
     "id": "teracopy",
+    "icon": "icons/teracopy.png",
     "name": "TeraCopy",
     "category": "Utilities",
     "description": "Fast, verified file copy and move utility",
@@ -1558,6 +1648,7 @@
   },
   {
     "id": "advanced-ip-scanner",
+    "icon": "icons/advanced-ip-scanner.svg",
     "name": "Advanced IP Scanner",
     "category": "Utilities",
     "description": "Fast LAN network scanner for IT technicians",
@@ -1572,6 +1663,7 @@
   },
   {
     "id": "windirstat",
+    "icon": "icons/windirstat.png",
     "name": "WinDirStat",
     "category": "Utilities",
     "description": "Open-source disk usage statistics viewer",
