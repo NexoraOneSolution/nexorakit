@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
+foreach ($m in 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -402,6 +402,35 @@ try {
         'report.support' {
             $r = New-SupportBundleZip
             Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -Message $r.Message -Data ([PSCustomObject]@{ path = $r.Path })
+        }
+
+        # ================= printers =================
+        'printers.list' {
+            Send-Event -Type 'data' -Progress 100 -Data @(Get-PrinterInventory)
+        }
+        'printers.clearQueue' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-clear' -Label "Clearing print queue for $name" -Index 0 -Total 1 -Action { Clear-PrinterQueue -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Clear print queue'
+        }
+        'printers.testPage' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-test' -Label "Sending test page to $name" -Index 0 -Total 1 -Action { Send-PrinterTestPage -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Print test page'
+        }
+        'printers.setDefault' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-default' -Label "Setting $name as default printer" -Index 0 -Total 1 -Action { Set-DefaultPrinterByName -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Set default printer'
+        }
+        'printers.maintenance' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-maint' -Label "Opening maintenance for $name" -Index 0 -Total 1 -Action { Open-PrinterMaintenanceTab -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Printer maintenance'
         }
         default { throw "Unknown tool '$Tool'." }
     }
