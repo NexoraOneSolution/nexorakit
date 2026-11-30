@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
+foreach ($m in 'Native', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Printers', 'Drivers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -70,6 +70,12 @@ function Get-ArgIds {
     return $ids
 }
 function Get-ArgBool { param([string]$Name) return [bool](Get-Arg $Name) }
+function Assert-OnlyArgs {
+    param([string[]]$Allowed = @())
+    foreach ($name in $A.PSObject.Properties.Name) {
+        if ($Allowed -notcontains $name) { throw "Unexpected argument '$name'." }
+    }
+}
 function Get-ArgPath {
     # Absolute local path chosen in the OS file dialog; no wildcards, no device or UNC-admin paths.
     param([string]$Name, [switch]$MustExist, [switch]$Folder)
@@ -172,6 +178,10 @@ try {
             Send-Event -Type 'data' -Data @(Get-RemovableUsbDisks | ForEach-Object {
                 [PSCustomObject]@{ number = $_.Number; name = $_.FriendlyName; sizeGB = $_.SizeGB; partition = $_.Partition }
             })
+        }
+        'printers.list' {
+            Assert-OnlyArgs
+            Send-Event -Type 'data' -Data @(Get-NexoraPrinterList)
         }
         'power.current' {
             Send-Event -Type 'data' -Data ([PSCustomObject]@{ plan = (Get-PowerPlanMode) })
@@ -315,6 +325,21 @@ try {
                 $i++
             }
             Complete-Batch -Results $res -What 'Repairs'
+        }
+        'printers.action' {
+            Assert-OnlyArgs -Allowed @('action', 'name')
+            $action = Get-ArgString 'action' -Required -Pattern '^(clear-queue|print-test-page|set-default|open-maintenance)$' -MaxLength 32
+            $name = Get-ArgString 'name' -Required -MaxLength 255
+            $labels = @{
+                'clear-queue' = 'Clearing printer queue'
+                'print-test-page' = 'Printing test page'
+                'set-default' = 'Setting default printer'
+                'open-maintenance' = 'Opening printer maintenance'
+            }
+            $ok = Invoke-Step -Id "printer-$action" -Label $labels[$action] -Index 0 -Total 1 -Action {
+                Invoke-NexoraPrinterAction -Action $action -Name $name
+            }
+            Complete-Batch -Results @($ok) -What 'Printer action'
         }
         'restore.point' {
             $ok = Invoke-Step -Id 'restore' -Label 'Creating a System Restore point' -Index 0 -Total 1 -Action { New-NexoraRestorePoint -Description 'NexoraKit manual restore point' }

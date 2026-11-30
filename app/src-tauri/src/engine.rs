@@ -68,14 +68,14 @@ impl EngineEvent {
 /// Read-only Windows tools (return data, may run while a task is running).
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
-    "power.current",
+    "printers.list", "power.current",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
 pub const ACTION_TOOLS: &[&str] = &[
     "tweaks.apply", "tweaks.undo", "tweaks.set", "tweaks.undoAll", "bloat.remove", "onedrive.remove",
     "power.plan", "startup.disable", "dns.set", "wu.pause", "wu.resume", "maintenance.schedule",
-    "health.fixall", "repair.run", "restore.point",
+    "health.fixall", "repair.run", "printers.action", "restore.point",
     "drivers.backup", "drivers.restore", "drivers.optional", "wifi.backup", "wifi.restore",
     "migration.create", "migration.restore", "usb.create", "usb.isoPage",
     "license.setKey", "license.openActivation", "license.buy",
@@ -407,6 +407,8 @@ mod tests {
             assert!(!ACTION_TOOLS.contains(q), "{q} is in both lists");
         }
         assert!(ACTION_TOOLS.contains(&"usb.create"));
+        assert!(QUERY_TOOLS.contains(&"printers.list"));
+        assert!(ACTION_TOOLS.contains(&"printers.action"));
         assert!(!ACTION_TOOLS.contains(&"Invoke-Expression"));
         assert!(validate_tool_args(&json!({ "ids": ["a"] })).is_ok());
         assert!(validate_tool_args(&json!(["not", "an", "object"])).is_err());

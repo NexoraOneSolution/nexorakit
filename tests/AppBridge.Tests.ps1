@@ -24,6 +24,23 @@ Describe 'AppBridge (desktop app -> engine)' {
         $r.Last.data.health.Score | Should Not BeNullOrEmpty
     }
 
+    It 'returns a read-only printer list' {
+        $r = Invoke-Bridge -Tool 'printers.list'
+        $r.Last.type | Should Be 'data'
+        foreach ($printer in @($r.Last.data)) {
+            ($printer.PSObject.Properties.Name -contains 'name') | Should Be $true
+            ($printer.PSObject.Properties.Name -contains 'status') | Should Be $true
+            ($printer.PSObject.Properties.Name -contains 'isDefault') | Should Be $true
+            ($printer.PSObject.Properties.Name -contains 'queueLength') | Should Be $true
+        }
+    }
+
+    It 'rejects unsupported printer actions before accessing printer names' {
+        $r = Invoke-Bridge -Tool 'printers.action' -ArgsJson '{"action":"start-process","name":"Office Printer"}'
+        $r.Last.type | Should Be 'error'
+        $r.Last.message | Should Match 'invalid format'
+    }
+
     It 'rejects unknown tools' {
         $r = Invoke-Bridge -Tool 'nope'
         $r.ExitCode | Should Be 1
