@@ -141,7 +141,7 @@
                   </button>
                 {/if}
                 {#if selectedIso.downloadUrl && selectedIso.downloadSha256}
-                  <button class="btn sm" disabled={engine.running} onclick={downloadIso}>
+                  <button class="btn sm" disabled={engine.running} title={engine.running ? 'Wait for or cancel the current task before downloading.' : ''} onclick={downloadIso}>
                     <Icon name="download" size={14} /> Download and verify SHA-256
                   </button>
                 {/if}
@@ -151,6 +151,11 @@
                   </button>
                 {/if}
               </div>
+              {#if engine.running}
+                <p class="muted small" role="status">
+                  {engine.label || 'Another task'} is running. Wait for it to finish or cancel it from the task panel before downloading.
+                </p>
+              {/if}
             </div>
           {/if}
         {/if}
