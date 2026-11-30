@@ -564,7 +564,7 @@ function Show-MainMenu {
                 $TargetOS = Select-TargetOS -DetectedSummary $Summary
             }
             '7' {
-                $conf = Read-MenuChoice -Prompt "Install NexoraKit to %ProgramFiles%\NexoraKit with shortcuts and 'nexorakit' PATH command? (Y/N)" -ValidChoices @('Y', 'N') -DefaultChoice 'Y'
+                $conf = Read-MenuChoice -Prompt "Install the NexoraKit command line to %ProgramFiles%\NexoraKit CLI with shortcuts and the 'nexorakit' PATH command? (Y/N)" -ValidChoices @('Y', 'N') -DefaultChoice 'Y'
                 if ($conf -ieq 'Y') {
                     $desk = (Read-MenuChoice -Prompt 'Create Desktop shortcut too? (Y/N)' -ValidChoices @('Y', 'N') -DefaultChoice 'Y') -ieq 'Y'
                     $ir = Install-NexoraKitOnPC -SourceRoot $RootDir -CreateDesktopShortcut:$desk

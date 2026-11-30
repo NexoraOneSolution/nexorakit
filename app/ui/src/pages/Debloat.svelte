@@ -73,7 +73,7 @@
         </section>
       {/each}
       <section class="card row">
-        <div class="grow"><h3>Undo everything</h3><p class="muted small hint">Turn back every Windows setting NexoraKit has changed on this PC.</p></div>
+        <div class="grow"><h3>Undo everything</h3><p class="muted small hint">Turn back every Windows setting NexoraOne Kit has changed on this PC.</p></div>
         <button class="btn" disabled={engine.running} onclick={() => (confirmUndoAll = true)}><Icon name="refresh" size={15} /> Undo all changes</button>
       </section>
     {/if}
@@ -130,8 +130,8 @@
 <ConfirmDialog bind:open={confirmOneDrive} title="Remove OneDrive?" confirmLabel="Remove OneDrive" danger onConfirm={() => engine.startTool('onedrive.remove', {}, 'Removing OneDrive')}>
   <p>Files that are only in the cloud will no longer sync to this PC. Files already on this PC stay where they are.</p>
 </ConfirmDialog>
-<ConfirmDialog bind:open={confirmUndoAll} title="Undo all NexoraKit changes?" confirmLabel="Undo all" onConfirm={() => engine.startTool('tweaks.undoAll', {}, 'Undoing all changes')}>
-  <p>Every Windows setting NexoraKit changed goes back to how it was before.</p>
+<ConfirmDialog bind:open={confirmUndoAll} title="Undo all NexoraOne Kit changes?" confirmLabel="Undo all" onConfirm={() => engine.startTool('tweaks.undoAll', {}, 'Undoing all changes')}>
+  <p>Every Windows setting NexoraOne Kit changed goes back to how it was before.</p>
 </ConfirmDialog>
 
 <style>

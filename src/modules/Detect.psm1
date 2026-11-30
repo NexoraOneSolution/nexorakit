@@ -1,10 +1,12 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit System & Environment Detection Module.
 .DESCRIPTION
     Detects OS edition, build, architecture, free disk space, package managers
     (winget/choco), internet connectivity, and offline pack availability.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Test-IsAdministrator {
     [CmdletBinding()]
@@ -113,7 +115,7 @@ function Get-SystemSummary {
     $wingetVersion = $null
     if ($wingetPresent) {
         try {
-            $wingetVersion = (& winget.exe --version 2>$null | Select-Object -First 1).Trim()
+            $wingetVersion = ([string]((Invoke-NativeTool winget.exe @('--version')).Output | Select-Object -First 1)).Trim()
         } catch {
             $wingetVersion = 'installed'
         }

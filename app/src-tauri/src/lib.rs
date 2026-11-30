@@ -1,9 +1,37 @@
 mod engine;
+mod sysmon;
 
 pub use engine::{is_allowed_action, is_valid_engine_arg};
 
+/// Writes panics to %LOCALAPPDATA%\NexoraKit\crash.log (or the temp folder) so a crash at start-up
+/// can be diagnosed from a file instead of a silent exit. Nothing is sent anywhere.
+fn install_crash_log() {
+    std::panic::set_hook(Box::new(|info| {
+        let dir = std::env::var_os("LOCALAPPDATA")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir)
+            .join("NexoraKit");
+        let _ = std::fs::create_dir_all(&dir);
+        let when = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let entry = format!(
+            "[unix {when}] NexoraOne Kit {} panic: {info}\n{}\n\n",
+            env!("CARGO_PKG_VERSION"),
+            std::backtrace::Backtrace::force_capture()
+        );
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log")) {
+            use std::io::Write;
+            let _ = f.write_all(entry.as_bytes());
+        }
+        eprintln!("{entry}");
+    }));
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    install_crash_log();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             use tauri::Manager;
@@ -17,6 +45,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(engine::EngineState::default())
+        .manage(sysmon::SysMon::default())
         .invoke_handler(tauri::generate_handler![
             engine::get_platform_info,
             engine::get_catalog,
@@ -24,7 +53,11 @@ pub fn run() {
             engine::run_engine_action,
             engine::cancel_engine,
             engine::run_tool,
-            engine::tool_query
+            engine::tool_query,
+            sysmon::system_snapshot,
+            sysmon::battery_info,
+            sysmon::toggle_mini_monitor,
+            sysmon::is_mini_monitor_open
         ])
         .run(tauri::generate_context!())
         .expect("error while running NexoraKit");

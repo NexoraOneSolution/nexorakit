@@ -36,6 +36,117 @@ foreach ($app in $catalog) {
             throw "App '$($app.id)' direct.url '$($app.direct.url)' does not match officialDomain '$($app.officialDomain)' over HTTPS."
         }
     }
+    if ($app.PSObject.Properties['icon']) {
+        if ($app.icon -notmatch '^icons/[A-Za-z0-9][A-Za-z0-9._-]*\.(png|svg)$') {
+            throw "App '$($app.id)' has an invalid icon path '$($app.icon)'."
+        }
+        $iconPath = Join-Path (Join-Path $RootPath 'catalog') ($app.icon -replace '/', '\')
+        if (-not (Test-Path -LiteralPath $iconPath -PathType Leaf)) {
+            throw "App '$($app.id)' icon file not found: $iconPath"
+        }
+        if ([System.IO.Path]::GetExtension($iconPath) -eq '.png') {
+            Add-Type -AssemblyName System.Drawing
+            $iconImage = [System.Drawing.Image]::FromFile($iconPath)
+            try {
+                if ($iconImage.Width -ne 64 -or $iconImage.Height -ne 64) {
+                    throw "App '$($app.id)' PNG icon must be 64x64 (found $($iconImage.Width)x$($iconImage.Height))."
+                }
+            }
+            finally {
+                $iconImage.Dispose()
+            }
+        }
+        else {
+            $iconXml = New-Object System.Xml.XmlDocument
+            $iconXml.XmlResolver = $null
+            $iconXml.Load($iconPath)
+            if ($iconXml.DocumentElement.LocalName -ne 'svg' -or $iconXml.SelectNodes("//*[local-name()='script']").Count -gt 0) {
+                throw "App '$($app.id)' SVG icon must have an SVG root and no script elements."
+            }
+            foreach ($element in $iconXml.SelectNodes('//*')) {
+                foreach ($attribute in $element.Attributes) {
+                    if ($attribute.LocalName -match '^on' -or ($attribute.LocalName -eq 'href' -and $attribute.Value -notmatch '^(#|data:image/)')) {
+                        throw "App '$($app.id)' SVG icon contains an active or external reference."
+                    }
+                }
+            }
+        }
+    }
 }
 
 Write-Host "Catalog schema & officialDomain check passed ($($catalog.Count) apps)." -ForegroundColor Green
+
+$isosPath = Join-Path $RootPath 'catalog\isos.json'
+if (-not (Test-Path -LiteralPath $isosPath -PathType Leaf)) {
+    throw "ISO catalog not found: $isosPath"
+}
+$isos = Get-Content -LiteralPath $isosPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($isos.Count -lt 15) {
+    throw "ISO catalog must contain at least 15 entries (found $($isos.Count))."
+}
+
+$validGroups = @('windows', 'windows-legacy', 'rescue', 'linux', 'macos', 'raspberrypi')
+$validModes = @('wim-copy', 'raw', 'none')
+$validCatalogModes = @('bring-your-own')
+$seenIsos = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+
+foreach ($iso in $isos) {
+    if (-not $seenIsos.Add($iso.id)) {
+        throw "Duplicate ISO ID found: $($iso.id)"
+    }
+    if ($iso.id -match '(?i)tiny\s*1[01]' -or $iso.name -match '(?i)\btiny\s*1[01]\b') {
+        throw "Disallowed unofficial ISO entry: $($iso.id)"
+    }
+    if ($iso.PSObject.Properties['mode'] -and $validCatalogModes -notcontains $iso.mode) {
+        throw "ISO '$($iso.id)' has disallowed mode '$($iso.mode)'. Only original bring-your-own images are allowed."
+    }
+    foreach ($flagName in @('modified', 'isModified')) {
+        if ($iso.PSObject.Properties[$flagName]) {
+            if (-not ($iso.$flagName -is [bool])) {
+                throw "ISO '$($iso.id)' must have boolean '$flagName'."
+            }
+            if ($iso.$flagName) {
+                throw "Disallowed modified ISO entry: $($iso.id)"
+            }
+        }
+    }
+    foreach ($req in @('id', 'name', 'group', 'writeMode')) {
+        if ([string]::IsNullOrWhiteSpace($iso.$req)) {
+            throw "ISO '$($iso.id)' is missing required field '$req'."
+        }
+    }
+    if ($validGroups -notcontains $iso.group) {
+        throw "ISO '$($iso.id)' has invalid group '$($iso.group)'."
+    }
+    if ($validModes -notcontains $iso.writeMode) {
+        throw "ISO '$($iso.id)' has invalid writeMode '$($iso.writeMode)'."
+    }
+    if ($null -eq $iso.minUsbGB -or [int]$iso.minUsbGB -lt 1) {
+        throw "ISO '$($iso.id)' must have minUsbGB >= 1."
+    }
+    foreach ($pageProperty in @('downloadPage', 'checksumPage')) {
+        if ($iso.PSObject.Properties[$pageProperty] -and $iso.$pageProperty) {
+            if ([string]::IsNullOrWhiteSpace($iso.officialDomain)) {
+                throw "ISO '$($iso.id)' has $pageProperty but is missing officialDomain."
+            }
+            if (-not (Test-OfficialDomainUrl -Url $iso.$pageProperty -OfficialDomain $iso.officialDomain)) {
+                throw "ISO '$($iso.id)' $pageProperty '$($iso.$pageProperty)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+            }
+        }
+    }
+    $directUrl = $iso.PSObject.Properties['downloadUrl']
+    $directHash = $iso.PSObject.Properties['downloadSha256']
+    if ($directUrl -or $directHash) {
+        if (-not $directUrl -or -not $directHash -or -not $iso.downloadUrl -or $iso.downloadSha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+            throw "ISO '$($iso.id)' direct download requires both downloadUrl and a 64-character SHA-256."
+        }
+        if (-not (Test-OfficialDomainUrl -Url $iso.downloadUrl -OfficialDomain $iso.officialDomain)) {
+            throw "ISO '$($iso.id)' downloadUrl '$($iso.downloadUrl)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+        }
+        if ([IO.Path]::GetExtension(([Uri]$iso.downloadUrl).AbsolutePath) -notin @('.iso', '.img')) {
+            throw "ISO '$($iso.id)' downloadUrl must point to an .iso or .img file."
+        }
+    }
+}
+
+Write-Host "ISO catalog schema & officialDomain check passed ($($isos.Count) entries)." -ForegroundColor Green

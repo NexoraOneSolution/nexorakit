@@ -81,6 +81,22 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.NEXORAKIT_TAURI_SIGNING_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         run: node ../ui/node_modules/@tauri-apps/cli/tauri.js build --bundles nsis
+      - name: Smoke test - the app must start and stay running
+        # v1.3.0 compiled and passed every test but crashed on launch (COM apartment clash
+        # before the window opened). This launches the real release build to catch that class of bug.
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path app/src-tauri/target/release/nexorakit.exe
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+          $log = Join-Path $env:LOCALAPPDATA 'NexoraKit\crash.log'
+          if ($p.HasExited) {
+            if (Test-Path $log) { Get-Content $log }
+            throw "The app exited during start-up (exit code $($p.ExitCode))."
+          }
+          Stop-Process -Id $p.Id -Force
+          if (Test-Path $log) { Get-Content $log; throw 'The app logged a panic during start-up.' }
+          'App started and kept running for 20 seconds.'
       - name: Check bundled engine and signature
         shell: pwsh
         run: |

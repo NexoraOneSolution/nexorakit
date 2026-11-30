@@ -3,13 +3,25 @@ export interface CatalogApp {
   name: string;
   category: string;
   description?: string;
+  icon?: string;
   os?: string[];
   publisher?: string;
   homepage?: string;
+  officialDomain?: string;
   license?: string;
+  redistributable?: boolean;
   winget?: string;
+  choco?: string;
+  direct?: {
+    url: string;
+    sha256?: string | null;
+    silentArgs?: string;
+  };
   brew?: string;
   flatpak?: string;
+  apt?: string;
+  dnf?: string;
+  pacman?: string;
 }
 
 export interface Preset {
@@ -48,8 +60,8 @@ export interface TweakItem {
 }
 
 export type PageId =
-  | 'home' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
-  | 'maintenance' | 'backup' | 'usb' | 'licensing' | 'settings' | 'about';
+  | 'home' | 'dashboard' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
+  | 'maintenance' | 'backup' | 'drivers' | 'system' | 'usb' | 'licensing' | 'settings' | 'about';
 
 export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';
 

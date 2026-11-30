@@ -1,3 +1,5 @@
+import type { PageId } from './types';
+
 export type ThemeChoice = 'system' | 'dark' | 'light';
 
 interface Persisted {
@@ -5,11 +7,18 @@ interface Persisted {
   autoUpdate: boolean;
   onboarded: boolean;
   selection: string[];
+  /** Page that opens when the app starts. */
+  startPage: PageId;
+  /** Pages the user switched off (hidden from the sidebar and search). */
+  hiddenPages: PageId[];
   lastTask?: { label: string; result: string; at: string };
 }
 
 const KEY = 'nexorakit.settings.v1';
-const defaults: Persisted = { theme: 'system', autoUpdate: true, onboarded: false, selection: [] };
+const defaults: Persisted = { theme: 'system', autoUpdate: true, onboarded: false, selection: [], startPage: 'home', hiddenPages: [] };
+
+/** Pages that can never be switched off (otherwise the user could lock themselves out). */
+export const ALWAYS_ON: PageId[] = ['home', 'settings', 'about'];
 
 function load(): Persisted {
   try {
@@ -33,6 +42,20 @@ class SettingsStore {
 
   get selection() { return this.#data.selection; }
   set selection(v: string[]) { this.#data.selection = v; this.#save(); }
+
+  get startPage() { return this.#data.startPage; }
+  set startPage(v: PageId) { this.#data.startPage = v; this.#save(); }
+
+  get hiddenPages() { return this.#data.hiddenPages; }
+  isHidden(p: PageId) { return !ALWAYS_ON.includes(p) && this.#data.hiddenPages.includes(p); }
+  setPageVisible(p: PageId, visible: boolean) {
+    if (ALWAYS_ON.includes(p)) return;
+    const set = new Set(this.#data.hiddenPages);
+    if (visible) set.delete(p); else set.add(p);
+    this.#data.hiddenPages = [...set];
+    if (!visible && this.#data.startPage === p) this.#data.startPage = 'home';
+    this.#save();
+  }
 
   get lastTask() { return this.#data.lastTask; }
   set lastTask(v) { this.#data.lastTask = v; this.#save(); }
