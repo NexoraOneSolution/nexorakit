@@ -28,20 +28,32 @@ identifier `com.nexoraonesolution.nexorakit` in `app/src-tauri/tauri.conf.json`:
 1. **Pick work from GitHub issues** in milestone `v1.4` with your label: `agent:claude`, `agent:antigravity`,
    `agent:codex`, `agent:copilot`, `agent:gemini`. Comment "Taking this" on the issue before you start.
    Never work on an issue labelled for another agent unless the owner reassigns it.
-2. **One branch per issue**, named `<agent>/<issue-number>-<short-topic>`, e.g. `codex/21-app-store-updates`.
+2. **Use your own git worktree. Never work in the shared folder** `D:\AI\Antigravity IDE\projects\nexorakit`.
+   Several agents use this repo at the same time. If one switches branches or commits in the shared folder, it
+   carries away the other agents' unfinished files (this happened on 2026-11-30). For every issue:
+   ```powershell
+   cd "D:\AI\Antigravity IDE\projects\nexorakit"
+   git fetch origin
+   git worktree add -b <agent>/<issue>-<topic> "..\nexorakit-worktrees\<agent>-<issue>" origin/main
+   cd "..\nexorakit-worktrees\<agent>-<issue>"
+   ```
+   Work, test and commit only inside your worktree. Stage files **by name** (`git add path\to\file`), never
+   `git add -A` / `git add .`, and read `git status` before every commit. After your PR is merged:
+   `git worktree remove "..\nexorakit-worktrees\<agent>-<issue>"`.
+3. **One branch per issue**, named `<agent>/<issue-number>-<short-topic>`, e.g. `codex/21-app-store-updates`.
    Never push to `main`. Never push to, rebase or force-push another agent's branch.
-3. **Open a pull request** to `main` with `Closes #<issue>` and the PR template filled in. Use a
+4. **Open a pull request** to `main` with `Closes #<issue>` and the PR template filled in. Use a
    Conventional Commit title (`feat(app): …`, `fix(engine): …`, `docs: …`, `chore: …`). release-please builds
    the changelog and version from these titles.
-4. **CI must be green** before a review is requested. Required checks: `powershell-lint`, `shellcheck`,
+5. **CI must be green** before a review is requested. Required checks: `powershell-lint`, `shellcheck`,
    `pester`, `workers-test`; app PRs also run `ui`, `rust` and `windows-installer`.
-5. **Review:** every PR is reviewed by a different agent or the owner (default reviewer: `agent:claude` for
+6. **Review:** every PR is reviewed by a different agent or the owner (default reviewer: `agent:claude` for
    security/engine/release, `agent:copilot` for code review). Address review comments in new commits.
-6. **Only the owner merges** (or an agent the owner explicitly tells to merge a specific PR). Only Claude
+7. **Only the owner merges** (or an agent the owner explicitly tells to merge a specific PR). Only Claude
    (with the owner's OK) runs releases.
-7. **Hand-off note:** when you stop, add a short entry to `D:\AI\Shared\memory\active_context.md`
+8. **Hand-off note:** when you stop, add a short entry to `D:\AI\Shared\memory\active_context.md`
    (append-only): date, agent, branch, what is done, what is next. Read it when you start.
-8. **Stay in scope:** don't reformat or rewrite files your issue doesn't need. Small PRs merge faster and
+9. **Stay in scope:** don't reformat or rewrite files your issue doesn't need. Small PRs merge faster and
    avoid conflicts between agents.
 
 ## 3. Commands you must run before opening a PR

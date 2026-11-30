@@ -32,5 +32,5 @@ tauri-plugin-single-instance = "2"
 codegen-units = 1
 lto = true
 opt-level = "s"
-panic = "abort"
+panic = "unwind"   # a panic inside one command must not kill the whole app
 strip = true

@@ -41,6 +41,8 @@ class EngineStore {
   panelOpen = $state(false);
   /** File produced by the last task (e.g. a report), offered as "Show in folder". */
   outputPath = $state<string | null>(null);
+  /** Payload from the last data event emitted by a streaming bridge action. */
+  lastData = $state<{ step: string; value: Record<string, unknown> } | null>(null);
   /** Increments after every finished task so pages can refresh their data. */
   finishedCount = $state(0);
   #cancelled = false;
@@ -84,6 +86,7 @@ class EngineStore {
     this.progress = 0;
     this.result = null;
     this.outputPath = null;
+    this.lastData = null;
     this.#cancelled = false;
     this.queue = items.map((a) => ({ id: a.id, name: a.name, state: 'queued' as ItemState, message: 'Waiting' }));
     this.log = [];
@@ -117,6 +120,7 @@ class EngineStore {
 
   #onEvent(ev: EngineEvent) {
     if (typeof ev.progress === 'number' && ev.progress > this.progress) this.progress = Math.min(100, ev.progress);
+    if (ev.type === 'data' && ev.data) this.lastData = { step: ev.step, value: ev.data };
     if (ev.data && typeof ev.data.path === 'string' && ev.data.path) this.outputPath = ev.data.path;
     if (ev.type === 'error') this.#toolError = ev.message;
     if (ev.appId) {

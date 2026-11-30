@@ -185,6 +185,12 @@ try {
         'apps.updates' {
             Send-Event -Type 'data' -Data @(Get-NexoraAppUpdates -RootPath $RootDir)
         }
+        'drivers.list' {
+            Send-Event -Type 'data' -Data @(Get-NexoraDriverInventory)
+        }
+        'drivers.problems' {
+            Send-Event -Type 'data' -Data @(Get-NexoraDriverProblems)
+        }
 
         # ================= debloat / privacy / tweaks =================
         'tweaks.apply' {
@@ -349,6 +355,21 @@ try {
             $folder = Get-ArgPath 'folder'
             $ok = Invoke-Step -Id 'drivers' -Label 'Backing up drivers' -Index 0 -Total 1 -Action { Export-DriversBackup -DestinationFolder $folder }
             Complete-Batch -Results @($ok) -What 'Driver backup'
+        }
+        'drivers.scanUpdates' {
+            $updates = @(Get-NexoraDriverUpdates)
+            Send-Event -Type 'data' -Data ([PSCustomObject]@{ updates = $updates })
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message "Found $($updates.Count) available driver updates."
+        }
+        'drivers.installUpdates' {
+            $ids = Get-ArgIds 'ids' -Max 100
+            New-SafetyRestorePoint
+            $ok = Invoke-Step -Id 'drivers' -Label "Installing $($ids.Count) driver update(s)" -Index 0 -Total 1 -Action { Install-NexoraDriverUpdates -Ids $ids }
+            Complete-Batch -Results @($ok) -What 'Driver updates'
+        }
+        'drivers.rescan' {
+            $ok = Invoke-Step -Id 'drivers' -Label 'Scanning for hardware changes' -Index 0 -Total 1 -Action { Invoke-NexoraDriverRescan }
+            Complete-Batch -Results @($ok) -What 'Device rescan'
         }
         'drivers.restore' {
             $folder = Get-ArgPath 'folder' -MustExist -Folder

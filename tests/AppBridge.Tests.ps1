@@ -1,6 +1,7 @@
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $here
 $bridge = Join-Path $root 'src\AppBridge.ps1'
+Import-Module (Join-Path $root 'src\modules\Drivers.psm1') -Force
 
 function Invoke-Bridge {
     param([string]$Tool, [string]$ArgsJson = '{}')
@@ -54,6 +55,12 @@ Describe 'AppBridge (desktop app -> engine)' {
         $r.Last.message | Should Match 'Invalid item id'
     }
 
+    It 'rejects malformed Windows Update driver ids before changing the system' {
+        $r = Invoke-Bridge -Tool 'drivers.installUpdates' -ArgsJson '{"ids":["{GUID}; Start-Process calc"]}'
+        $r.Last.type | Should Be 'error'
+        $r.Last.message | Should Match 'Invalid item id'
+    }
+
     It 'rejects network and relative paths' {
         (Invoke-Bridge -Tool 'drivers.backup' -ArgsJson '{"folder":"\\\\server\\share"}').Last.message | Should Match 'valid local path'
         (Invoke-Bridge -Tool 'drivers.backup' -ArgsJson '{"folder":"..\\x"}').Last.message | Should Match 'valid local path'
@@ -76,5 +83,15 @@ Describe 'AppBridge (desktop app -> engine)' {
     It 'refuses to remove apps that are not in the removal catalog' {
         $r = Invoke-Bridge -Tool 'bloat.remove' -ArgsJson '{"ids":["Microsoft.WindowsCalculator.Fake"]}'
         @($r.Events | Where-Object { $_.appId -eq 'Microsoft.WindowsCalculator.Fake' -and $_.status -eq 'Failed' }).Count | Should Be 1
+    }
+}
+
+Describe 'Driver problem guidance' {
+    It 'provides plain-English causes and fixes for common device codes' {
+        foreach ($code in @(10, 22, 28, 43)) {
+            $guidance = Get-DriverProblemGuidance -Code $code
+            $guidance.Cause | Should Not BeNullOrEmpty
+            $guidance.Fix | Should Not BeNullOrEmpty
+        }
     }
 }
