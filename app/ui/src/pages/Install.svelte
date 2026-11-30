@@ -1,7 +1,9 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
+  import AppIcon from '../components/AppIcon.svelte';
   import AppPicker from '../components/AppPicker.svelte';
   import AppDetailsPanel from '../components/AppDetailsPanel.svelte';
+  import { catalog } from '../lib/catalog.svelte';
   import { settings } from '../lib/settings.svelte';
   import { engine } from '../lib/engine.svelte';
   import { useQuery } from '../lib/loader.svelte';
@@ -40,6 +42,9 @@
   function toggleInList(id: string) {
     selected = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
   }
+  function iconFor(app: InstalledApp) {
+    return catalog.byId(app.catalogId ?? '') ?? { id: app.wingetId ?? app.name, name: app.name };
+  }
 </script>
 
 <div class="page">
@@ -65,6 +70,7 @@
     {:else}<div class="app-list">
       {#each installed.data as app (app.wingetId ?? app.name)}
         <article class="app-row">
+          <AppIcon app={iconFor(app)} />
           <div class="app-meta"><b>{app.name}</b><span class="muted small">Version {app.version || 'Unknown'} · {app.source}</span></div>
           {#if app.catalogId}<span class="store-badge">In Store</span>{/if}
         </article>
@@ -81,6 +87,7 @@
     {:else}<div class="app-list">
       {#each updates.data as app (app.wingetId ?? app.name)}
         <article class="app-row">
+          <AppIcon app={iconFor(app)} />
           <div class="app-meta"><b>{app.name}</b><span class="muted small">{app.version || 'Unknown'} → {app.availableVersion || 'Update available'} · {app.source}</span></div>
           {#if app.catalogId}<button class="btn sm" disabled={engine.running} onclick={() => updateOne(app)}>Update</button>{:else}<span class="muted small" title="Per-app updates are available for apps in the NexoraOne catalog">Update all</span>{/if}
         </article>

@@ -3,6 +3,7 @@ export interface CatalogApp {
   name: string;
   category: string;
   description?: string;
+  icon?: string;
   os?: string[];
   publisher?: string;
   homepage?: string;
@@ -60,7 +61,7 @@ export interface TweakItem {
 
 export type PageId =
   | 'home' | 'dashboard' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
-  | 'maintenance' | 'backup' | 'drivers' | 'usb' | 'licensing' | 'settings' | 'about';
+  | 'maintenance' | 'backup' | 'drivers' | 'system' | 'usb' | 'licensing' | 'settings' | 'about';
 
 export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';
 

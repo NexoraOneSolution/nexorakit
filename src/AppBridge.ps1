@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'Profile', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
+foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'Profile', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'SystemInventory', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -191,9 +191,19 @@ try {
         'drivers.problems' {
             Send-Event -Type 'data' -Data @(Get-NexoraDriverProblems)
         }
+        'system.inventory' {
+            Send-Event -Type 'data' -Data (Get-NexoraSystemInventory)
+        }
         'profile.inspect' {
             $folder = Get-ArgPath 'folder' -MustExist -Folder
             Send-Event -Type 'data' -Data (Get-PCProfileManifest -ProfileDir $folder)
+        }
+        'isos.list' {
+            $isosPath = Join-Path -Path $RootDir -ChildPath 'catalog\isos.json'
+            $items = if (Test-Path -LiteralPath $isosPath -PathType Leaf) {
+                Get-Content -LiteralPath $isosPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            } else { @() }
+            Send-Event -Type 'data' -Data @($items)
         }
 
         # ================= debloat / privacy / tweaks =================
@@ -443,6 +453,21 @@ try {
             Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -AppId 'usb' -Message $r.Message
             if (-not $r.Success) { exit 1 }
         }
+        'isos.download' {
+            $id = Get-ArgString 'id' -Required -Pattern '^[A-Za-z0-9._-]{1,80}$' -MaxLength 80
+            $destination = Get-ArgPath 'path'
+            $lastDownloadPct = -1
+            $progress = { param($pct, $received, $total)
+                if ($pct -eq $script:lastDownloadPct) { return }
+                $script:lastDownloadPct = $pct
+                $size = if ($total -gt 0) { '{0:N1} of {1:N1} GB' -f ($received / 1GB), ($total / 1GB) } else { '{0:N1} GB received' -f ($received / 1GB) }
+                Send-Event -Type 'progress' -Status 'Running' -Progress $pct -AppId $id -Message "Downloading official image: $size"
+            }
+            $r = Save-OfficialIso -IsoId $id -OutputPath $destination -RootPath $RootDir -OnProgress $progress
+            $payload = if ($r.Success) { [PSCustomObject]@{ path = $r.Path; sha256 = $r.Sha256 } } else { $null }
+            Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -AppId $id -Message $r.Message -Data $payload
+            if (-not $r.Success) { exit 1 }
+        }
         'usb.isoPage' { Open-MicrosoftIsoDownloadPage | Out-Null; Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message 'Opened the official Microsoft download page.' }
 
         # ================= licensing / reports =================
@@ -460,6 +485,11 @@ try {
             Send-Event -Type 'progress' -Status 'Running' -Progress 30 -Message 'Collecting hardware, disk and app information...'
             $r = Export-SystemReportHtml -TechnicianName $tech
             Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message "Report saved to $($r.Path)" -Data ([PSCustomObject]@{ path = $r.Path })
+        }
+        'system.inventoryExport' {
+            $path = Get-ArgPath 'path'
+            $r = Save-NexoraSystemInventory -Path $path
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
         }
         'report.battery' {
             $r = Export-BatteryReportHtml -OutputPath (Join-Path ([Environment]::GetFolderPath('Desktop')) ("NexoraKit-Battery-{0}.html" -f (Get-Date -Format 'yyyyMMdd-HHmmss')))
@@ -494,6 +524,11 @@ try {
         # ================= printers =================
         'printers.list' {
             Send-Event -Type 'data' -Progress 100 -Data @(Get-PrinterInventory)
+        }
+        'printers.diagnostics' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            Send-Event -Type 'data' -Progress 100 -Data (Get-PrinterDiagnostics -PrinterName $name)
         }
         'printers.clearQueue' {
             $name = Get-ArgString 'name' -Required -MaxLength 200

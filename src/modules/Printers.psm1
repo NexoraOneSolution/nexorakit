@@ -4,8 +4,8 @@
 .DESCRIPTION
     Lists installed printers, queue lengths, status, default flag, ink/toner
     levels when reported, and provides safe allowlisted actions: clear stuck
-    queue, print test page, set default printer, open Maintenance tab, and
-    link to official brand utilities (Epson, Canon, HP, Brother).
+    queue, print test page, set default printer, inspect local diagnostics,
+    open driver maintenance controls, and link to official support.
 #>
 
 $script:NativeMod = Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1'
@@ -30,7 +30,8 @@ function Get-PrinterBrandUtility {
     if ($combined -match 'Brother') {
         return [PSCustomObject]@{ Brand = 'Brother'; Url = 'https://support.brother.com/' }
     }
-    return $null
+    if ($combined -match 'Microsoft Print to PDF|Microsoft XPS|OneNote|Fax') { return $null }
+    return [PSCustomObject]@{ Brand = 'Windows printer help'; Url = 'https://support.microsoft.com/windows' }
 }
 
 function Get-PrinterStatusText {
@@ -83,6 +84,63 @@ function Get-PrinterInventory {
     }
 
     return @($items)
+}
+
+function Get-PrinterDiagnostics {
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][string]$PrinterName)
+
+    $printer = Get-Printer -Name $PrinterName -ErrorAction Stop | Select-Object -First 1
+    if ($null -eq $printer) { throw "Printer not found: $PrinterName" }
+
+    $jobs = @(Get-PrintJob -PrinterName $PrinterName -ErrorAction Stop)
+    $spooler = Get-Service -Name 'Spooler' -ErrorAction Stop
+    $statusText = Get-PrinterStatusText -StatusValue $printer.PrinterStatus
+    $offlineProperty = $printer.PSObject.Properties['WorkOffline']
+    $pausedProperty = $printer.PSObject.Properties['Paused']
+    $isOffline = if ($offlineProperty) { [bool]$offlineProperty.Value } else { $false }
+    $isPaused = if ($pausedProperty) { [bool]$pausedProperty.Value } else { $false }
+    $reportedProblem = $statusText -match 'Offline|Stopped|Error|PaperOut|PaperJam|NoToner|UserIntervention'
+
+    $printerState = 'OK'
+    $printerMessage = "Windows reports printer status: $statusText."
+    if ($isOffline -or $isPaused -or $reportedProblem) {
+        $printerState = 'Warning'
+        if ($isOffline) { $printerMessage += ' Windows marks this printer offline.' }
+        if ($isPaused) { $printerMessage += ' Printing is paused.' }
+    } elseif ($statusText -eq 'Unknown') {
+        $printerState = 'Unknown'
+        $printerMessage = 'Windows did not report a printer status.'
+    }
+
+    $driverName = [string]$printer.DriverName
+    $portName = [string]$printer.PortName
+    $driverState = if ($driverName -and $portName) { 'OK' } else { 'Warning' }
+    $driverMessage = if ($driverName -and $portName) {
+        "Driver: $driverName; port: $portName."
+    } else {
+        'Windows did not report both the printer driver and port.'
+    }
+
+    return [PSCustomObject]@{
+        PrinterName = $PrinterName
+        Checks = @(
+            [PSCustomObject]@{ Id = 'printer'; Name = 'Connection / printer status'; Status = $printerState; Message = $printerMessage }
+            [PSCustomObject]@{
+                Id = 'queue'
+                Name = 'Print queue'
+                Status = if ($jobs.Count -gt 0) { 'Warning' } else { 'OK' }
+                Message = if ($jobs.Count -gt 0) { "$($jobs.Count) pending print job(s)." } else { 'No pending print jobs.' }
+            }
+            [PSCustomObject]@{
+                Id = 'spooler'
+                Name = 'Print spooler'
+                Status = if ($spooler.Status -eq 'Running') { 'OK' } else { 'Error' }
+                Message = "Print Spooler service is $($spooler.Status)."
+            }
+            [PSCustomObject]@{ Id = 'driver'; Name = 'Driver and port'; Status = $driverState; Message = $driverMessage }
+        )
+    }
 }
 
 function Test-ValidPrinterName {
@@ -169,6 +227,7 @@ function Open-PrinterMaintenanceTab {
 Export-ModuleMember -Function @(
     'Get-PrinterBrandUtility',
     'Get-PrinterInventory',
+    'Get-PrinterDiagnostics',
     'Test-ValidPrinterName',
     'Clear-PrinterQueue',
     'Send-PrinterTestPage',

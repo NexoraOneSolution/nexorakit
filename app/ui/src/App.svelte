@@ -15,6 +15,7 @@
   import Performance from './pages/Performance.svelte';
   import Backup from './pages/Backup.svelte';
   import Drivers from './pages/Drivers.svelte';
+  import SystemDetails from './pages/SystemDetails.svelte';
   import Usb from './pages/Usb.svelte';
   import Licensing from './pages/Licensing.svelte';
   import Settings from './pages/Settings.svelte';
@@ -51,6 +52,7 @@
     { id: 'maintenance', label: 'Repair & clean', icon: 'wrench', group: 'Optimize' },
     { id: 'backup', label: 'Backup & restore', icon: 'package', windowsOnly: true, group: 'Tools' },
     { id: 'drivers', label: 'Drivers', icon: 'cpu', windowsOnly: true, group: 'Tools' },
+    { id: 'system', label: 'System details', icon: 'monitor', windowsOnly: true, group: 'Tools' },
     { id: 'usb', label: 'USB maker', icon: 'download', windowsOnly: true, group: 'Tools' },
     { id: 'licensing', label: 'Licensing', icon: 'lock', windowsOnly: true, group: 'Tools' }
   ];
@@ -193,6 +195,8 @@
             <Backup />
           {:else if page === 'drivers'}
             <Drivers />
+          {:else if page === 'system'}
+            <SystemDetails />
           {:else if page === 'usb'}
             <Usb />
           {:else if page === 'licensing'}
