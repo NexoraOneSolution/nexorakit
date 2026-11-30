@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
+foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -179,6 +179,12 @@ try {
         'journal.list' {
             Send-Event -Type 'data' -Data @(Get-JournalEntryList | Where-Object { $_ } | Select-Object -Last 100)
         }
+        'apps.installed' {
+            Send-Event -Type 'data' -Data @(Get-NexoraInstalledApps -RootPath $RootDir)
+        }
+        'apps.updates' {
+            Send-Event -Type 'data' -Data @(Get-NexoraAppUpdates -RootPath $RootDir)
+        }
 
         # ================= debloat / privacy / tweaks =================
         'tweaks.apply' {
@@ -254,6 +260,15 @@ try {
         'onedrive.remove' {
             $ok = Invoke-Step -Id 'onedrive' -Label 'Removing OneDrive' -Index 0 -Total 1 -Action { Remove-OneDriveClient }
             Complete-Batch -Results @($ok) -What 'OneDrive removal'
+        }
+        'apps.update' {
+            $ids = Get-ArgIds 'ids'
+            $r = Update-NexoraApps -Ids $ids -RootPath $RootDir
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
+        }
+        'apps.updateAll' {
+            $r = Update-AllNexoraApps
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
         }
 
         # ================= performance =================

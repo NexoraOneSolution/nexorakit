@@ -68,7 +68,7 @@ impl EngineEvent {
 /// Read-only Windows tools (return data, may run while a task is running).
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
-    "power.current",
+    "power.current", "apps.installed", "apps.updates",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
@@ -79,7 +79,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "drivers.backup", "drivers.restore", "drivers.optional", "wifi.backup", "wifi.restore",
     "migration.create", "migration.restore", "usb.create", "usb.isoPage",
     "license.setKey", "license.openActivation", "license.buy",
-    "report.system", "report.battery", "report.support",
+    "report.system", "report.battery", "report.support", "apps.update", "apps.updateAll",
 ];
 
 const MAX_TOOL_ARGS: usize = 16 * 1024;
@@ -94,6 +94,99 @@ fn validate_tool_args(args: &Value) -> Result<String, String> {
     }
     Ok(s)
 }
+
+#[cfg(not(windows))]
+fn app_catalog(app: &AppHandle) -> Result<Vec<Value>, String> {
+    let path = resolve_engine_path(app, "catalog/apps.json")?;
+    let text = std::fs::read_to_string(path).map_err(|e| format!("Cannot read app catalog: {e}"))?;
+    serde_json::from_str(&text).map_err(|e| format!("Invalid app catalog: {e}"))
+}
+
+#[cfg(all(not(windows), target_os = "macos"))]
+fn native_app_query(app: &AppHandle, tool: &str) -> Result<Value, String> {
+    let catalog = app_catalog(app)?;
+    let output = if tool == "apps.installed" {
+        Command::new("brew").args(["info", "--json=v2", "--installed"]).output()
+    } else {
+        Command::new("brew").args(["outdated", "--json=v2"]).output()
+    }.map_err(|e| format!("Could not run Homebrew: {e}"))?;
+    if !output.status.success() { return Err("Homebrew could not read app inventory. Check that Homebrew is installed.".into()); }
+    let data: Value = serde_json::from_slice(&output.stdout).map_err(|e| format!("Homebrew returned invalid JSON: {e}"))?;
+    let mut rows = Vec::new();
+    for (collection, package_field) in [("formulae", "name"), ("casks", "token")] {
+        if let Some(items) = data.get(collection).and_then(Value::as_array) {
+            for item in items {
+                let Some(package) = item.get(package_field).and_then(Value::as_str) else { continue };
+                let catalog_item = catalog.iter().find(|entry| entry.get("brew").and_then(Value::as_str) == Some(package));
+                let installed = item.get("installed_versions").and_then(Value::as_array).and_then(|v| v.first()).and_then(Value::as_str)
+                    .or_else(|| item.get("installed").and_then(Value::as_array).and_then(|v| v.first()).and_then(|v| v.get("version")).and_then(Value::as_str))
+                    .or_else(|| if collection == "casks" { item.get("version").and_then(Value::as_str) } else { None }).unwrap_or("");
+                let version = item.get("current_version").and_then(Value::as_str).unwrap_or(installed);
+                rows.push(json!({"name": item.get("name").and_then(Value::as_str).unwrap_or(package), "version": installed, "availableVersion": item.get("current_version").and_then(Value::as_str), "source":"Homebrew", "wingetId":package, "catalogId":catalog_item.and_then(|v| v.get("id")).and_then(Value::as_str)}));
+                if tool == "apps.installed" { if let Some(row) = rows.last_mut() { row["version"] = json!(version); if let Some(object) = row.as_object_mut() { object.remove("availableVersion"); } } }
+            }
+        }
+    }
+    Ok(Value::Array(rows))
+}
+
+#[cfg(all(not(windows), target_os = "linux"))]
+fn native_app_query(app: &AppHandle, tool: &str) -> Result<Value, String> {
+    let catalog = app_catalog(app)?;
+    let args: &[&str] = if tool == "apps.installed" { &["list", "--columns=application,name,version"] } else { &["remote-ls", "--updates", "--columns=application,name,version"] };
+    let output = Command::new("flatpak").args(args).output().map_err(|e| format!("Could not run Flatpak: {e}"))?;
+    if !output.status.success() { return Err("Flatpak could not read app inventory. Check that Flatpak is installed.".into()); }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut rows = Vec::new();
+    for line in text.lines().filter(|line| !line.trim().is_empty()) {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields.len() < 3 { continue; }
+        let package = fields[0].trim();
+        let catalog_item = catalog.iter().find(|entry| entry.get("flatpak").and_then(Value::as_str) == Some(package));
+        rows.push(json!({"name":fields[1].trim(), "version":if tool == "apps.installed" {fields[2].trim()} else {""}, "availableVersion":if tool == "apps.updates" {fields[2].trim()} else {""}, "source":"Flatpak", "wingetId":package, "catalogId":catalog_item.and_then(|v| v.get("id")).and_then(Value::as_str)}));
+    }
+    Ok(Value::Array(rows))
+}
+
+#[cfg(all(not(windows), not(any(target_os = "macos", target_os = "linux"))))]
+fn native_app_query(_app: &AppHandle, _tool: &str) -> Result<Value, String> { Err("App inventory is not supported on this platform.".into()) }
+
+#[cfg(all(not(windows), target_os = "macos"))]
+fn native_app_update_command(app: &AppHandle, tool: &str, args: &Value) -> Result<Command, String> {
+    if tool == "apps.updateAll" { let mut cmd = Command::new("brew"); cmd.args(["upgrade", "--greedy"]); return Ok(cmd); }
+    let ids = args.get("ids").and_then(Value::as_array).ok_or("Choose apps to update.")?;
+    let catalog = app_catalog(app)?;
+    let mut packages = Vec::new();
+    for id in ids {
+        let id = id.as_str().ok_or("App ids must be strings.")?;
+        if id.len() > 120 || !id.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) { return Err("Invalid app id.".into()); }
+        let entry = catalog.iter().find(|entry| entry.get("id").and_then(Value::as_str) == Some(id)).ok_or("App is not in the approved catalog.")?;
+        packages.push(entry.get("brew").and_then(Value::as_str).ok_or("App has no approved Homebrew package id.")?.to_owned());
+    }
+    if packages.is_empty() { return Err("Choose at least one app to update.".into()); }
+    let mut cmd = Command::new("brew"); cmd.args(["upgrade", "--greedy"]).args(packages); Ok(cmd)
+}
+
+#[cfg(all(not(windows), target_os = "linux"))]
+fn native_app_update_command(app: &AppHandle, tool: &str, args: &Value) -> Result<Command, String> {
+    let mut cmd = Command::new("flatpak");
+    cmd.args(["update", "-y", "--noninteractive"]);
+    if tool == "apps.updateAll" { return Ok(cmd); }
+    let ids = args.get("ids").and_then(Value::as_array).ok_or("Choose apps to update.")?;
+    let catalog = app_catalog(app)?;
+    let mut packages = Vec::new();
+    for id in ids {
+        let id = id.as_str().ok_or("App ids must be strings.")?;
+        if id.len() > 120 || !id.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) { return Err("Invalid app id.".into()); }
+        let entry = catalog.iter().find(|entry| entry.get("id").and_then(Value::as_str) == Some(id)).ok_or("App is not in the approved catalog.")?;
+        packages.push(entry.get("flatpak").and_then(Value::as_str).ok_or("App has no approved Flatpak package id.")?.to_owned());
+    }
+    if packages.is_empty() { return Err("Choose at least one app to update.".into()); }
+    cmd.args(packages); Ok(cmd)
+}
+
+#[cfg(all(not(windows), not(any(target_os = "macos", target_os = "linux"))))]
+fn native_app_update_command(_app: &AppHandle, _tool: &str, _args: &Value) -> Result<Command, String> { Err("App updates are not supported on this platform.".into()) }
 
 pub fn is_allowed_action(action: &str) -> bool {
     matches!(
@@ -225,6 +318,11 @@ pub async fn run_tool(app: AppHandle, state: State<'_, EngineState>, tool: Strin
             return Err("Another task is already running. Wait for it to finish or cancel it.".into());
         }
     }
+    #[cfg(not(windows))]
+    if tool == "apps.update" || tool == "apps.updateAll" {
+        let cmd = native_app_update_command(&app, &tool, &args)?;
+        return spawn_streaming(app, &state, cmd, tool, None);
+    }
     let cmd = bridge_command(&app, &tool)?;
     spawn_streaming(app, &state, cmd, tool, Some(payload))
 }
@@ -235,7 +333,12 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
     if !QUERY_TOOLS.contains(&tool.as_str()) {
         return Err(format!("Disallowed query: {tool}"));
     }
-    let payload = validate_tool_args(&args.unwrap_or_else(|| json!({})))?;
+    let query_args = args.unwrap_or_else(|| json!({}));
+    let payload = validate_tool_args(&query_args)?;
+    #[cfg(not(windows))]
+    if tool == "apps.installed" || tool == "apps.updates" {
+        return native_app_query(&app, &tool);
+    }
     let mut cmd = bridge_command(&app, &tool)?;
     tauri::async_runtime::spawn_blocking(move || {
         use std::io::Write;
@@ -407,6 +510,10 @@ mod tests {
             assert!(!ACTION_TOOLS.contains(q), "{q} is in both lists");
         }
         assert!(ACTION_TOOLS.contains(&"usb.create"));
+        assert!(QUERY_TOOLS.contains(&"apps.installed"));
+        assert!(QUERY_TOOLS.contains(&"apps.updates"));
+        assert!(ACTION_TOOLS.contains(&"apps.update"));
+        assert!(ACTION_TOOLS.contains(&"apps.updateAll"));
         assert!(!ACTION_TOOLS.contains(&"Invoke-Expression"));
         assert!(validate_tool_args(&json!({ "ids": ["a"] })).is_ok());
         assert!(validate_tool_args(&json!(["not", "an", "object"])).is_err());
