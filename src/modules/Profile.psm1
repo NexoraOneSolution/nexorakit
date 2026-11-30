@@ -24,6 +24,55 @@ function Get-CurrentDnsPreset {
     }
 }
 
+function Get-WingetPackagesFromExport {
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][string]$AppsJsonPath)
+
+    $ids = New-Object System.Collections.ArrayList
+    $wingetSources = New-Object System.Collections.ArrayList
+    $doc = Get-Content -LiteralPath $AppsJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($src in @($doc.Sources)) {
+        $sd = if ($src.PSObject.Properties['SourceDetails']) { $src.SourceDetails } else { $null }
+        $srcName = if ($sd -and $sd.PSObject.Properties['Name'] -and $sd.Name) { [string]$sd.Name } else { '' }
+        $srcId = if ($sd -and $sd.PSObject.Properties['Identifier'] -and $sd.Identifier) { [string]$sd.Identifier } else { '' }
+        if ($srcName -ieq 'winget' -or $srcId -ieq 'Microsoft.Winget.Source_8wekyb3d8bbwe') {
+            [void]$wingetSources.Add($src)
+            foreach ($pkg in @($src.Packages)) {
+                if ($pkg -and $pkg.PSObject.Properties['PackageIdentifier'] -and $pkg.PackageIdentifier) {
+                    [void]$ids.Add([string]$pkg.PackageIdentifier)
+                }
+            }
+        }
+    }
+    return [PSCustomObject]@{
+        AppIds        = @($ids.ToArray())
+        WingetSources = @($wingetSources.ToArray())
+        Document      = $doc
+    }
+}
+
+function Get-AllTweakLookup {
+    [CmdletBinding()]
+    param([string]$RootDir)
+
+    if (-not $RootDir) {
+        $RootDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+    }
+    $cat = Get-TweaksCatalog -RootPath $RootDir
+    $byId = @{}
+    foreach ($group in @($cat.debloatTweaks, $cat.privacyTweaks, $cat.performanceTweaks)) {
+        foreach ($t in @($group)) {
+            if ($t -and $t.id) { $byId[$t.id] = $t }
+        }
+    }
+    if (Get-Command -Name 'Get-ExplorerTweaksCatalog' -ErrorAction SilentlyContinue) {
+        foreach ($t in @(Get-ExplorerTweaksCatalog)) {
+            if ($t -and $t.id) { $byId[$t.id] = $t }
+        }
+    }
+    return $byId
+}
+
 function Resolve-SafeProfileChildPath {
     [CmdletBinding()]
     param(
@@ -243,10 +292,12 @@ function Get-PCProfileManifest {
     $inspectedParts = New-Object System.Collections.ArrayList
     $allValid = $true
     $firstError = ''
+    $appIds = @()
 
     foreach ($p in @($manifest.parts)) {
         $partValid = $false
         $partError = ''
+        $partAppIds = @()
         try {
             $childPath = Resolve-SafeProfileChildPath -ProfileDir $ProfileDir -RelativeFile $p.file
             if (-not (Test-Path -LiteralPath $childPath -PathType Leaf)) {
@@ -258,6 +309,11 @@ function Get-PCProfileManifest {
                     $partError = "SHA-256 mismatch for $($p.file) (file was modified or corrupted)."
                 } else {
                     $partValid = $true
+                    if ($p.id -eq 'apps') {
+                        $parsedApps = Get-WingetPackagesFromExport -AppsJsonPath $childPath
+                        $partAppIds = @($parsedApps.AppIds)
+                        $appIds = $partAppIds
+                    }
                 }
             }
         } catch {
@@ -279,6 +335,7 @@ function Get-PCProfileManifest {
             summary   = $p.summary
             valid     = $partValid
             error     = $partError
+            appIds    = $partAppIds
         })
     }
 
@@ -294,6 +351,7 @@ function Get-PCProfileManifest {
         createdAt    = $manifest.createdAt
         computerName = $manifest.computerName
         profileDir   = $ProfileDir
+        appIds       = $appIds
         parts        = @($inspectedParts.ToArray())
     }
 }
@@ -306,7 +364,8 @@ function Import-PCProfile {
         [string]$WifiPassword,
         [string]$RootDir,
         [string]$StatePath,
-        [string]$SettingsPath
+        [string]$SettingsPath,
+        [switch]$SkipRestorePoint
     )
 
     if (-not $Parts -or $Parts.Count -eq 0) {
@@ -339,6 +398,10 @@ function Import-PCProfile {
         return [PSCustomObject]@{ Success = $false; Message = 'Wi-Fi password is required to import encrypted Wi-Fi networks.' }
     }
 
+    if (-not $SkipRestorePoint) {
+        try { [void](New-NexoraRestorePoint -Description 'NexoraKit: Import PC profile') } catch { Write-Verbose $_.Exception.Message }
+    }
+
     $applied = New-Object System.Collections.ArrayList
     $importedSettings = $null
 
@@ -348,9 +411,25 @@ function Import-PCProfile {
 
         switch ($req) {
             'apps' {
-                $wg = Invoke-NativeTool -FilePath 'winget.exe' -ArgumentList @('import', '-i', $filePath, '--accept-package-agreements', '--accept-source-agreements')
-                if ($wg.ExitCode -ne 0) {
-                    return [PSCustomObject]@{ Success = $false; Message = "App import failed: $($wg.Errors -join ' ')" }
+                $parsed = Get-WingetPackagesFromExport -AppsJsonPath $filePath
+                if ($parsed.WingetSources.Count -gt 0 -and $parsed.AppIds.Count -gt 0) {
+                    $tmpAppsFile = Join-Path -Path $env:TEMP -ChildPath ("NexoraKit-WingetImp-{0}.json" -f ([guid]::NewGuid().ToString('N')))
+                    try {
+                        $filteredDoc = [PSCustomObject]@{
+                            '$schema'    = if ($parsed.Document.PSObject.Properties['$schema']) { $parsed.Document.'$schema' } else { 'https://aka.ms/winget-packages.schema.2.0.json' }
+                            CreationDate = if ($parsed.Document.PSObject.Properties['CreationDate']) { $parsed.Document.CreationDate } else { (Get-Date).ToUniversalTime().ToString('o') }
+                            Sources      = @($parsed.WingetSources)
+                        }
+                        $filteredDoc | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $tmpAppsFile -Encoding UTF8
+                        $wg = Invoke-NativeTool -FilePath 'winget.exe' -ArgumentList @('import', '-i', $tmpAppsFile, '--ignore-unavailable', '--accept-package-agreements', '--accept-source-agreements')
+                        if ($wg.ExitCode -ne 0) {
+                            return [PSCustomObject]@{ Success = $false; Message = "App import failed: $($wg.Errors -join ' ')" }
+                        }
+                    } finally {
+                        if (Test-Path -LiteralPath $tmpAppsFile) {
+                            Remove-Item -LiteralPath $tmpAppsFile -Force -ErrorAction SilentlyContinue
+                        }
+                    }
                 }
                 [void]$applied.Add('apps')
             }
@@ -365,12 +444,7 @@ function Import-PCProfile {
                 $twData = Get-Content -LiteralPath $filePath -Raw -Encoding UTF8 | ConvertFrom-Json
                 $ids = @($twData.appliedIds)
                 if ($ids.Count -gt 0) {
-                    if (-not $RootDir) {
-                        $RootDir = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-                    }
-                    $catalog = Get-TweaksCatalog -RootPath $RootDir
-                    $byId = @{}
-                    foreach ($c in $catalog) { $byId[$c.id] = $c }
+                    $byId = Get-AllTweakLookup -RootDir $RootDir
                     foreach ($id in $ids) {
                         if ($byId.ContainsKey($id)) {
                             [void](Invoke-ApplyTweak -Tweak $byId[$id] -StatePath $StatePath -SkipRestorePoint)
@@ -405,9 +479,11 @@ function Import-PCProfile {
                     Theme           = if ($sData.Theme) { $sData.Theme } else { 'Dark' }
                     AutoUpdateCheck = if ($null -ne $sData.AutoUpdateCheck) { [bool]$sData.AutoUpdateCheck } else { $true }
                     LastUpdateCheck = ''
+                    StartPage       = if ($sData.PSObject.Properties['StartPage'] -and $sData.StartPage) { $sData.StartPage } else { 'home' }
+                    HiddenPages     = if ($sData.PSObject.Properties['HiddenPages'] -and $null -ne $sData.HiddenPages) { @($sData.HiddenPages) } else { @() }
                 }
                 [void](Save-NexoraKitSettings -Settings $toSave -SettingsPath $SettingsPath)
-                $importedSettings = $sData
+                $importedSettings = $toSave
                 [void]$applied.Add('settings')
             }
         }

@@ -50,6 +50,7 @@
     summary: string;
     valid: boolean;
     error?: string;
+    appIds?: string[];
   }
   interface ProfileManifest {
     valid: boolean;
@@ -58,6 +59,7 @@
     createdAt: string;
     computerName: string;
     profileDir: string;
+    appIds?: string[];
     parts: ProfilePart[];
   }
 
@@ -290,6 +292,10 @@
 <ConfirmDialog bind:open={confirmProfileImport} title="Import PC profile?" confirmLabel="Import" onConfirm={profileImportGo}>
   <p>Applies <strong>{profSelected.length}</strong> SHA-256 verified part(s) from:</p>
   <p><code>{profInspectFolder}</code></p>
+  {#if profSelected.includes('apps') && profManifest?.appIds && profManifest.appIds.length > 0}
+    <p class="small"><strong>Winget packages to install ({profManifest.appIds.length}):</strong></p>
+    <p class="small muted"><code>{profManifest.appIds.join(', ')}</code></p>
+  {/if}
   <p>A System Restore point is created first.</p>
 </ConfirmDialog>
 
