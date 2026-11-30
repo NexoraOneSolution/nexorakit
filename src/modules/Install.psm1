@@ -485,7 +485,7 @@ function Invoke-AppInstallQueue {
         }
     }
 
-    return @($results)
+    return $results.ToArray()
 }
 
 function Invoke-UpdateAllApps {

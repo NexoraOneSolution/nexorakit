@@ -1,13 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "monitor",
-  "description": "Mini monitor overlay: read-only system stats, window dragging and closing itself. No engine, shell or filesystem access.",
+  "description": "Mini monitor overlay: read-only system stats and window dragging. No engine, shell or filesystem access.",
   "windows": [
     "monitor"
   ],
   "permissions": [
     "core:event:default",
-    "core:window:allow-start-dragging",
-    "core:window:allow-close"
+    "core:window:allow-start-dragging"
   ]
 }
