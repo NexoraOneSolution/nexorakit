@@ -1,5 +1,6 @@
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $here
+Import-Module (Join-Path $root 'src\modules\Native.psm1') -Force
 Import-Module (Join-Path $root 'src\modules\Printers.psm1') -Force
 
 Describe 'Printers Module' {
@@ -30,5 +31,21 @@ Describe 'Printers Module' {
         $out = '{"name":"NonExistent_Printer_99999"}' | powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $bridge -Tool printers.clearQueue
         $ev = ($out | Where-Object { $_ -match '^\{' } | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.type -eq 'error' } | Select-Object -First 1)
         $ev | Should Not Be $null
+    }
+
+    It 'Calls rundll32 with -ArgumentList for test page, set default, and maintenance' {
+        Mock Test-ValidPrinterName -ModuleName Printers { return $true }
+        Mock Invoke-NativeTool -ModuleName Printers {
+            param($FilePath, $ArgumentList)
+            if ($FilePath -eq 'rundll32.exe' -and $ArgumentList[0] -eq 'printui.dll,PrintUIEntry') {
+                return [PSCustomObject]@{ ExitCode = 0; Output = @(); Errors = @() }
+            }
+            return [PSCustomObject]@{ ExitCode = 1; Output = @(); Errors = @('Unexpected call') }
+        }
+
+        (Send-PrinterTestPage -PrinterName 'Epson L3250').Success | Should Be $true
+        (Set-DefaultPrinterByName -PrinterName 'Epson L3250').Success | Should Be $true
+        (Open-PrinterMaintenanceTab -PrinterName 'Epson L3250').Success | Should Be $true
+        Assert-MockCalled Invoke-NativeTool -ModuleName Printers -Times 3 -Exactly
     }
 }

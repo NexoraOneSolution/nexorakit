@@ -126,10 +126,11 @@ function Send-PrinterTestPage {
         return [PSCustomObject]@{ Success = $false; Message = "Printer not found: $PrinterName" }
     }
 
-    $r = Invoke-NativeTool -FilePath 'rundll32.exe' -Arguments @('printui.dll,PrintUIEntry', '/k', '/n', $PrinterName)
+    $r = Invoke-NativeTool -FilePath 'rundll32.exe' -ArgumentList @('printui.dll,PrintUIEntry', '/k', '/n', $PrinterName)
+    $ok = ($r.ExitCode -eq 0)
     return [PSCustomObject]@{
-        Success = $r.Success
-        Message = if ($r.Success) { "Sent test page to '$PrinterName'." } else { "Failed to send test page: $($r.Output)" }
+        Success = $ok
+        Message = if ($ok) { "Sent test page to '$PrinterName'." } else { "Failed to send test page: $($r.Errors -join ' ')" }
     }
 }
 
@@ -141,10 +142,11 @@ function Set-DefaultPrinterByName {
         return [PSCustomObject]@{ Success = $false; Message = "Printer not found: $PrinterName" }
     }
 
-    $r = Invoke-NativeTool -FilePath 'rundll32.exe' -Arguments @('printui.dll,PrintUIEntry', '/y', '/n', $PrinterName)
+    $r = Invoke-NativeTool -FilePath 'rundll32.exe' -ArgumentList @('printui.dll,PrintUIEntry', '/y', '/n', $PrinterName)
+    $ok = ($r.ExitCode -eq 0)
     return [PSCustomObject]@{
-        Success = $r.Success
-        Message = if ($r.Success) { "Set '$PrinterName' as default printer." } else { "Failed to set default printer: $($r.Output)" }
+        Success = $ok
+        Message = if ($ok) { "Set '$PrinterName' as default printer." } else { "Failed to set default printer: $($r.Errors -join ' ')" }
     }
 }
 
@@ -156,10 +158,11 @@ function Open-PrinterMaintenanceTab {
         return [PSCustomObject]@{ Success = $false; Message = "Printer not found: $PrinterName" }
     }
 
-    $r = Invoke-NativeTool -FilePath 'rundll32.exe' -Arguments @('printui.dll,PrintUIEntry', '/e', '/n', $PrinterName)
+    $r = Invoke-NativeTool -FilePath 'rundll32.exe' -ArgumentList @('printui.dll,PrintUIEntry', '/e', '/n', $PrinterName)
+    $ok = ($r.ExitCode -eq 0)
     return [PSCustomObject]@{
-        Success = $r.Success
-        Message = if ($r.Success) { "Opened Maintenance / Preferences for '$PrinterName'." } else { "Failed to open maintenance tab: $($r.Output)" }
+        Success = $ok
+        Message = if ($ok) { "Opened Maintenance / Preferences for '$PrinterName'." } else { "Failed to open maintenance tab: $($r.Errors -join ' ')" }
     }
 }
 

@@ -3,6 +3,7 @@
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
   import { engine } from '../lib/engine.svelte';
   import { useQuery } from '../lib/loader.svelte';
+  import { openExternal } from '../lib/tauri';
 
   interface PrinterItem {
     Name: string;
@@ -159,7 +160,7 @@
                 <button class="btn sm" disabled={engine.running} onclick={() => runPrinterAction('printers.maintenance', p.Name, `Opening maintenance for ${p.Name}`)}>Maintenance</button>
                 <button class="btn sm ghost" disabled={engine.running} onclick={() => askClearQueue(p.Name)}>Clear queue</button>
                 {#if p.BrandUrl}
-                  <a class="btn sm ghost" href={p.BrandUrl} target="_blank" rel="noopener noreferrer">{p.BrandName} utility <Icon name="external" size={12} /></a>
+                  <button class="btn sm ghost" onclick={() => openExternal(p.BrandUrl!)}>{p.BrandName} utility <Icon name="external" size={12} /></button>
                 {/if}
               </div>
             </li>
