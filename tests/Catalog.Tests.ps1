@@ -40,6 +40,15 @@ Describe 'App Catalog (apps.json)' {
             }
         }
     }
+
+    It 'Every app icon points to a bundled asset' {
+        $withIcons = @($catalog | Where-Object { $_.icon })
+        $withIcons.Count | Should BeGreaterThan 0
+        foreach ($app in $withIcons) {
+            $app.icon | Should Match '^icons/[A-Za-z0-9][A-Za-z0-9._-]*\.(png|svg)$'
+            Test-Path -LiteralPath (Join-Path $root ('catalog\' + ($app.icon -replace '/', '\'))) | Should Be $true
+        }
+    }
 }
 
 Describe 'Built-in Presets' {

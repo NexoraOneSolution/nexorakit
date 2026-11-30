@@ -36,6 +36,42 @@ foreach ($app in $catalog) {
             throw "App '$($app.id)' direct.url '$($app.direct.url)' does not match officialDomain '$($app.officialDomain)' over HTTPS."
         }
     }
+    if ($app.PSObject.Properties['icon']) {
+        if ($app.icon -notmatch '^icons/[A-Za-z0-9][A-Za-z0-9._-]*\.(png|svg)$') {
+            throw "App '$($app.id)' has an invalid icon path '$($app.icon)'."
+        }
+        $iconPath = Join-Path (Join-Path $RootPath 'catalog') ($app.icon -replace '/', '\')
+        if (-not (Test-Path -LiteralPath $iconPath -PathType Leaf)) {
+            throw "App '$($app.id)' icon file not found: $iconPath"
+        }
+        if ([System.IO.Path]::GetExtension($iconPath) -eq '.png') {
+            Add-Type -AssemblyName System.Drawing
+            $iconImage = [System.Drawing.Image]::FromFile($iconPath)
+            try {
+                if ($iconImage.Width -ne 64 -or $iconImage.Height -ne 64) {
+                    throw "App '$($app.id)' PNG icon must be 64x64 (found $($iconImage.Width)x$($iconImage.Height))."
+                }
+            }
+            finally {
+                $iconImage.Dispose()
+            }
+        }
+        else {
+            $iconXml = New-Object System.Xml.XmlDocument
+            $iconXml.XmlResolver = $null
+            $iconXml.Load($iconPath)
+            if ($iconXml.DocumentElement.LocalName -ne 'svg' -or $iconXml.SelectNodes("//*[local-name()='script']").Count -gt 0) {
+                throw "App '$($app.id)' SVG icon must have an SVG root and no script elements."
+            }
+            foreach ($element in $iconXml.SelectNodes('//*')) {
+                foreach ($attribute in $element.Attributes) {
+                    if ($attribute.LocalName -match '^on' -or ($attribute.LocalName -eq 'href' -and $attribute.Value -notmatch '^(#|data:image/)')) {
+                        throw "App '$($app.id)' SVG icon contains an active or external reference."
+                    }
+                }
+            }
+        }
+    }
 }
 
 Write-Host "Catalog schema & officialDomain check passed ($($catalog.Count) apps)." -ForegroundColor Green
