@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NexoraOne Kit - Set up, speed up and fix your PC, all in one app</title>
-  <meta name="description" content="Free all-in-one PC app by NexoraOne Solution: install 100+ apps from official sources, live dashboard, debloat, repair, backup and a bootable USB maker. No ads, no tracking.">
+  <meta name="description" content="NexoraOne Kit is a free, open-source desktop toolkit for Windows, macOS and Linux. Install apps from official sources, check system health, maintain Windows PCs and create supported bootable USB drives.">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -13,9 +13,10 @@
     <div class="container nav">
       <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
       <nav class="nav-links">
+        <a href="#downloads">Downloads</a>
         <a href="#features">Features</a>
         <a href="#it-pros">For IT pros</a>
-        <a href="#faq">FAQ</a>
+        <a href="#faq">Help &amp; FAQ</a>
         <a href="contact.html">Contact</a>
         <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
       </nav>
@@ -27,44 +28,90 @@
       <div class="hero-text">
         <span class="eyebrow">Free · No ads · Open source</span>
         <h1>Set up, speed up and fix your PC, all in one app.</h1>
-        <p>Install the apps you need from their official sources, watch your PC live, remove bloat, repair Windows and back everything up, from one clean app by <strong>NexoraOne Solution</strong>.</p>
+        <p>Install apps from official sources and manage everyday PC tasks from one desktop app for Windows, macOS and Linux. Windows-only maintenance tools are clearly identified in the app.</p>
         <div class="cta">
           <a class="btn big" id="dlPrimary" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
             <span id="dlLabel">Download for Windows</span>
           </a>
-          <span class="muted small" id="dlMeta">Windows 10 &amp; 11 · 2 MB · signed updates</span>
+          <span class="muted small" id="dlMeta">Windows 10 &amp; 11 · latest release</span>
         </div>
         <p class="other muted small">Also for
           <a href="#" data-os="mac">macOS</a> ·
           <a href="#" data-os="linux">Linux</a> ·
-          <a href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">all downloads</a>
+          <a href="#downloads">all download options</a>
         </p>
       </div>
       <div class="hero-shot">
-        <img src="img/app-dashboard.png" alt="NexoraOne Kit dashboard showing live CPU, memory, network, power mode and battery health" width="1280" height="900">
+        <img src="img/app-dashboard.png" alt="NexoraOne Kit desktop app dashboard with system usage, network, power and battery information" width="1280" height="900">
       </div>
     </section>
 
+    <section id="downloads" class="container downloads">
+      <div class="section-heading">
+        <div>
+          <h2>Download NexoraOne Kit</h2>
+          <p class="muted">Choose the installer for your system. The links below follow the latest GitHub release.</p>
+        </div>
+        <p class="release-badge">Latest: <strong id="releaseVersion">Checking…</strong></p>
+      </div>
+      <div class="download-grid">
+        <a class="download-card" id="downloadWinExe" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+          <span>Windows 10 &amp; 11</span><strong>EXE installer</strong><small>Recommended for most Windows PCs</small>
+        </a>
+        <a class="download-card" id="downloadWinMsi" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+          <span>Windows</span><strong>MSI installer</strong><small>Managed and enterprise deployment</small>
+        </a>
+        <a class="download-card" id="downloadMac" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+          <span>macOS · Intel &amp; Apple silicon</span><strong>Universal DMG</strong><small>Open the disk image to install</small>
+        </a>
+        <a class="download-card" id="downloadAppImage" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+          <span>Linux · x86_64</span><strong>AppImage</strong><small>Portable application package</small>
+        </a>
+        <a class="download-card" id="downloadDeb" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+          <span>Linux · Debian-based</span><strong>DEB package</strong><small>For Debian, Ubuntu and compatible systems</small>
+        </a>
+        <a class="download-card" id="downloadRpm" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
+          <span>Linux · RPM-based</span><strong>RPM package</strong><small>For Fedora and compatible systems</small>
+        </a>
+      </div>
+      <div class="cli-downloads">
+        <div>
+          <h3>Command-line engine</h3>
+          <p class="muted small">Prefer a terminal? Get the current bootstrap script from the same official release.</p>
+        </div>
+        <a id="downloadCliWindows" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">Windows PowerShell · <code>get.ps1</code></a>
+        <a id="downloadCliUnix" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">Linux / macOS shell · <code>get.sh</code></a>
+      </div>
+      <p class="release-status muted small" role="status" aria-live="polite">
+        <span id="releaseStatus">Loading latest release assets…</span> ·
+        <a id="releaseNotes" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">Release notes</a> ·
+        <a href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">All releases</a>
+      </p>
+    </section>
+
     <section id="features" class="container">
-      <h2>Everything your PC needs</h2>
+      <h2>Tools for setup, maintenance and everyday use</h2>
       <div class="features">
-        <div class="feature"><b>Live dashboard</b><p>CPU, memory, disks, network, temperature and battery health, plus a mini monitor that stays on top while you work or play.</p></div>
-        <div class="feature"><b>100+ apps, one click</b><p>Pick what you need. Installs run silently from each app's official source, and apps you already have are skipped.</p></div>
-        <div class="feature"><b>Debloat &amp; privacy</b><p>Turn off ads, Copilot, Bing in Search and tracking. A restore point comes first, and every switch can be turned back.</p></div>
-        <div class="feature"><b>Repair &amp; clean</b><p>Free up space and fix Windows Update, internet, printing, search and damaged system files.</p></div>
-        <div class="feature"><b>Backup &amp; move</b><p>Encrypted Wi-Fi backup, driver backup, and a migration pack that moves your files and apps to a new PC.</p></div>
-        <div class="feature"><b>USB maker</b><p>Create a bootable Windows installer from Microsoft's official ISO, step by step, without touching internal drives.</p></div>
+        <div class="feature"><span class="feature-tag">Windows · macOS · Linux</span><b>System dashboard</b><p>View system usage and network activity, with temperature and power information where your system reports it.</p></div>
+        <div class="feature"><span class="feature-tag">Availability varies by OS</span><b>App Store &amp; updates</b><p>Browse 101 catalog entries and update supported apps through their package managers or official vendor sources.</p></div>
+        <div class="feature"><span class="feature-tag">Windows</span><b>PC health &amp; security</b><p>Review storage, startup load and security checks, then choose from the fixes available on your PC.</p></div>
+        <div class="feature"><span class="feature-tag">Windows</span><b>Debloat, privacy &amp; performance</b><p>Review Windows settings and startup apps, then apply changes selectively. Undo and restore-point support depend on the action.</p></div>
+        <div class="feature"><span class="feature-tag">Tools vary by OS</span><b>Repair &amp; clean</b><p>Find supported cleanup and troubleshooting tools for Windows, printing and system maintenance.</p></div>
+        <div class="feature"><span class="feature-tag">Windows</span><b>Backup &amp; restore</b><p>Build a PC migration profile for selected files and settings, and back up or restore drivers and Wi-Fi details.</p></div>
+        <div class="feature"><span class="feature-tag">Windows</span><b>Drivers</b><p>Check driver updates from Windows Update and use official hardware-vendor utilities where available.</p></div>
+        <div class="feature"><span class="feature-tag">Windows · supported images</span><b>USB maker</b><p>Create USB media from supported Windows, Linux and rescue images. Some macOS and Raspberry Pi choices open the official guide instead. The selected USB is erased after confirmation.</p></div>
+        <div class="feature"><span class="feature-tag">Windows</span><b>Licensing</b><p>View activation status and enter your own genuine Windows product key. No activation bypass tools are included.</p></div>
       </div>
     </section>
 
     <section class="container shots">
-      <figure><img src="img/app-install.png" alt="Install apps page with categories and a selection bar" loading="lazy" width="1280" height="820"><figcaption>Pick your apps and install them in one go.</figcaption></figure>
-      <figure><img src="img/app-health.png" alt="PC health page with health score and security checks" loading="lazy" width="1280" height="820"><figcaption>A health score, security checks and safe one-click fixes.</figcaption></figure>
+      <figure><img src="img/app-install.png" alt="App Store showing search, app categories, setup presets and selected apps" loading="lazy" width="1280" height="820"><figcaption>Browse the app catalog, choose a setup preset or select apps yourself.</figcaption></figure>
+      <figure><img src="img/app-health.png" alt="Windows PC health page with a health score, security checks and recommendations" loading="lazy" width="1280" height="820"><figcaption>Windows health checks and recommendations; the results depend on the PC.</figcaption></figure>
     </section>
 
     <section id="it-pros" class="container pros">
-      <h2>For IT pros</h2>
-      <p class="muted">The same engine runs without installing anything, from the command line, on a USB stick or fully offline.</p>
+      <h2>For IT teams and power users</h2>
+      <p class="muted">Use the PowerShell engine on Windows or the shell bootstrapper on Linux and macOS. Available operations depend on the operating system.</p>
       <div class="cmd-box">
         <div class="tabs">
           <button class="tab-btn" id="tabWin" type="button">Windows (PowerShell, as admin)</button>
@@ -76,19 +123,23 @@
         </div>
       </div>
       <ul class="pro-list">
-        <li><b>Silent deploy:</b> <code>-Preset office -Silent</code> or the MSI installer for Intune / GPO.</li>
-        <li><b>Offline packs</b> for PCs without internet, with SHA-256 checked installers.</li>
-        <li><b>Signed releases:</b> every download is checked against the NexoraOne release key before it runs.</li>
+        <li><b>Windows deployment:</b> use a setup preset and supported silent options, or deploy the MSI through your management tools.</li>
+        <li><b>CLI scripts:</b> download <code>get.ps1</code> or <code>get.sh</code> from the latest GitHub release; the commands above use the official NexoraOne endpoint.</li>
+        <li><b>Release verification:</b> releases publish checksums and signed updater metadata. Follow the verification instructions before using a downloaded script or package.</li>
       </ul>
     </section>
 
     <section id="faq" class="container">
-      <h2>FAQ</h2>
+      <h2>Help &amp; frequently asked questions</h2>
       <div class="faq">
-        <details><summary>Is it free and safe?</summary><p>Yes. NexoraOne Kit is free and open source (MIT). It collects no usage data, apps come from their official sources, and every NexoraOne Kit update is signed and verified before it installs.</p></details>
-        <details><summary>Why does it ask for administrator rights?</summary><p>Installing apps and changing Windows settings need them. It asks once when it starts, so tasks don't fail halfway through.</p></details>
+        <details><summary>Which systems are supported?</summary><p>The desktop app has Windows, macOS and Linux releases. App availability depends on the system. Health, debloat, performance, backup, drivers, USB creation and licensing tools are Windows-only.</p></details>
+        <details><summary>How do I choose the right download?</summary><p>Use the EXE installer for most Windows PCs, MSI for managed Windows deployment, the universal DMG for macOS, or the Linux package that matches your distribution. The links above point to the latest release.</p></details>
+        <details><summary>Where do app installs and updates come from?</summary><p>NexoraOne Kit uses supported system package managers and official app-vendor sources. The apps available for install or update depend on your operating system and installed package manager.</p></details>
+        <details><summary>Why might it ask for administrator rights?</summary><p>Some system maintenance, software installation and Windows settings changes require elevated permission. Review the requested action before approving it.</p></details>
         <details><summary>Does it include activation tools?</summary><p>No, never. It only shows your activation status and lets you enter your own genuine product key.</p></details>
-        <details><summary>Can I undo changes?</summary><p>Yes. A System Restore point is created before changes, and every setting can be turned back from the app.</p></details>
+        <details><summary>Can I undo changes?</summary><p>Many Windows changes have an undo option, and supported system changes can create a restore point first. Read the confirmation and the description for each action.</p></details>
+        <details><summary>Is USB creation safe?</summary><p>The USB maker lists supported images and shows a confirmation before writing. Creating installation media erases the selected removable drive. Download images only from their official publishers.</p></details>
+        <details><summary>Does the app collect personal data?</summary><p>The app has no usage analytics. It checks GitHub for NexoraOne Kit updates, contacts app vendors when you request an install or update, and connects to the optional fleet service only if an administrator enrolls it. See the <a href="privacy.html">privacy policy</a>.</p></details>
         <details><summary>Business support or a branded version?</summary><p>NexoraOne Solution offers custom presets, branded builds and remote management. <a href="contact.html">Get in touch</a>.</p></details>
       </div>
     </section>
