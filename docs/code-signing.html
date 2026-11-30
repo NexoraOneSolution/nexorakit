@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code signing policy - NexoraOne Kit</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="contact.html">Contact</a>
+        <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="max-width:760px; padding:40px 24px; line-height:1.6;">
+    <h1>Code signing policy</h1>
+    <p style="color:var(--muted);">Last updated: 30 November 2026</p>
+
+    <p><strong>Free code signing provided by <a href="https://signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</strong></p>
+
+    <h2>What is signed</h2>
+    <ul>
+      <li>The Windows installers of the NexoraOne Kit desktop app (<code>NexoraKit_&lt;version&gt;_x64-setup.exe</code> and <code>NexoraKit_&lt;version&gt;_x64_en-US.msi</code>) published on the <a href="https://github.com/NexoraOneSolution/nexorakit/releases">GitHub releases page</a>.</li>
+      <li>Only files built by GitHub Actions from the public source code of this repository are signed. Nothing built on a personal computer is ever signed.</li>
+      <li>Every release is also covered by NexoraOne Solution's own signatures: a signed <code>SHA256SUMS</code> file for the scripts, and signed update files for the app's built-in updater.</li>
+    </ul>
+
+    <h2>Team roles</h2>
+    <ul>
+      <li><strong>Committers and reviewers:</strong> the members of the <a href="https://github.com/NexoraOneSolution">NexoraOneSolution</a> GitHub organisation with write access to the repository (<a href="https://github.com/NexoraOneSolution">@NexoraOneSolution</a>, <a href="https://github.com/Aryan-136">@Aryan-136</a>).</li>
+      <li><strong>Approvers:</strong> the owner of the <a href="https://github.com/NexoraOneSolution">NexoraOneSolution</a> organisation. An approver checks each signing request before it is signed.</li>
+      <li>AI coding assistants help write code. They work only through pull requests; every change is reviewed, passes the automated tests and is merged by a human owner. They cannot approve signing requests.</li>
+    </ul>
+
+    <h2>How a release is signed</h2>
+    <ol>
+      <li>A pull request is reviewed and its automated tests (PowerShell, Rust, UI and a start-up test of the real Windows app) pass.</li>
+      <li>An owner merges it and approves the release.</li>
+      <li>GitHub Actions builds the installers from the tagged source and sends them to SignPath.</li>
+      <li>An approver confirms the signing request. The signed files then replace the unsigned ones on the release.</li>
+    </ol>
+
+    <h2>Privacy</h2>
+    <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It checks GitHub for NexoraOne Kit updates, and when you choose to install an app it downloads it from that app's official source. See the <a href="privacy.html">privacy policy</a> for details.</p>
+
+    <h2>Report a problem</h2>
+    <p>If you think a signed file was misused or is not genuine, report it through <a href="https://github.com/NexoraOneSolution/nexorakit/security/advisories/new">GitHub security advisories</a> or the <a href="contact.html">contact form</a>.</p>
+  </main>
+
+  <footer>
+    <div class="container">
+      &copy; 2026 NexoraOne Solution &middot; <a href="contact.html">Contact</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="code-signing.html">Code signing</a> &middot; MIT License
+    </div>
+  </footer>
+</body>
+</html>

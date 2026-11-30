@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools', 'Profile') {
+foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'Profile', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -179,6 +179,12 @@ try {
         'journal.list' {
             Send-Event -Type 'data' -Data @(Get-JournalEntryList | Where-Object { $_ } | Select-Object -Last 100)
         }
+        'apps.installed' {
+            Send-Event -Type 'data' -Data @(Get-NexoraInstalledApps -RootPath $RootDir)
+        }
+        'apps.updates' {
+            Send-Event -Type 'data' -Data @(Get-NexoraAppUpdates -RootPath $RootDir)
+        }
         'drivers.list' {
             Send-Event -Type 'data' -Data @(Get-NexoraDriverInventory)
         }
@@ -271,6 +277,23 @@ try {
         'onedrive.remove' {
             $ok = Invoke-Step -Id 'onedrive' -Label 'Removing OneDrive' -Index 0 -Total 1 -Action { Remove-OneDriveClient }
             Complete-Batch -Results @($ok) -What 'OneDrive removal'
+        }
+        'apps.update' {
+            $ids = Get-ArgIds 'ids'
+            $r = Update-NexoraApps -Ids $ids -RootPath $RootDir
+            $batchResults = @()
+            $index = 0
+            foreach ($item in $r.Results) {
+                $status = if ($item.Success) { 'OK' } else { 'Failed' }
+                Send-Event -Type 'result' -Status $status -Progress ([int][math]::Round((($index + 1) / [math]::Max(1, $r.Results.Count)) * 100)) -AppId $item.Id -Message $item.Message
+                $batchResults += [bool]$item.Success
+                $index++
+            }
+            Complete-Batch -Results $batchResults -What 'App updates'
+        }
+        'apps.updateAll' {
+            $r = Update-AllNexoraApps
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
         }
 
         # ================= performance =================
@@ -407,6 +430,25 @@ try {
             if ($disk -ne $confirm) { throw 'The typed disk number does not match the selected USB drive.' }
             $ok = Invoke-Step -Id 'usb' -Label "Writing Windows installer to USB disk $disk (erases the drive)" -Index 0 -Total 1 -Action { New-WindowsInstallUsb -IsoPath $iso -DiskNumber $disk -ConfirmDiskNumber $confirm }
             Complete-Batch -Results @($ok) -What 'USB creation'
+        }
+        'usb.write' {
+            # Raw byte-for-byte write (Linux / rescue images), verified with SHA-256 afterwards.
+            $img = Get-ArgPath 'iso' -MustExist
+            if ($img -notmatch '\.(iso|img)$') { throw 'Choose an .iso or .img file.' }
+            $diskArg = Get-Arg 'disk'; $confirmArg = Get-Arg 'confirmDisk'
+            if ($null -eq $diskArg -or $null -eq $confirmArg -or "$diskArg" -notmatch '^\d{1,3}$' -or "$confirmArg" -notmatch '^\d{1,3}$') { throw 'Choose a USB drive and type its disk number.' }
+            $disk = [int]$diskArg; $confirm = [int]$confirmArg
+            if ($disk -ne $confirm) { throw 'The typed disk number does not match the selected USB drive.' }
+            Send-Event -Type 'progress' -Status 'Running' -Progress 1 -AppId 'usb' -Message "Preparing USB disk $disk (this erases the drive)..."
+            $progress = { param($pct, $phase)
+                # Writing is 0-80% of the bar, verifying 80-100%.
+                $overall = if ($phase -eq 'write') { [int]($pct * 0.8) } else { 80 + [int]($pct * 0.2) }
+                $label = if ($phase -eq 'write') { "Writing image: $pct%" } else { "Verifying: $pct%" }
+                Send-Event -Type 'progress' -Status 'Running' -Progress $overall -AppId 'usb' -Message $label
+            }
+            $r = Write-RawImageToUsb -ImagePath $img -DiskNumber $disk -ConfirmDiskNumber $confirm -OnProgress $progress
+            Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -AppId 'usb' -Message $r.Message
+            if (-not $r.Success) { exit 1 }
         }
         'usb.isoPage' { Open-MicrosoftIsoDownloadPage | Out-Null; Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message 'Opened the official Microsoft download page.' }
 

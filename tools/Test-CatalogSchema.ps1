@@ -49,16 +49,30 @@ if ($isos.Count -lt 15) {
     throw "ISO catalog must contain at least 15 entries (found $($isos.Count))."
 }
 
-$validGroups = @('windows', 'windows-legacy', 'windows-lite', 'rescue', 'linux', 'macos', 'raspberrypi')
+$validGroups = @('windows', 'windows-legacy', 'rescue', 'linux', 'macos', 'raspberrypi')
 $validModes = @('wim-copy', 'raw', 'none')
+$validCatalogModes = @('bring-your-own')
 $seenIsos = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
 
 foreach ($iso in $isos) {
     if (-not $seenIsos.Add($iso.id)) {
         throw "Duplicate ISO ID found: $($iso.id)"
     }
-    if ($iso.id -match 'tiny10' -or $iso.name -match 'tiny10') {
+    if ($iso.id -match '(?i)tiny\s*1[01]' -or $iso.name -match '(?i)\btiny\s*1[01]\b') {
         throw "Disallowed unofficial ISO entry: $($iso.id)"
+    }
+    if ($iso.PSObject.Properties['mode'] -and $validCatalogModes -notcontains $iso.mode) {
+        throw "ISO '$($iso.id)' has disallowed mode '$($iso.mode)'. Only original bring-your-own images are allowed."
+    }
+    foreach ($flagName in @('modified', 'isModified')) {
+        if ($iso.PSObject.Properties[$flagName]) {
+            if (-not ($iso.$flagName -is [bool])) {
+                throw "ISO '$($iso.id)' must have boolean '$flagName'."
+            }
+            if ($iso.$flagName) {
+                throw "Disallowed modified ISO entry: $($iso.id)"
+            }
+        }
     }
     foreach ($req in @('id', 'name', 'group', 'writeMode')) {
         if ([string]::IsNullOrWhiteSpace($iso.$req)) {
@@ -74,12 +88,14 @@ foreach ($iso in $isos) {
     if ($null -eq $iso.minUsbGB -or [int]$iso.minUsbGB -lt 1) {
         throw "ISO '$($iso.id)' must have minUsbGB >= 1."
     }
-    if ($iso.PSObject.Properties['downloadPage'] -and $iso.downloadPage) {
-        if ([string]::IsNullOrWhiteSpace($iso.officialDomain)) {
-            throw "ISO '$($iso.id)' has downloadPage but is missing officialDomain."
-        }
-        if (-not (Test-OfficialDomainUrl -Url $iso.downloadPage -OfficialDomain $iso.officialDomain)) {
-            throw "ISO '$($iso.id)' downloadPage '$($iso.downloadPage)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+    foreach ($pageProperty in @('downloadPage', 'checksumPage')) {
+        if ($iso.PSObject.Properties[$pageProperty] -and $iso.$pageProperty) {
+            if ([string]::IsNullOrWhiteSpace($iso.officialDomain)) {
+                throw "ISO '$($iso.id)' has $pageProperty but is missing officialDomain."
+            }
+            if (-not (Test-OfficialDomainUrl -Url $iso.$pageProperty -OfficialDomain $iso.officialDomain)) {
+                throw "ISO '$($iso.id)' $pageProperty '$($iso.$pageProperty)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+            }
         }
     }
 }

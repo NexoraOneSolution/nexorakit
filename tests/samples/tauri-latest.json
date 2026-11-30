@@ -1,0 +1,23 @@
+{
+  "version": "1.5.0",
+  "notes": "Release notes",
+  "pub_date": "2026-11-30T00:00:00Z",
+  "platforms": {
+    "linux-x86_64": {
+      "signature": "linux-signature",
+      "url": "https://github.com/NexoraOneSolution/nexorakit/releases/download/v1.5.0/NexoraKit_1.5.0_amd64.AppImage"
+    },
+    "windows-x86_64": {
+      "signature": "old-msi-signature",
+      "url": "https://github.com/NexoraOneSolution/nexorakit/releases/download/v1.5.0/NexoraKit_1.5.0_x64_en-US.msi"
+    },
+    "windows-x86_64-msi": {
+      "signature": "old-msi-signature",
+      "url": "https://github.com/NexoraOneSolution/nexorakit/releases/download/v1.5.0/NexoraKit_1.5.0_x64_en-US.msi"
+    },
+    "windows-x86_64-nsis": {
+      "signature": "old-nsis-signature",
+      "url": "https://github.com/NexoraOneSolution/nexorakit/releases/download/v1.5.0/NexoraKit_1.5.0_x64-setup.exe"
+    }
+  }
+}

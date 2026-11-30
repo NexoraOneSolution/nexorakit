@@ -43,6 +43,18 @@ Describe 'AppBridge (desktop app -> engine)' {
         (Invoke-Bridge -Tool 'wu.pause' -ArgsJson '{"days":365}').Last.type | Should Be 'error'
     }
 
+    It 'rejects app updates outside the approved catalog' {
+        $r = Invoke-Bridge -Tool 'apps.update' -ArgsJson '{"ids":["Not.A.CatalogApp"]}'
+        $r.Last.type | Should Be 'error'
+        $r.Last.message | Should Match 'not in the approved catalog'
+    }
+
+    It 'rejects malformed app update ids' {
+        $r = Invoke-Bridge -Tool 'apps.update' -ArgsJson '{"ids":["Firefox; Start-Process calc"]}'
+        $r.Last.type | Should Be 'error'
+        $r.Last.message | Should Match 'Invalid item id'
+    }
+
     It 'rejects malformed Windows Update driver ids before changing the system' {
         $r = Invoke-Bridge -Tool 'drivers.installUpdates' -ArgsJson '{"ids":["{GUID}; Start-Process calc"]}'
         $r.Last.type | Should Be 'error'
