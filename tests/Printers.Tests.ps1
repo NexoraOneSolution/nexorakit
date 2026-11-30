@@ -10,6 +10,35 @@ Describe 'Printers Module' {
         (Get-PrinterBrandUtility -PrinterName 'HP LaserJet' -DriverName 'HP').Url | Should Match '^https://support\.hp\.com/'
         (Get-PrinterBrandUtility -PrinterName 'Brother HL-L2350DW' -DriverName 'Brother').Url | Should Match '^https://support\.brother\.com/'
         (Get-PrinterBrandUtility -PrinterName 'Microsoft Print to PDF' -DriverName 'Microsoft') | Should Be $null
+        (Get-PrinterBrandUtility -PrinterName 'Generic PCL Printer' -DriverName 'Generic PCL').Url | Should Match '^https://support\.microsoft\.com/windows$'
+    }
+
+    It 'Reports printer status, pending jobs, spooler, and driver without hiding failures' {
+        Mock Get-Printer -ModuleName Printers {
+            [PSCustomObject]@{
+                Name = 'Office Printer'
+                DriverName = 'Vendor Driver'
+                PortName = 'USB001'
+                PrinterStatus = 'Offline'
+                WorkOffline = $true
+                Paused = $false
+            }
+        }
+        Mock Get-PrintJob -ModuleName Printers { ,([PSCustomObject]@{ Id = 1 }) }
+        Mock Get-Service -ModuleName Printers { [PSCustomObject]@{ Status = 'Stopped' } }
+
+        $diagnostics = Get-PrinterDiagnostics -PrinterName 'Office Printer'
+        ($diagnostics.Checks | Where-Object { $_.Id -eq 'printer' }).Status | Should Be 'Warning'
+        ($diagnostics.Checks | Where-Object { $_.Id -eq 'queue' }).Message | Should Be '1 pending print job(s).'
+        ($diagnostics.Checks | Where-Object { $_.Id -eq 'spooler' }).Status | Should Be 'Error'
+        ($diagnostics.Checks | Where-Object { $_.Id -eq 'driver' }).Status | Should Be 'OK'
+    }
+
+    It 'Fails diagnostics clearly when the printer does not exist' {
+        Mock Get-Printer -ModuleName Printers { return $null }
+        $message = ''
+        try { Get-PrinterDiagnostics -PrinterName 'Missing Printer' } catch { $message = $_.Exception.Message }
+        $message | Should Match 'Printer not found: Missing Printer'
     }
 
     It 'Rejects unknown printer names in Test-ValidPrinterName and Clear-PrinterQueue' {
@@ -29,6 +58,13 @@ Describe 'Printers Module' {
     It 'AppBridge printers.clearQueue rejects unknown or missing printer name' {
         $bridge = Join-Path $root 'src\AppBridge.ps1'
         $out = '{"name":"NonExistent_Printer_99999"}' | powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $bridge -Tool printers.clearQueue
+        $ev = ($out | Where-Object { $_ -match '^\{' } | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.type -eq 'error' } | Select-Object -First 1)
+        $ev | Should Not Be $null
+    }
+
+    It 'AppBridge printers.diagnostics rejects unknown or missing printer name' {
+        $bridge = Join-Path $root 'src\AppBridge.ps1'
+        $out = '{"name":"NonExistent_Printer_99999"}' | powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $bridge -Tool printers.diagnostics
         $ev = ($out | Where-Object { $_ -match '^\{' } | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.type -eq 'error' } | Select-Object -First 1)
         $ev | Should Not Be $null
     }

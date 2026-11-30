@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon, { CATEGORY_ICONS, PRESET_ICONS } from './Icon.svelte';
+  import AppIcon from './AppIcon.svelte';
   import { catalog } from '../lib/catalog.svelte';
   import type { CatalogApp } from '../lib/types';
 
@@ -52,12 +53,6 @@
 
   const allVisibleSelected = $derived(filtered.length > 0 && filtered.every((a) => selectedSet.has(a.id)));
 
-  // Stable, pleasant avatar colour per app.
-  function hue(app: CatalogApp) {
-    let h = 0;
-    for (const ch of app.id) h = (h * 31 + ch.charCodeAt(0)) % 360;
-    return h;
-  }
 </script>
 
 <div class="picker" class:compact>
@@ -119,7 +114,7 @@
         {#if onInspect}
           <div class="card app" class:on>
             <button type="button" class="card-open" onclick={() => onInspect(app)} title="View details for {app.name}">
-              <span class="avatar" style="--h:{hue(app)}">{(app.name.match(/[A-Za-z0-9]/)?.[0] ?? '?').toUpperCase()}</span>
+              <AppIcon app={app} />
               <span class="meta">
                 <span class="name">{app.name}</span>
                 <span class="desc">{app.description ?? app.category}</span>
@@ -138,7 +133,7 @@
           </div>
         {:else}
           <button class="card app" class:on role="checkbox" aria-checked={on} onclick={() => toggle(app.id)} title={app.description}>
-            <span class="avatar" style="--h:{hue(app)}">{(app.name.match(/[A-Za-z0-9]/)?.[0] ?? '?').toUpperCase()}</span>
+            <AppIcon app={app} />
             <span class="meta">
               <span class="name">{app.name}</span>
               <span class="desc">{app.description ?? app.category}</span>
@@ -189,10 +184,6 @@
     background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
   }
   .tick { background: transparent; cursor: pointer; }
-  .avatar {
-    flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 16px;
-    color: hsl(var(--h) 70% 96%); background: linear-gradient(135deg, hsl(var(--h) 65% 52%), hsl(calc(var(--h) + 40) 60% 42%));
-  }
   .meta { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
   .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .desc { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
