@@ -376,6 +376,25 @@ try {
             $ok = Invoke-Step -Id 'usb' -Label "Writing Windows installer to USB disk $disk (erases the drive)" -Index 0 -Total 1 -Action { New-WindowsInstallUsb -IsoPath $iso -DiskNumber $disk -ConfirmDiskNumber $confirm }
             Complete-Batch -Results @($ok) -What 'USB creation'
         }
+        'usb.write' {
+            # Raw byte-for-byte write (Linux / rescue images), verified with SHA-256 afterwards.
+            $img = Get-ArgPath 'iso' -MustExist
+            if ($img -notmatch '\.(iso|img)$') { throw 'Choose an .iso or .img file.' }
+            $diskArg = Get-Arg 'disk'; $confirmArg = Get-Arg 'confirmDisk'
+            if ($null -eq $diskArg -or $null -eq $confirmArg -or "$diskArg" -notmatch '^\d{1,3}$' -or "$confirmArg" -notmatch '^\d{1,3}$') { throw 'Choose a USB drive and type its disk number.' }
+            $disk = [int]$diskArg; $confirm = [int]$confirmArg
+            if ($disk -ne $confirm) { throw 'The typed disk number does not match the selected USB drive.' }
+            Send-Event -Type 'progress' -Status 'Running' -Progress 1 -AppId 'usb' -Message "Preparing USB disk $disk (this erases the drive)..."
+            $progress = { param($pct, $phase)
+                # Writing is 0-80% of the bar, verifying 80-100%.
+                $overall = if ($phase -eq 'write') { [int]($pct * 0.8) } else { 80 + [int]($pct * 0.2) }
+                $label = if ($phase -eq 'write') { "Writing image: $pct%" } else { "Verifying: $pct%" }
+                Send-Event -Type 'progress' -Status 'Running' -Progress $overall -AppId 'usb' -Message $label
+            }
+            $r = Write-RawImageToUsb -ImagePath $img -DiskNumber $disk -ConfirmDiskNumber $confirm -OnProgress $progress
+            Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -AppId 'usb' -Message $r.Message
+            if (-not $r.Success) { exit 1 }
+        }
         'usb.isoPage' { Open-MicrosoftIsoDownloadPage | Out-Null; Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message 'Opened the official Microsoft download page.' }
 
         # ================= licensing / reports =================

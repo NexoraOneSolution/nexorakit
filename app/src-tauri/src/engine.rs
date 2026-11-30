@@ -77,7 +77,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "power.plan", "startup.disable", "dns.set", "wu.pause", "wu.resume", "maintenance.schedule",
     "health.fixall", "repair.run", "restore.point",
     "drivers.backup", "drivers.restore", "drivers.optional", "wifi.backup", "wifi.restore",
-    "migration.create", "migration.restore", "usb.create", "usb.isoPage",
+    "migration.create", "migration.restore", "usb.create", "usb.write", "usb.isoPage",
     "license.setKey", "license.openActivation", "license.buy",
     "report.system", "report.battery", "report.support",
 ];
@@ -407,6 +407,7 @@ mod tests {
             assert!(!ACTION_TOOLS.contains(q), "{q} is in both lists");
         }
         assert!(ACTION_TOOLS.contains(&"usb.create"));
+        assert!(ACTION_TOOLS.contains(&"usb.write"));
         assert!(!ACTION_TOOLS.contains(&"Invoke-Expression"));
         assert!(validate_tool_args(&json!({ "ids": ["a"] })).is_ok());
         assert!(validate_tool_args(&json!(["not", "an", "object"])).is_err());
