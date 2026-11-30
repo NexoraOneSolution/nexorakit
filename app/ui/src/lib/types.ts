@@ -6,10 +6,21 @@ export interface CatalogApp {
   os?: string[];
   publisher?: string;
   homepage?: string;
+  officialDomain?: string;
   license?: string;
+  redistributable?: boolean;
   winget?: string;
+  choco?: string;
+  direct?: {
+    url: string;
+    sha256?: string | null;
+    silentArgs?: string;
+  };
   brew?: string;
   flatpak?: string;
+  apt?: string;
+  dnf?: string;
+  pacman?: string;
 }
 
 export interface Preset {

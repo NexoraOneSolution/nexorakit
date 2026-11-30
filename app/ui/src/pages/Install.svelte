@@ -18,7 +18,7 @@
     </div>
   </header>
 
-  <AppPicker bind:selected />
+  <AppPicker bind:selected install={install} />
 </div>
 
 {#if selected.length}
