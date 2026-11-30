@@ -1,18 +1,51 @@
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
+
 function ConvertFrom-WingetTable {
     [CmdletBinding()]
     param([string[]]$Lines)
 
     $rows = @()
-    $started = $false
+    $columns = $null
     foreach ($line in $Lines) {
-        if (-not $started) {
-            if ($line -match '^\s*Name\s{2,}Id\s{2,}Version(?:\s{2,}Available)?(?:\s{2,}Source)?\s*$') { $started = $true }
+        if ($null -eq $columns) {
+            if ($line -match '^\s*Name\s+Id\s+Version(?:\s+Available)?(?:\s+Source)?\s*$') {
+                $columns = [ordered]@{}
+                foreach ($column in @('Name', 'Id', 'Version', 'Available', 'Source')) {
+                    $match = [regex]::Match($line, "(?<!\S)$column(?=\s|$)")
+                    if ($match.Success) { $columns[$column] = $match.Index }
+                }
+            }
             continue
         }
         if ($line -match '^\s*-{3,}') { continue }
         if ($line -match '^\s*$' -or $line -match '^\s*\d+\s+upgrades? available') { continue }
-        if ($line -match '^\s*(.*?)\s{2,}([A-Za-z0-9][A-Za-z0-9._+-]*)\s{2,}(\S+)(?:\s{2,}(\S+))?(?:\s{2,}(\S+))?\s*$') {
-            $rows += [PSCustomObject]@{ Name = $matches[1].Trim(); Id = $matches[2]; Version = $matches[3]; Available = $matches[4]; Source = $matches[5] }
+
+        $versionStart = [int]$columns['Version']
+        if ($versionStart -gt 0 -and ($line.Length -lt $versionStart -or -not [char]::IsWhiteSpace($line[$versionStart - 1]))) {
+            if ($line -match '^\s*(.*?)\s{2,}([A-Za-z0-9][A-Za-z0-9._+-]*)\s{2,}(\S+)(?:\s{2,}(\S+))?(?:\s{2,}(\S+))?\s*$') {
+                $rows += [PSCustomObject]@{ Name = $matches[1].Trim(); Id = $matches[2]; Version = $matches[3]; Available = $matches[4]; Source = $matches[5] }
+            }
+            continue
+        }
+
+        $fieldNames = @('Name', 'Id', 'Version', 'Available', 'Source' | Where-Object { $columns.Contains($_) })
+        $values = @{}
+        for ($i = 0; $i -lt $fieldNames.Count; $i++) {
+            $field = $fieldNames[$i]
+            $start = [int]$columns[$field]
+            $end = $line.Length
+            if ($i -lt ($fieldNames.Count - 1)) { $end = [int]$columns[$fieldNames[$i + 1]] }
+            if ($start -ge $line.Length) { $values[$field] = ''; continue }
+            $end = [Math]::Min($end, $line.Length)
+            if ($end -gt $start) { $values[$field] = $line.Substring($start, $end - $start).Trim() }
+            else { $values[$field] = '' }
+        }
+
+        if ($values.Id -match '^[A-Za-z0-9][A-Za-z0-9._+-]*$' -and $values.Name -and $values.Version) {
+            $rows += [PSCustomObject]@{
+                Name = $values.Name; Id = $values.Id; Version = $values.Version
+                Available = $values.Available; Source = $values.Source
+            }
         }
     }
     return $rows
@@ -23,13 +56,13 @@ function Get-NexoraInstalledApps {
     param([Parameter(Mandatory = $true)][string]$RootPath)
 
     $catalogPath = Join-Path $RootPath 'catalog\apps.json'
-    $catalog = @(Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json)
+    $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
     $byWinget = @{}
     foreach ($app in $catalog) { if ($app.winget) { $byWinget[[string]$app.winget] = $app } }
     $found = @{}
 
     if (Get-Command winget.exe -ErrorAction SilentlyContinue) {
-        $result = Invoke-NativeTool winget.exe @('list', '--accept-source-agreements', '--disable-interactivity')
+        $result = Invoke-NativeTool winget.exe @('list', '--accept-source-agreements', '--disable-interactivity', '--output-locale', 'en-US')
         foreach ($row in (ConvertFrom-WingetTable -Lines $result.Output)) {
             $app = $byWinget[$row.Id]
             $found[$row.Id.ToLowerInvariant()] = [PSCustomObject]@{
@@ -62,10 +95,10 @@ function Get-NexoraAppUpdates {
     param([Parameter(Mandatory = $true)][string]$RootPath)
 
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { return @() }
-    $catalog = @(Get-Content -LiteralPath (Join-Path $RootPath 'catalog\apps.json') -Raw | ConvertFrom-Json)
+    $catalog = Get-Content -LiteralPath (Join-Path $RootPath 'catalog\apps.json') -Raw | ConvertFrom-Json
     $byWinget = @{}
     foreach ($app in $catalog) { if ($app.winget) { $byWinget[[string]$app.winget] = $app } }
-    $result = Invoke-NativeTool winget.exe @('upgrade', '--include-unknown', '--accept-source-agreements', '--disable-interactivity')
+    $result = Invoke-NativeTool winget.exe @('upgrade', '--include-unknown', '--accept-source-agreements', '--disable-interactivity', '--output-locale', 'en-US')
     $rows = ConvertFrom-WingetTable -Lines $result.Output
     return @($rows | ForEach-Object {
         $app = $byWinget[$_.Id]
@@ -77,7 +110,7 @@ function Update-NexoraApps {
     [CmdletBinding()]
     param([Parameter(Mandatory = $true)][string[]]$Ids, [Parameter(Mandatory = $true)][string]$RootPath)
 
-    $catalog = @(Get-Content -LiteralPath (Join-Path $RootPath 'catalog\apps.json') -Raw | ConvertFrom-Json)
+    $catalog = Get-Content -LiteralPath (Join-Path $RootPath 'catalog\apps.json') -Raw | ConvertFrom-Json
     $known = @{}
     foreach ($app in $catalog) { if ($app.winget) { $known[[string]$app.id] = [string]$app.winget } }
     foreach ($id in $Ids) {
