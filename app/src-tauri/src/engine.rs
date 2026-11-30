@@ -119,10 +119,26 @@ pub fn is_valid_engine_arg(action: &str, arg: &str) -> bool {
     }
 }
 
+/// Strips Windows extended-length path prefixes (`\\?\` and `\\?\UNC\`) so Windows PowerShell 5.1
+/// (`-File`, `Join-Path`, `Set-Location`) can execute bundled scripts without failing on `\\?\C:\...`.
+fn strip_unc_prefix(path: PathBuf) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let s = path.to_string_lossy();
+        if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = s.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    path
+}
+
 /// Resolves a file or folder bundled under `<resource_dir>/engine/`.
 fn resolve_engine_path(app: &AppHandle, rel: &str) -> Result<PathBuf, String> {
     if let Ok(res_dir) = app.path().resource_dir() {
-        let candidate = res_dir.join("engine").join(rel);
+        let candidate = strip_unc_prefix(res_dir).join("engine").join(rel);
         if candidate.exists() {
             return Ok(candidate);
         }
@@ -131,7 +147,7 @@ fn resolve_engine_path(app: &AppHandle, rel: &str) -> Result<PathBuf, String> {
         // `tauri dev`: the repo root is two levels above src-tauri (compile-time path, not the CWD).
         let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join(rel);
         if dev.exists() {
-            return dev.canonicalize().map_err(|e| e.to_string());
+            return dev.canonicalize().map(strip_unc_prefix).map_err(|e| e.to_string());
         }
     }
     Err(format!("Engine file not found in app resources: engine/{rel}"))
@@ -241,7 +257,7 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
     let mut cmd = bridge_command(&app, &tool)?;
     tauri::async_runtime::spawn_blocking(move || {
         use std::io::Write;
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().map_err(|e| format!("Failed to launch engine: {e}"))?;
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(payload.as_bytes());
@@ -258,7 +274,15 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
                 }
             }
         }
-        Err(error.unwrap_or_else(|| "The engine returned no data".into()))
+        if let Some(msg) = error {
+            return Err(msg);
+        }
+        let err_text = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        if err_text.is_empty() {
+            Err("The engine returned no data".into())
+        } else {
+            Err(format!("Engine error: {err_text}"))
+        }
     })
     .await
     .map_err(|e| e.to_string())?
@@ -391,6 +415,23 @@ mod tests {
         assert!(is_allowed_action("install-apps"));
         assert!(!is_allowed_action("rm -rf /"));
         assert!(!is_allowed_action("arbitrary-shell"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn strip_unc_prefix_removes_windows_verbatim_prefix() {
+        assert_eq!(
+            strip_unc_prefix(PathBuf::from(r"\\?\C:\Program Files\NexoraKit")),
+            PathBuf::from(r"C:\Program Files\NexoraKit")
+        );
+        assert_eq!(
+            strip_unc_prefix(PathBuf::from(r"\\?\UNC\server\share\NexoraKit")),
+            PathBuf::from(r"\\server\share\NexoraKit")
+        );
+        assert_eq!(
+            strip_unc_prefix(PathBuf::from(r"D:\AI\nexorakit")),
+            PathBuf::from(r"D:\AI\nexorakit")
+        );
     }
 
     #[test]
