@@ -19,6 +19,10 @@
   let pauseDays = $state(7);
 
   $effect(() => {
+    if (power.error) {
+      plan = '';
+      return;
+    }
     const active = power.data?.plan;
     if (active === 'Saver' || active === 'Balanced' || active === 'High' || active === 'Ultimate') plan = active;
     else if (active === 'Custom') plan = '';
@@ -57,10 +61,10 @@
 
   <section class="card">
     <h3><Icon name="rocket" size={16} /> Power plan</h3>
-    {#if power.data?.plan}
-      <p class="muted small">Active plan: <b>{power.data.plan === 'High' ? 'High performance' : power.data.plan}</b></p>
-    {:else if power.error}
+    {#if power.error}
       <p class="err">Could not read the active power plan: {power.error}</p>
+    {:else if power.data?.plan}
+      <p class="muted small">Active plan: <b>{power.data.plan === 'High' ? 'High performance' : power.data.plan}</b></p>
     {:else}
       <p class="muted small">Reading the active Windows power plan…</p>
     {/if}
