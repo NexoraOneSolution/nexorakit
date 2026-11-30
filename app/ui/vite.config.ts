@@ -25,7 +25,7 @@ function devCatalog(): Plugin {
       });
 
       // Dev-only: run read-only bridge queries for real so the browser preview shows real data.
-      const queries = new Set(['health.overview', 'tweaks.list', 'bloat.list', 'startup.list', 'license.status', 'usb.list', 'journal.list', 'power.current', 'drivers.list', 'drivers.problems', 'printers.list']);
+      const queries = new Set(['health.overview', 'tweaks.list', 'bloat.list', 'startup.list', 'license.status', 'usb.list', 'journal.list', 'power.current', 'drivers.list', 'drivers.problems', 'printers.list', 'isos.list']);
       server.middlewares.use('/__tool', (req, res) => {
         const tool = decodeURIComponent((req.url ?? '').replace(/^\//, ''));
         res.setHeader('Content-Type', 'application/json');

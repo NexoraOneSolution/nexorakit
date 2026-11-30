@@ -68,7 +68,7 @@ impl EngineEvent {
 /// Read-only Windows tools (return data, may run while a task is running).
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
-    "power.current", "drivers.list", "drivers.problems", "printers.list", "profile.inspect",
+    "power.current", "drivers.list", "drivers.problems", "printers.list", "profile.inspect", "isos.list",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
