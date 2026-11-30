@@ -38,7 +38,6 @@ Describe 'App Store inventory and update parsing' {
         $catalogDir = Join-Path $TestDrive 'catalog'
         New-Item -ItemType Directory -Path $catalogDir -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $catalogDir 'apps.json') -Value '[{"id":"teams","winget":"Microsoft.Teams"}]' -Encoding UTF8
-        $sample = Get-Content -LiteralPath (Join-Path $here 'samples\winget-updates-compact.txt')
 
         Mock Get-Command -ModuleName AppStore { [PSCustomObject]@{ Name = 'winget.exe' } }
         Mock Get-ItemProperty -ModuleName AppStore { @() }
