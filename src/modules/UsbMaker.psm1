@@ -106,6 +106,191 @@ function New-WindowsInstallUsb {
     }
 }
 
+# ---------------------------------------------------------------------------
+# Raw image writing (Linux / rescue ISOs and .img files), issue #20
+# ---------------------------------------------------------------------------
+
+$script:RawBlockSize = 4MB
+$script:RawPadTo = 4096   # pad the last block to a whole 4 KiB sector
+
+function Copy-ImageToStream {
+    <#
+    .SYNOPSIS
+        Copies an image file to a writable stream in sector-aligned blocks.
+        Returns the image length and its SHA-256 (computed while copying).
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$ImagePath,
+        [Parameter(Mandatory = $true)][System.IO.Stream]$Target,
+        [scriptblock]$OnProgress,
+        [int]$BlockSize = $script:RawBlockSize
+    )
+
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $src = [System.IO.File]::OpenRead($ImagePath)
+    try {
+        $total = $src.Length
+        $buffer = New-Object byte[] $BlockSize
+        $done = [long]0
+        $lastPct = -1
+        while ($true) {
+            $read = 0
+            while ($read -lt $BlockSize) {
+                $n = $src.Read($buffer, $read, $BlockSize - $read)
+                if ($n -le 0) { break }
+                $read += $n
+            }
+            if ($read -le 0) { break }
+            [void]$sha.TransformBlock($buffer, 0, $read, $null, 0)
+            $writeLen = $read
+            if ($read % $script:RawPadTo -ne 0) {
+                $writeLen = [int]([math]::Ceiling($read / $script:RawPadTo) * $script:RawPadTo)
+                [Array]::Clear($buffer, $read, $writeLen - $read)
+            }
+            $Target.Write($buffer, 0, $writeLen)
+            $done += $read
+            $pct = if ($total -gt 0) { [int][math]::Floor($done * 100 / $total) } else { 100 }
+            if ($OnProgress -and $pct -ge $lastPct + 2) { & $OnProgress $pct 'write'; $lastPct = $pct }
+            if ($read -lt $BlockSize) { break }
+        }
+        $Target.Flush()
+        [void]$sha.TransformFinalBlock((New-Object byte[] 0), 0, 0)
+        return [PSCustomObject]@{ Length = $total; Sha256 = ([BitConverter]::ToString($sha.Hash) -replace '-', '') }
+    } finally {
+        $src.Dispose()
+        $sha.Dispose()
+    }
+}
+
+function Get-StreamSha256 {
+    <#
+    .SYNOPSIS
+        SHA-256 of the first Length bytes of a readable stream (used to verify what was written).
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][System.IO.Stream]$Source,
+        [Parameter(Mandatory = $true)][long]$Length,
+        [scriptblock]$OnProgress,
+        [int]$BlockSize = $script:RawBlockSize
+    )
+
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $buffer = New-Object byte[] $BlockSize
+        $left = $Length
+        $lastPct = -1
+        while ($left -gt 0) {
+            # Read whole aligned blocks from the device, hash only the image's bytes.
+            $want = [int][math]::Min($BlockSize, [math]::Ceiling($left / $script:RawPadTo) * $script:RawPadTo)
+            $read = 0
+            while ($read -lt $want) {
+                $n = $Source.Read($buffer, $read, $want - $read)
+                if ($n -le 0) { break }
+                $read += $n
+            }
+            if ($read -le 0) { throw 'The drive returned less data than was written.' }
+            $use = [int][math]::Min($read, $left)
+            [void]$sha.TransformBlock($buffer, 0, $use, $null, 0)
+            $left -= $use
+            $pct = [int][math]::Floor(($Length - $left) * 100 / $Length)
+            if ($OnProgress -and $pct -ge $lastPct + 2) { & $OnProgress $pct 'verify'; $lastPct = $pct }
+        }
+        [void]$sha.TransformFinalBlock((New-Object byte[] 0), 0, 0)
+        return ([BitConverter]::ToString($sha.Hash) -replace '-', '')
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+function Open-PhysicalDiskStream {
+    <#
+    .SYNOPSIS
+        Opens \\.\PhysicalDriveN as a stream (.NET Framework's FileStream refuses device paths).
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][int]$DiskNumber,
+        [switch]$Write
+    )
+
+    if (-not ('NexoraKit.RawDisk' -as [type])) {
+        Add-Type -Namespace NexoraKit -Name RawDisk -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, System.IntPtr security, uint disposition, uint flags, System.IntPtr template);
+'@
+    }
+    $GENERIC_READ = [uint32]2147483648; $GENERIC_WRITE = [uint32]1073741824
+    $access = if ($Write) { $GENERIC_READ -bor $GENERIC_WRITE } else { $GENERIC_READ }
+    $flags = if ($Write) { [uint32]2147483648 } else { [uint32]0 }   # FILE_FLAG_WRITE_THROUGH
+    $handle = [NexoraKit.RawDisk]::CreateFile("\\.\PhysicalDrive$DiskNumber", $access, 3, [IntPtr]::Zero, 3, $flags, [IntPtr]::Zero)
+    if ($handle.IsInvalid) {
+        $err = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        throw "Could not open disk $DiskNumber (Windows error $err). Run NexoraOne Kit as administrator and close programs using the drive."
+    }
+    $mode = if ($Write) { [System.IO.FileAccess]::ReadWrite } else { [System.IO.FileAccess]::Read }
+    return New-Object System.IO.FileStream($handle, $mode, 4096, $false)
+}
+
+function Write-RawImageToUsb {
+    <#
+    .SYNOPSIS
+        Writes an .iso/.img byte-for-byte to a removable USB disk and verifies it with SHA-256.
+        Only removable USB disks are accepted, and the typed confirmation must match.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$ImagePath,
+        [Parameter(Mandatory = $true)][int]$DiskNumber,
+        [Parameter(Mandatory = $true)][int]$ConfirmDiskNumber,
+        [scriptblock]$OnProgress
+    )
+
+    if ($DiskNumber -ne $ConfirmDiskNumber) {
+        return [PSCustomObject]@{ Success = $false; Message = 'Confirmation disk number did not match. Aborted without changes.' }
+    }
+    if (-not (Test-Path -LiteralPath $ImagePath -PathType Leaf) -or ($ImagePath -notmatch '\.(iso|img)$')) {
+        return [PSCustomObject]@{ Success = $false; Message = "Valid .iso or .img file not found: $ImagePath" }
+    }
+    $target = @(Get-RemovableUsbDisks) | Where-Object { $_.Number -eq $DiskNumber } | Select-Object -First 1
+    if (-not $target) {
+        return [PSCustomObject]@{ Success = $false; Message = "Disk $DiskNumber is not a removable USB disk. Operation blocked for safety." }
+    }
+    $disk = Get-Disk -Number $DiskNumber -ErrorAction Stop
+    $imageLength = (Get-Item -LiteralPath $ImagePath).Length
+    if ($imageLength -gt $disk.Size) {
+        return [PSCustomObject]@{ Success = $false; Message = ("The image ({0:N1} GB) is larger than the USB drive ({1:N1} GB)." -f ($imageLength / 1GB), ($disk.Size / 1GB)) }
+    }
+
+    $wentOffline = $false
+    try {
+        # Remove partitions so no mounted volume locks the drive, then keep Windows from re-mounting it mid-write.
+        try { Clear-Disk -Number $DiskNumber -RemoveData -RemoveOEM -Confirm:$false -ErrorAction Stop } catch { Write-Verbose "Clear-Disk: $($_.Exception.Message)" }
+        Set-Disk -Number $DiskNumber -IsOffline $true -ErrorAction Stop
+        $wentOffline = $true
+
+        $out = Open-PhysicalDiskStream -DiskNumber $DiskNumber -Write
+        try { $written = Copy-ImageToStream -ImagePath $ImagePath -Target $out -OnProgress $OnProgress }
+        finally { $out.Dispose() }
+
+        $in = Open-PhysicalDiskStream -DiskNumber $DiskNumber
+        try { $check = Get-StreamSha256 -Source $in -Length $written.Length -OnProgress $OnProgress }
+        finally { $in.Dispose() }
+
+        if ($check -ne $written.Sha256) {
+            return [PSCustomObject]@{ Success = $false; Sha256 = $written.Sha256; Message = 'Verification FAILED: the data read back from the USB drive does not match the image. The drive may be faulty; do not boot from it.' }
+        }
+        return [PSCustomObject]@{ Success = $true; Sha256 = $written.Sha256; Message = ("Image written to disk {0} ({1}) and verified (SHA-256 {2})." -f $DiskNumber, $target.FriendlyName, $written.Sha256.Substring(0, 16)) }
+    } catch {
+        return [PSCustomObject]@{ Success = $false; Message = "Writing the image failed: $($_.Exception.Message)" }
+    } finally {
+        if ($wentOffline) {
+            try { Set-Disk -Number $DiskNumber -IsOffline $false -ErrorAction SilentlyContinue; Update-Disk -Number $DiskNumber -ErrorAction SilentlyContinue } catch { Write-Verbose 'Disk rescan skipped' }
+        }
+    }
+}
+
 function New-UnattendedAnswerFile {
     [CmdletBinding()]
     param(
@@ -169,5 +354,9 @@ Export-ModuleMember -Function @(
     'Get-RemovableUsbDisks',
     'Open-MicrosoftIsoDownloadPage',
     'New-WindowsInstallUsb',
+    'Copy-ImageToStream',
+    'Get-StreamSha256',
+    'Open-PhysicalDiskStream',
+    'Write-RawImageToUsb',
     'New-UnattendedAnswerFile'
 )

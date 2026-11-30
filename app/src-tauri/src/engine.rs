@@ -79,7 +79,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "drivers.backup", "drivers.restore", "drivers.optional", "drivers.scanUpdates", "drivers.installUpdates", "drivers.rescan",
     "printers.clearQueue", "printers.testPage", "printers.setDefault", "printers.maintenance",
     "wifi.backup", "wifi.restore",
-    "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.isoPage",
+    "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.write", "usb.isoPage",
     "license.setKey", "license.openActivation", "license.buy",
     "report.system", "report.battery", "report.support", "apps.update", "apps.updateAll",
 ];
@@ -584,6 +584,7 @@ mod tests {
         assert!(ACTION_TOOLS.contains(&"drivers.scanUpdates"));
         assert!(ACTION_TOOLS.contains(&"drivers.installUpdates"));
         assert!(ACTION_TOOLS.contains(&"drivers.rescan"));
+        assert!(ACTION_TOOLS.contains(&"usb.write"));
         assert!(!ACTION_TOOLS.contains(&"Invoke-Expression"));
         assert!(validate_tool_args(&json!({ "ids": ["a"] })).is_ok());
         assert!(validate_tool_args(&json!(["not", "an", "object"])).is_err());
