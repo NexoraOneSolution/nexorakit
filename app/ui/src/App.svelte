@@ -18,6 +18,9 @@
   import Licensing from './pages/Licensing.svelte';
   import Settings from './pages/Settings.svelte';
   import About from './pages/About.svelte';
+  import Dashboard from './pages/Dashboard.svelte';
+  import { invoke } from '@tauri-apps/api/core';
+  import { inTauri } from './lib/tauri';
   import { getPlatformInfo } from './lib/tauri';
   import { catalog } from './lib/catalog.svelte';
   import { engine } from './lib/engine.svelte';
@@ -38,6 +41,7 @@
   type NavItem = { id: PageId; label: string; icon: string; windowsOnly?: boolean; group?: string };
   const allNav: NavItem[] = [
     { id: 'home', label: 'Home', icon: 'home' },
+    { id: 'dashboard', label: 'Dashboard', icon: 'monitor' },
     { id: 'install', label: 'Install apps', icon: 'download' },
     { id: 'updates', label: 'Updates', icon: 'refresh' },
     { id: 'health', label: 'PC health', icon: 'shield', windowsOnly: true, group: 'Optimize' },
@@ -48,7 +52,8 @@
     { id: 'usb', label: 'USB maker', icon: 'download', windowsOnly: true, group: 'Tools' },
     { id: 'licensing', label: 'Licensing', icon: 'lock', windowsOnly: true, group: 'Tools' }
   ];
-  const nav = $derived(allNav.filter((n) => !n.windowsOnly || platform.os === 'windows'));
+  const available = $derived(allNav.filter((n) => !n.windowsOnly || platform.os === 'windows'));
+  const nav = $derived(available.filter((n) => !settings.isHidden(n.id)));
   const navBottom: { id: PageId; label: string; icon: string }[] = [
     { id: 'settings', label: 'Settings', icon: 'settings' },
     { id: 'about', label: 'About', icon: 'info' }
@@ -67,9 +72,16 @@
     { id: 'wizard', label: 'Set up this PC', icon: 'sparkles', run: () => (wizardOpen = true) },
     { id: 'update-all', label: 'Update all apps', icon: 'refresh', run: updateAll },
     { id: 'cleanup', label: 'Free up space', icon: 'trash', run: cleanup },
-    { id: 'self-update', label: 'Check for NexoraKit updates', icon: 'rocket', run: () => updater.check(false) },
+    { id: 'self-update', label: 'Check for NexoraOne Kit updates', icon: 'rocket', run: () => updater.check(false) },
+    { id: 'mini', label: 'Show / hide mini monitor', icon: 'monitor', run: toggleMini },
     { id: 'theme', label: 'Toggle light / dark theme', icon: 'moon', run: () => (settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark') }
   ]);
+
+  async function toggleMini() {
+    if (!inTauri) { toasts.push('info', 'The mini monitor opens in the desktop app'); return; }
+    const open = await invoke<boolean>('toggle_mini_monitor');
+    toasts.push('info', open ? 'Mini monitor on' : 'Mini monitor off', undefined, 1500);
+  }
 
   function addToSelection(id: string) {
     if (!settings.selection.includes(id)) settings.selection = [...settings.selection, id];
@@ -81,6 +93,7 @@
   function onKey(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); paletteOpen = !paletteOpen; }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === 'm') { e.preventDefault(); toggleMini(); }
     else if (mod && /^[1-9]$/.test(e.key)) {
       const target = nav[Number(e.key) - 1];
       if (target) { e.preventDefault(); page = target.id; }
@@ -96,6 +109,8 @@
     (async () => {
       platform = await getPlatformInfo().catch(() => platform);
       await Promise.all([catalog.load(platform.os), engine.init()]);
+      const start = settings.startPage;
+      if (available.some((n) => n.id === start) && !settings.isHidden(start)) page = start;
       booted = true;
       let showWizard = !settings.onboarded;
       if (import.meta.env.DEV) {
@@ -121,7 +136,7 @@
   <aside class="side">
     <div class="brand">
       <img src="/logo.png" alt="" width="28" height="28" />
-      <div><b>NexoraKit</b><span class="muted small">by NexoraOne</span></div>
+      <div><b>NexoraOne Kit</b><span class="muted small">by NexoraOne Solution</span></div>
     </div>
 
     <button class="search-btn" onclick={() => (paletteOpen = true)}>
@@ -158,6 +173,8 @@
         <div class="pagewrap">
           {#if page === 'home'}
             <Home {platform} {osLabel} go={(p) => (page = p)} openWizard={() => (wizardOpen = true)} {updateAll} {cleanup} />
+          {:else if page === 'dashboard'}
+            <Dashboard os={platform.os} />
           {:else if page === 'install'}
             <Install install={installApps} />
           {:else if page === 'updates'}
@@ -177,7 +194,7 @@
           {:else if page === 'licensing'}
             <Licensing />
           {:else if page === 'settings'}
-            <Settings openWizard={() => (wizardOpen = true)} />
+            <Settings openWizard={() => (wizardOpen = true)} pages={available.filter((n) => n.id !== 'home')} />
           {:else}
             <About version={platform.version} {osLabel} />
           {/if}

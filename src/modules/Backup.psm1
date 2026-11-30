@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit User Files, Settings Backup & PC Migration Module.
 .DESCRIPTION
@@ -6,6 +6,8 @@
     (via robocopy), browser bookmarks, winget app list, drivers, wallpaper,
     and encrypted Wi-Fi profiles.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Get-UserShellFolders {
     [CmdletBinding()]
@@ -102,7 +104,7 @@ function New-MigrationPack {
     $appsExported = $false
     if ($IncludeAppsList -and (Get-Command 'winget.exe' -ErrorAction SilentlyContinue)) {
         $appsFile = Join-Path -Path $DestinationRoot -ChildPath 'apps-export.json'
-        & winget.exe export -o "$appsFile" --accept-source-agreements 2>&1 | Out-Null
+        [void](Invoke-NativeTool winget.exe @('export', '-o', $appsFile, '--accept-source-agreements'))
         $appsExported = (Test-Path -LiteralPath $appsFile)
     }
 
@@ -241,7 +243,7 @@ function Restore-MigrationPack {
     if ($RestoreApps -and $manifest.AppsExported -and (Get-Command 'winget.exe' -ErrorAction SilentlyContinue)) {
         $appsFile = Join-Path -Path $PackRoot -ChildPath 'apps-export.json'
         if (Test-Path -LiteralPath $appsFile) {
-            & winget.exe import -i "$appsFile" --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+            [void](Invoke-NativeTool winget.exe @('import', '-i', $appsFile, '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'))
         }
     }
 

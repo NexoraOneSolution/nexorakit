@@ -15,11 +15,11 @@
 
   async function wifiGo() {
     if (wifiMode === 'backup') {
-      const file = await pickSaveFile('Save encrypted Wi-Fi backup', `NexoraKit-WiFi-${stamp()}.nkwifi`, 'NexoraKit Wi-Fi backup', ['nkwifi']);
+      const file = await pickSaveFile('Save encrypted Wi-Fi backup', `NexoraOne Kit-WiFi-${stamp()}.nkwifi`, 'NexoraOne Kit Wi-Fi backup', ['nkwifi']);
       if (!file) return;
       await engine.startTool('wifi.backup', { file, password: wifiPw }, 'Backing up Wi-Fi networks');
     } else {
-      const file = await pickOpenFile('Choose a Wi-Fi backup', 'NexoraKit Wi-Fi backup', ['nkwifi']);
+      const file = await pickOpenFile('Choose a Wi-Fi backup', 'NexoraOne Kit Wi-Fi backup', ['nkwifi']);
       if (!file) return;
       await engine.startTool('wifi.restore', { file, password: wifiPw }, 'Restoring Wi-Fi networks');
     }
@@ -29,12 +29,12 @@
   // Drivers
   async function driversBackup() {
     const folder = await pickFolder('Choose where to save the driver backup');
-    if (folder) engine.startTool('drivers.backup', { folder: `${folder}\\NexoraKit-Drivers-${stamp()}` }, 'Backing up drivers');
+    if (folder) engine.startTool('drivers.backup', { folder: `${folder}\\NexoraOne Kit-Drivers-${stamp()}` }, 'Backing up drivers');
   }
   let driverRestoreFolder = $state('');
   let confirmDrivers = $state(false);
   async function driversRestorePick() {
-    const folder = await pickFolder('Choose a NexoraKit driver backup folder');
+    const folder = await pickFolder('Choose a NexoraOne Kit driver backup folder');
     if (folder) { driverRestoreFolder = folder; confirmDrivers = true; }
   }
 
@@ -56,11 +56,11 @@
     if (migWifi && migWifi.length < 8) { toasts.push('warning', 'Wi-Fi password too short', 'Use at least 8 characters, or leave it empty to skip Wi-Fi.'); return; }
     const folder = await pickFolder('Choose a USB drive or folder for the migration pack');
     if (!folder) return;
-    engine.startTool('migration.create', { folder: `${folder}\\NexoraKit-Migration-${stamp()}`, folders, ...incl, wifiPassword: migWifi || null }, 'Creating migration pack');
+    engine.startTool('migration.create', { folder: `${folder}\\NexoraOne Kit-Migration-${stamp()}`, folders, ...incl, wifiPassword: migWifi || null }, 'Creating migration pack');
     migWifi = '';
   }
   async function migRestorePick() {
-    const folder = await pickFolder('Choose a NexoraKit migration pack folder');
+    const folder = await pickFolder('Choose a NexoraOne Kit migration pack folder');
     if (folder) { migRestoreFolder = folder; confirmMigRestore = true; }
   }
   function migRestore() {
@@ -101,7 +101,7 @@
       </label>
       <button class="btn primary" disabled={engine.running || folders.length === 0} onclick={migCreate}><Icon name="download" size={15} /> Choose destination & create</button>
     {:else}
-      <p class="muted small hint">Restores files and settings from a migration pack, and can reinstall the same apps through NexoraKit.</p>
+      <p class="muted small hint">Restores files and settings from a migration pack, and can reinstall the same apps through NexoraOne Kit.</p>
       <div class="opts">
         <label><input type="checkbox" bind:checked={restoreApps} /> Reinstall the same apps</label>
         <label><input type="checkbox" bind:checked={restoreDrivers} /> Restore drivers</label>
@@ -140,7 +140,7 @@
 </div>
 
 <ConfirmDialog bind:open={confirmDrivers} title="Restore drivers?" confirmLabel="Restore" onConfirm={() => engine.startTool('drivers.restore', { folder: driverRestoreFolder }, 'Restoring drivers')}>
-  <p>Installs every driver found in:</p><p><code>{driverRestoreFolder}</code></p><p>Only use backups you made yourself with NexoraKit.</p>
+  <p>Installs every driver found in:</p><p><code>{driverRestoreFolder}</code></p><p>Only use backups you made yourself with NexoraOne Kit.</p>
 </ConfirmDialog>
 <ConfirmDialog bind:open={confirmMigRestore} title="Restore this migration pack?" confirmLabel="Restore" onConfirm={migRestore}>
   <p>Files from <code>{migRestoreFolder}</code> are copied into your folders.</p>

@@ -506,7 +506,7 @@ function Start-NexoraKitGui {
     })
 
     $installOnPcHandler = {
-        $ans = [System.Windows.MessageBox]::Show("Install NexoraKit permanently to %ProgramFiles%\NexoraKit, add Start Menu/Desktop shortcuts, register 'nexorakit' on PATH, and add to Installed Apps?", 'Install NexoraKit', 'YesNo', 'Question')
+        $ans = [System.Windows.MessageBox]::Show("Install the NexoraKit command line to %ProgramFiles%\NexoraKit CLI, add Start Menu/Desktop shortcuts, register 'nexorakit' on PATH, and add to Installed Apps?", 'Install NexoraKit', 'YesNo', 'Question')
         if ($ans -ne 'Yes') { return }
         $r = Install-NexoraKitOnPC -SourceRoot $RootDir -CreateDesktopShortcut
         Write-GuiLog $r.Message

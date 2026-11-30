@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit Official Windows & Office Licensing Module.
 .DESCRIPTION
@@ -6,6 +6,8 @@
     (slmgr /ipk), and links to official Microsoft activation & purchase pages.
     Contains NO unofficial activation, KMS, HWID, or license-bypass tools.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Test-ProductKeyFormat {
     [CmdletBinding()]
@@ -49,7 +51,7 @@ function Get-WindowsLicenseStatus {
     try {
         $slmgrPath = Join-Path $env:SystemRoot 'System32\slmgr.vbs'
         if (Test-Path -LiteralPath $slmgrPath) {
-            $slmgrDli = ((& cscript.exe //nologo $slmgrPath /dli 2>$null) -join "`n").Trim()
+            $slmgrDli = ((Invoke-NativeTool cscript.exe @('//nologo', $slmgrPath, '/dli')).Output -join "`n").Trim()
         }
     } catch {
         $slmgrDli = ''
@@ -77,7 +79,7 @@ function Get-OfficeLicenseStatus {
         return [PSCustomObject]@{ Installed = $false; Details = 'Microsoft Office (MSI/C2R ospp.vbs) not detected.' }
     }
 
-    $out = (& cscript.exe //nologo $ospp /dstatus 2>$null) -join "`n"
+    $out = (Invoke-NativeTool cscript.exe @('//nologo', $ospp, '/dstatus')).Output -join "`n"
     return [PSCustomObject]@{ Installed = $true; Details = $out.Trim() }
 }
 
@@ -93,7 +95,7 @@ function Set-WindowsProductKey {
     }
 
     $slmgrPath = Join-Path $env:SystemRoot 'System32\slmgr.vbs'
-    $out = (& cscript.exe //nologo $slmgrPath /ipk $ProductKey.Trim() 2>&1) -join "`n"
+    $ipk = Invoke-NativeTool cscript.exe @('//nologo', $slmgrPath, '/ipk', $ProductKey.Trim()); $out = (@($ipk.Output) + @($ipk.Errors)) -join "`n"
     return [PSCustomObject]@{
         Success = ($LASTEXITCODE -eq 0)
         Message = if ($out) { $out.Trim() } else { "slmgr /ipk exited with code $LASTEXITCODE" }

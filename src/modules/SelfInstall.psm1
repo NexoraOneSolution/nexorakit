@@ -2,7 +2,7 @@
 .SYNOPSIS
     NexoraKit Self-Install, Settings, Shortcuts, PATH & Auto-Update Module.
 .DESCRIPTION
-    Installs NexoraKit permanently to %ProgramFiles%\NexoraKit, creates Start Menu
+    Installs the NexoraKit command line to %ProgramFiles%\NexoraKit CLI, creates Start Menu
     and Desktop shortcuts, registers nexorakit.cmd on System PATH, adds an
     Installed Apps (HKLM Uninstall) entry, and handles SHA256-verified auto-updates.
 #>
@@ -81,11 +81,77 @@ function Save-NexoraKitSettings {
     return $file
 }
 
+# The command-line edition installs to its own folder. "%ProgramFiles%\NexoraKit" belongs to the
+# desktop app (MSI/NSIS); sharing it made each uninstaller break the other.
+$script:CliFolderName = 'NexoraKit CLI'
+$script:CliUninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NexoraKitCLI'
+$script:CliShortcutName = 'NexoraKit Console.lnk'
+
+function Get-CliInstallDir {
+    [CmdletBinding()]
+    param()
+    return (Join-Path -Path $env:ProgramFiles -ChildPath $script:CliFolderName)
+}
+
 function Test-NexoraKitInstalled {
     [CmdletBinding()]
-    param([string]$InstallDir = (Join-Path $env:ProgramFiles 'NexoraKit'))
+    param([string]$InstallDir = (Get-CliInstallDir))
 
     return (Test-Path -LiteralPath (Join-Path -Path $InstallDir -ChildPath 'src\Main.ps1'))
+}
+
+function Remove-LegacyCliInstall {
+    <#
+    .SYNOPSIS
+        Removes a command-line install made by NexoraKit <= 1.2.0 inside "%ProgramFiles%\NexoraKit"
+        WITHOUT touching the desktop app that lives in the same folder.
+    #>
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param()
+
+    $legacyDir = Join-Path -Path $env:ProgramFiles -ChildPath 'NexoraKit'
+    $legacyKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NexoraKit'
+    $removed = New-Object System.Collections.Generic.List[string]
+
+    # Registry entry: only the script one (its UninstallString runs Uninstall.ps1).
+    if (Test-Path -LiteralPath $legacyKey) {
+        $u = (Get-ItemProperty -LiteralPath $legacyKey -ErrorAction SilentlyContinue).UninstallString
+        if ($u -match 'Uninstall\.ps1' -and $PSCmdlet.ShouldProcess($legacyKey, 'Remove legacy uninstall entry')) {
+            Remove-Item -LiteralPath $legacyKey -Recurse -Force; $removed.Add('Installed-apps entry')
+        }
+    }
+
+    # Script files only. The desktop app keeps nexorakit.exe, engine\ and its own uninstall data.
+    if (Test-Path -LiteralPath (Join-Path $legacyDir 'src\Main.ps1')) {
+        foreach ($name in 'src', 'catalog', 'assets', 'bin', 'get.ps1', 'Start.cmd', 'Uninstall.ps1', 'VERSION', 'README.md', 'LICENSE') {
+            $p = Join-Path $legacyDir $name
+            if ((Test-Path -LiteralPath $p) -and $PSCmdlet.ShouldProcess($p, 'Remove legacy file')) {
+                Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue; $removed.Add($name)
+            }
+        }
+    }
+
+    # PATH entry pointing at the old bin folder.
+    $legacyBin = Join-Path $legacyDir 'bin'
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $parts = @($machinePath -split ';' | Where-Object { $_ })
+    if (($parts -contains $legacyBin) -and $PSCmdlet.ShouldProcess($legacyBin, 'Remove from Machine PATH')) {
+        [Environment]::SetEnvironmentVariable('Path', (($parts | Where-Object { $_ -ne $legacyBin }) -join ';'), 'Machine')
+        $removed.Add('PATH entry')
+    }
+
+    # Shortcuts named NexoraKit that start PowerShell (the desktop app's shortcuts start nexorakit.exe).
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($lnk in @(
+        (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'NexoraKit.lnk'),
+        (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'NexoraKit.lnk')
+    )) {
+        if ((Test-Path -LiteralPath $lnk) -and ($shell.CreateShortcut($lnk).TargetPath -match 'powershell\.exe$') -and $PSCmdlet.ShouldProcess($lnk, 'Remove legacy shortcut')) {
+            Remove-Item -LiteralPath $lnk -Force; $removed.Add([IO.Path]::GetFileName($lnk))
+        }
+    }
+
+    return [PSCustomObject]@{ Success = $true; Removed = $removed.ToArray(); Message = if ($removed.Count) { "Removed old command-line install: $($removed -join ', ')" } else { 'No old command-line install found.' } }
 }
 
 function New-NexoraShortcut {
@@ -118,10 +184,11 @@ function Install-NexoraKitOnPC {
     [CmdletBinding()]
     param(
         [string]$SourceRoot,
-        [string]$InstallDir = (Join-Path $env:ProgramFiles 'NexoraKit'),
+        [string]$InstallDir = (Get-CliInstallDir),
         [switch]$CreateDesktopShortcut
     )
 
+    [void](Remove-LegacyCliInstall)
     $src = if ($SourceRoot) { $SourceRoot } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
     $version = Get-NexoraKitVersion -RootPath $src
 
@@ -183,20 +250,20 @@ endlocal
     $psExe   = Join-Path -Path $env:SystemRoot -ChildPath 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $scArgs  = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$InstallDir\src\Main.ps1`" -GUI"
 
-    $startMenuLnk = Join-Path -Path ([Environment]::GetFolderPath('CommonPrograms')) -ChildPath 'NexoraKit.lnk'
+    $startMenuLnk = Join-Path -Path ([Environment]::GetFolderPath('CommonPrograms')) -ChildPath $script:CliShortcutName
     New-NexoraShortcut -ShortcutPath $startMenuLnk -TargetPath $psExe -Arguments $scArgs -WorkingDirectory $InstallDir -IconLocation $icoPath
 
     if ($CreateDesktopShortcut) {
-        $desktopLnk = Join-Path -Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) -ChildPath 'NexoraKit.lnk'
+        $desktopLnk = Join-Path -Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) -ChildPath $script:CliShortcutName
         New-NexoraShortcut -ShortcutPath $desktopLnk -TargetPath $psExe -Arguments $scArgs -WorkingDirectory $InstallDir -IconLocation $icoPath
     }
 
-    # Register in Settings > Apps > Installed apps
-    $uninstKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NexoraKit'
+    # Register in Settings > Apps > Installed apps (separate from the desktop app's entry)
+    $uninstKey = $script:CliUninstallKey
     if (-not (Test-Path -LiteralPath $uninstKey)) { New-Item -Path $uninstKey -Force | Out-Null }
     $uninstCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$InstallDir\Uninstall.ps1`""
 
-    Set-ItemProperty -LiteralPath $uninstKey -Name 'DisplayName'     -Value 'NexoraKit' -Type String
+    Set-ItemProperty -LiteralPath $uninstKey -Name 'DisplayName'     -Value 'NexoraKit Command Line' -Type String
     Set-ItemProperty -LiteralPath $uninstKey -Name 'Publisher'       -Value 'NexoraOne Solution' -Type String
     Set-ItemProperty -LiteralPath $uninstKey -Name 'DisplayVersion'  -Value $version -Type String
     Set-ItemProperty -LiteralPath $uninstKey -Name 'DisplayIcon'     -Value $icoPath -Type String
@@ -287,7 +354,7 @@ function Test-UpdateAvailable {
 function Invoke-SelfUpdate {
     [CmdletBinding()]
     param(
-        [string]$InstallDir = (Join-Path $env:ProgramFiles 'NexoraKit')
+        [string]$InstallDir = (Get-CliInstallDir)
     )
 
     $info = Test-UpdateAvailable -RootPath $InstallDir -Force
@@ -331,7 +398,9 @@ Export-ModuleMember -Function @(
     'Get-SettingsFilePath',
     'Get-NexoraKitSettings',
     'Save-NexoraKitSettings',
+    'Get-CliInstallDir',
     'Test-NexoraKitInstalled',
+    'Remove-LegacyCliInstall',
     'New-NexoraShortcut',
     'Install-NexoraKitOnPC',
     'Compare-SemVer',
