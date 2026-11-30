@@ -74,12 +74,14 @@ foreach ($iso in $isos) {
     if ($null -eq $iso.minUsbGB -or [int]$iso.minUsbGB -lt 1) {
         throw "ISO '$($iso.id)' must have minUsbGB >= 1."
     }
-    if ($iso.PSObject.Properties['downloadPage'] -and $iso.downloadPage) {
-        if ([string]::IsNullOrWhiteSpace($iso.officialDomain)) {
-            throw "ISO '$($iso.id)' has downloadPage but is missing officialDomain."
-        }
-        if (-not (Test-OfficialDomainUrl -Url $iso.downloadPage -OfficialDomain $iso.officialDomain)) {
-            throw "ISO '$($iso.id)' downloadPage '$($iso.downloadPage)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+    foreach ($pageProperty in @('downloadPage', 'checksumPage')) {
+        if ($iso.PSObject.Properties[$pageProperty] -and $iso.$pageProperty) {
+            if ([string]::IsNullOrWhiteSpace($iso.officialDomain)) {
+                throw "ISO '$($iso.id)' has $pageProperty but is missing officialDomain."
+            }
+            if (-not (Test-OfficialDomainUrl -Url $iso.$pageProperty -OfficialDomain $iso.officialDomain)) {
+                throw "ISO '$($iso.id)' $pageProperty '$($iso.$pageProperty)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+            }
         }
     }
 }

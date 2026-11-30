@@ -24,6 +24,14 @@ Describe 'ISO Library Catalog (catalog/isos.json)' {
         }
     }
 
+    It 'ensures every checksumPage matches its officialDomain over HTTPS' {
+        foreach ($iso in $isos) {
+            if ($iso.PSObject.Properties['checksumPage'] -and $iso.checksumPage) {
+                (Test-OfficialDomainUrl -Url $iso.checksumPage -OfficialDomain $iso.officialDomain) | Should Be $true
+            }
+        }
+    }
+
     It 'covers all required OS groups including Windows, Legacy, Tiny11, Rescue, Linux, macOS, and Raspberry Pi' {
         $groups = @($isos | ForEach-Object { $_.group } | Select-Object -Unique)
         foreach ($g in @('windows', 'windows-legacy', 'windows-lite', 'rescue', 'linux', 'macos', 'raspberrypi')) {
