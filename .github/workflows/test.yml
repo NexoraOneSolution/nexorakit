@@ -18,6 +18,8 @@ jobs:
           Import-Module Pester -RequiredVersion 3.4.0 -Force
           $res = Invoke-Pester -Path ./tests -PassThru
           if ($res.FailedCount -gt 0) { exit 1 }
+          # Tests run child processes that exit 1 on purpose; only the test result decides the step.
+          exit 0
 
   workers-test:
     runs-on: ubuntu-latest
