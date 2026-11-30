@@ -321,7 +321,7 @@ function Set-PowerPlanMode {
         [string]$Plan
     )
 
-    # Built-in aliases work on every Windows language and edition.
+    # Windows aliases: SCHEME_MAX is Power Saver; SCHEME_MIN is High Performance.
     $alias = @{ 'Saver' = 'SCHEME_MAX'; 'Balanced' = 'SCHEME_BALANCED'; 'High' = 'SCHEME_MIN' }
     $target = $alias[$Plan]
 
