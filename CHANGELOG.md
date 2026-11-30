@@ -5,6 +5,21 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.4.0...v1.5.0) (2026-11-30)
+
+
+### Features
+
+* **app,engine:** add printer tools and maintenance launcher ([#39](https://github.com/NexoraOneSolution/nexorakit/issues/39)) ([d0d8acf](https://github.com/NexoraOneSolution/nexorakit/commit/d0d8acf1533ea341b0508d1acf6c2cc30bc8127b))
+* **app:** app details panel and best-source badge ([#34](https://github.com/NexoraOneSolution/nexorakit/issues/34)) ([bafe9b9](https://github.com/NexoraOneSolution/nexorakit/commit/bafe9b9e8150304fe117c603f95bc6c17037c907))
+* **app:** enrich Home page with live PC stats and quick-launch tiles ([#45](https://github.com/NexoraOneSolution/nexorakit/issues/45)) ([925ad03](https://github.com/NexoraOneSolution/nexorakit/commit/925ad03d8817d1a49ce22f4d3c13604a9dbf1f52))
+* **profile:** PC profile export and import (.nkprofile) ([#41](https://github.com/NexoraOneSolution/nexorakit/issues/41)) ([259b4ed](https://github.com/NexoraOneSolution/nexorakit/commit/259b4edb6d920cb607f1dd0d7271f8546fbc1428))
+
+
+### Bug Fixes
+
+* **app:** strip Windows UNC prefix for engine and fix mini monitor ([#44](https://github.com/NexoraOneSolution/nexorakit/issues/44)) ([67580aa](https://github.com/NexoraOneSolution/nexorakit/commit/67580aa8e90ccc2741c6c7a63b9d4a67351fe109))
+
 ## [1.4.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.3.0...v1.4.0) (2026-11-30)
 
 

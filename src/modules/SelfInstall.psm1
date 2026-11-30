@@ -48,6 +48,8 @@ function Get-NexoraKitSettings {
         Theme           = 'Dark'
         AutoUpdateCheck = $true
         LastUpdateCheck = ''
+        StartPage       = 'home'
+        HiddenPages     = @()
     }
 
     if (-not (Test-Path -LiteralPath $file)) {
@@ -60,6 +62,8 @@ function Get-NexoraKitSettings {
             Theme           = if ($obj.Theme) { $obj.Theme } else { 'Dark' }
             AutoUpdateCheck = if ($null -ne $obj.AutoUpdateCheck) { [bool]$obj.AutoUpdateCheck } else { $true }
             LastUpdateCheck = if ($obj.LastUpdateCheck) { $obj.LastUpdateCheck } else { '' }
+            StartPage       = if ($obj.PSObject.Properties['StartPage'] -and $obj.StartPage) { $obj.StartPage } else { 'home' }
+            HiddenPages     = if ($obj.PSObject.Properties['HiddenPages'] -and $null -ne $obj.HiddenPages) { @($obj.HiddenPages) } else { @() }
         }
     } catch {
         return $defaults
