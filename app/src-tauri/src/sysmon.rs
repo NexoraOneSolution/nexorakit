@@ -242,11 +242,6 @@ pub fn toggle_mini_monitor(app: AppHandle) -> Result<bool, String> {
         .always_on_top(true)
         .skip_taskbar(true)
         .focused(false);
-    // Rounded, see-through corners (macOS would need the private-API feature, so it stays square there).
-    #[cfg(not(target_os = "macos"))]
-    {
-        builder = builder.transparent(true);
-    }
     if let Ok(Some(mon)) = app.primary_monitor() {
         let scale = mon.scale_factor();
         let size = mon.size();
