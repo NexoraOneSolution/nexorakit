@@ -87,15 +87,15 @@
       {#if os === 'windows'}
         <div class="modes" role="radiogroup" aria-label="Power mode">
           {#each modes as m (m.id)}
-            {@const on = power.data?.plan === m.id}
+            {@const on = !power.loading && !power.error && power.data?.plan === m.id}
             <button role="radio" aria-checked={on} class:on disabled={engine.running} onclick={() => engine.startTool('power.plan', { plan: m.id }, `Switching to ${m.label}`)}>
               <Icon name={m.icon} size={18} /><b>{m.label}</b><span class="muted small">{m.hint}</span>
             </button>
           {/each}
         </div>
         {#if power.error}<p class="err small">Could not read the active power plan: {power.error}</p>
-        {:else if !power.data}<p class="muted small">Reading the active power plan…</p>{/if}
-        {#if power.data?.plan === 'Custom'}<p class="muted small">A custom power plan is active.</p>{/if}
+        {:else if !power.data || power.loading}<p class="muted small">Reading the active power plan…</p>{/if}
+        {#if !power.loading && !power.error && power.data?.plan === 'Custom'}<p class="muted small">A custom power plan is active.</p>{/if}
       {:else}
         <p class="muted small">Change power modes in your system settings on {os === 'macos' ? 'macOS (Low Power Mode)' : 'Linux (power profiles)'}.</p>
       {/if}

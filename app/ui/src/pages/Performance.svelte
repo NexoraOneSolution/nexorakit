@@ -63,7 +63,7 @@
     <h3><Icon name="rocket" size={16} /> Power plan</h3>
     {#if power.error}
       <p class="err">Could not read the active power plan: {power.error}</p>
-    {:else if power.data?.plan}
+    {:else if power.data?.plan && !power.loading}
       <p class="muted small">Active plan: <b>{power.data.plan === 'High' ? 'High performance' : power.data.plan}</b></p>
     {:else}
       <p class="muted small">Reading the active Windows power plan…</p>
@@ -71,7 +71,7 @@
     <div class="plans" role="radiogroup" aria-label="Power plan">
       {#each plans as p (p.id)}
         <button role="radio" aria-checked={plan === p.id} class:on={plan === p.id} onclick={() => (plan = p.id)}>
-          <b>{p.label}{#if power.data?.plan === p.id}<span class="active-plan">Active</span>{/if}</b><span class="muted small">{p.hint}</span>
+          <b>{p.label}{#if !power.loading && power.data?.plan === p.id}<span class="active-plan">Active</span>{/if}</b><span class="muted small">{p.hint}</span>
         </button>
       {/each}
     </div>
