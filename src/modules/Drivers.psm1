@@ -1,10 +1,12 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit Driver Backup & Restore Module.
 .DESCRIPTION
     Exports third-party drivers via pnputil, restores drivers from a backup
     folder, and opens Windows Update optional driver updates.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Export-DriversBackup {
     [CmdletBinding()]
@@ -20,7 +22,7 @@ function Export-DriversBackup {
         New-Item -ItemType Directory -Path $DestinationFolder -Force | Out-Null
     }
 
-    & pnputil.exe /export-driver * $DestinationFolder 2>&1 | Out-Null
+    [void](Invoke-NativeTool pnputil.exe @('/export-driver', '*', $DestinationFolder))
     $code = $LASTEXITCODE
     $infCount = @(Get-ChildItem -LiteralPath $DestinationFolder -Filter '*.inf' -Recurse -ErrorAction SilentlyContinue).Count
 
@@ -44,7 +46,7 @@ function Import-DriversRestore {
     }
 
     $pattern = Join-Path -Path $SourceFolder -ChildPath '*.inf'
-    & pnputil.exe /add-driver $pattern /subdirs /install 2>&1 | Out-Null
+    [void](Invoke-NativeTool pnputil.exe @('/add-driver', $pattern, '/subdirs', '/install'))
     $code = $LASTEXITCODE
 
     return [PSCustomObject]@{

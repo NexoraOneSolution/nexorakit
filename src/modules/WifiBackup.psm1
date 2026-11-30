@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit Encrypted Wi-Fi Profile Backup & Restore Module.
 .DESCRIPTION
@@ -7,6 +7,8 @@
     immediately deletes all plaintext XML files. Restores by decrypting to a
     temporary folder, importing via netsh, and cleaning up.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Protect-WifiPayload {
     [CmdletBinding()]
@@ -108,7 +110,7 @@ function Export-WifiProfilesEncrypted {
     New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 
     try {
-        & netsh.exe wlan export profile key=clear folder="$tmpDir" 2>&1 | Out-Null
+        [void](Invoke-NativeTool netsh.exe @('wlan', 'export', 'profile', 'key=clear', "folder=$tmpDir"))
         $xmlFiles = @(Get-ChildItem -LiteralPath $tmpDir -Filter '*.xml' -File)
         if ($xmlFiles.Count -eq 0) {
             return [PSCustomObject]@{ Success = $false; ProfileCount = 0; Message = 'No Wi-Fi profiles found on this PC.' }
@@ -165,7 +167,7 @@ function Import-WifiProfilesEncrypted {
         foreach ($p in $profiles) {
             $xmlPath = Join-Path -Path $tmpDir -ChildPath $p.FileName
             $p.Xml | Set-Content -LiteralPath $xmlPath -Encoding UTF8
-            & netsh.exe wlan add profile filename="$xmlPath" 2>&1 | Out-Null
+            [void](Invoke-NativeTool netsh.exe @('wlan', 'add', 'profile', "filename=$xmlPath"))
             if ($LASTEXITCODE -eq 0) { $imported++ }
         }
 
