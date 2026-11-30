@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
+foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'Profile', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -179,6 +179,22 @@ try {
         'journal.list' {
             Send-Event -Type 'data' -Data @(Get-JournalEntryList | Where-Object { $_ } | Select-Object -Last 100)
         }
+        'apps.installed' {
+            Send-Event -Type 'data' -Data @(Get-NexoraInstalledApps -RootPath $RootDir)
+        }
+        'apps.updates' {
+            Send-Event -Type 'data' -Data @(Get-NexoraAppUpdates -RootPath $RootDir)
+        }
+        'drivers.list' {
+            Send-Event -Type 'data' -Data @(Get-NexoraDriverInventory)
+        }
+        'drivers.problems' {
+            Send-Event -Type 'data' -Data @(Get-NexoraDriverProblems)
+        }
+        'profile.inspect' {
+            $folder = Get-ArgPath 'folder' -MustExist -Folder
+            Send-Event -Type 'data' -Data (Get-PCProfileManifest -ProfileDir $folder)
+        }
 
         # ================= debloat / privacy / tweaks =================
         'tweaks.apply' {
@@ -255,6 +271,23 @@ try {
             $ok = Invoke-Step -Id 'onedrive' -Label 'Removing OneDrive' -Index 0 -Total 1 -Action { Remove-OneDriveClient }
             Complete-Batch -Results @($ok) -What 'OneDrive removal'
         }
+        'apps.update' {
+            $ids = Get-ArgIds 'ids'
+            $r = Update-NexoraApps -Ids $ids -RootPath $RootDir
+            $batchResults = @()
+            $index = 0
+            foreach ($item in $r.Results) {
+                $status = if ($item.Success) { 'OK' } else { 'Failed' }
+                Send-Event -Type 'result' -Status $status -Progress ([int][math]::Round((($index + 1) / [math]::Max(1, $r.Results.Count)) * 100)) -AppId $item.Id -Message $item.Message
+                $batchResults += [bool]$item.Success
+                $index++
+            }
+            Complete-Batch -Results $batchResults -What 'App updates'
+        }
+        'apps.updateAll' {
+            $r = Update-AllNexoraApps
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
+        }
 
         # ================= performance =================
         'power.plan' {
@@ -326,6 +359,21 @@ try {
             $folder = Get-ArgPath 'folder'
             $ok = Invoke-Step -Id 'drivers' -Label 'Backing up drivers' -Index 0 -Total 1 -Action { Export-DriversBackup -DestinationFolder $folder }
             Complete-Batch -Results @($ok) -What 'Driver backup'
+        }
+        'drivers.scanUpdates' {
+            $updates = @(Get-NexoraDriverUpdates)
+            Send-Event -Type 'data' -Data ([PSCustomObject]@{ updates = $updates })
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message "Found $($updates.Count) available driver updates."
+        }
+        'drivers.installUpdates' {
+            $ids = Get-ArgIds 'ids' -Max 100
+            New-SafetyRestorePoint
+            $ok = Invoke-Step -Id 'drivers' -Label "Installing $($ids.Count) driver update(s)" -Index 0 -Total 1 -Action { Install-NexoraDriverUpdates -Ids $ids }
+            Complete-Batch -Results @($ok) -What 'Driver updates'
+        }
+        'drivers.rescan' {
+            $ok = Invoke-Step -Id 'drivers' -Label 'Scanning for hardware changes' -Index 0 -Total 1 -Action { Invoke-NexoraDriverRescan }
+            Complete-Batch -Results @($ok) -What 'Device rescan'
         }
         'drivers.restore' {
             $folder = Get-ArgPath 'folder' -MustExist -Folder
@@ -421,6 +469,55 @@ try {
         'report.support' {
             $r = New-SupportBundleZip
             Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -Message $r.Message -Data ([PSCustomObject]@{ path = $r.Path })
+        }
+        'profile.export' {
+            $folder = Get-ArgPath 'folder'
+            $pw = Get-ArgString 'password' -MaxLength 256
+            if ($pw -and $pw.Length -lt 8) { throw 'The password must be at least 8 characters.' }
+            $settings = Get-Arg 'settings'
+            Send-Event -Type 'progress' -Status 'Running' -Progress 20 -Message 'Exporting PC profile...'
+            $r = Export-PCProfile -ProfileDir $folder -WifiPassword $pw -Settings $settings
+            if (-not $r.Success) { Send-Event -Type 'result' -Status 'Failed' -Progress 100 -Message $r.Message; exit 1 }
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message -Data ([PSCustomObject]@{ path = $r.ProfileDir; partCount = $r.PartCount })
+        }
+        'profile.import' {
+            $folder = Get-ArgPath 'folder' -MustExist -Folder
+            $parts = Get-ArgIds 'parts' -Max 20
+            $pw = if ($parts -contains 'wifi') { Get-ArgPassword 'password' } else { Get-ArgString 'password' -MaxLength 256 }
+            New-SafetyRestorePoint
+            Send-Event -Type 'progress' -Status 'Running' -Progress 20 -Message 'Verifying SHA-256 hashes and importing profile...'
+            $r = Import-PCProfile -ProfileDir $folder -Parts $parts -WifiPassword $pw -RootDir $RootDir
+            if (-not $r.Success) { Send-Event -Type 'result' -Status 'Failed' -Progress 100 -Message $r.Message; exit 1 }
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message -Data ([PSCustomObject]@{ applied = $r.Applied; settings = $r.Settings })
+        }
+
+        # ================= printers =================
+        'printers.list' {
+            Send-Event -Type 'data' -Progress 100 -Data @(Get-PrinterInventory)
+        }
+        'printers.clearQueue' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-clear' -Label "Clearing print queue for $name" -Index 0 -Total 1 -Action { Clear-PrinterQueue -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Clear print queue'
+        }
+        'printers.testPage' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-test' -Label "Sending test page to $name" -Index 0 -Total 1 -Action { Send-PrinterTestPage -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Print test page'
+        }
+        'printers.setDefault' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-default' -Label "Setting $name as default printer" -Index 0 -Total 1 -Action { Set-DefaultPrinterByName -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Set default printer'
+        }
+        'printers.maintenance' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            $ok = Invoke-Step -Id 'printer-maint' -Label "Opening maintenance for $name" -Index 0 -Total 1 -Action { Open-PrinterMaintenanceTab -PrinterName $name }
+            Complete-Batch -Results @($ok) -What 'Printer maintenance'
         }
         default { throw "Unknown tool '$Tool'." }
     }

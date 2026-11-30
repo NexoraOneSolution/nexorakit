@@ -38,15 +38,15 @@
 </div>
 
 <style>
-  :global(html.mm-view), :global(html.mm-view body) { background: transparent !important; overflow: hidden; }
+  :global(html.mm-view), :global(html.mm-view body) { background: #0c0c0e !important; overflow: hidden; margin: 0; }
   .mm {
     height: 100vh; box-sizing: border-box; padding: 8px 10px; display: grid; gap: 3px; align-content: start;
-    background: rgb(12 12 14 / 0.92); color: #f2f2f2; border: 1px solid rgb(255 255 255 / 0.08); border-radius: 12px;
+    background: #0c0c0e; color: #f2f2f2; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 8px;
     font: 12px/1.3 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; cursor: grab; user-select: none;
   }
   .top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #bdbdbd; margin-bottom: 2px; }
   .top img { border-radius: 3px; }
-  .top button { margin-left: auto; width: 18px; height: 18px; border: 0; border-radius: 4px; background: transparent; color: #9a9a9a; font-size: 14px; line-height: 1; cursor: pointer; }
+  .top button { margin-left: auto; width: 22px; height: 22px; border: 0; border-radius: 4px; background: rgb(255 255 255 / 0.08); color: #e5e5e5; font-size: 15px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
   .top button:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
   .row { display: flex; justify-content: space-between; align-items: baseline; }
   .row span { color: #9a9a9a; }
