@@ -149,7 +149,7 @@ function Get-NexoraSystemInventory {
     $activePlans = @($plans | Where-Object { $_.IsActive -eq $true } | ForEach-Object { [string]$_.ElementName })
     $powerItems = @()
     if ($activePlans.Count -gt 0) { $powerItems += [PSCustomObject]@{ label = 'Active power plan'; value = ($activePlans -join ', ') } }
-    $powerItems += $batteryItems | ForEach-Object { [PSCustomObject]@{ label = 'Battery'; value = ('{0} — {1}%' -f $_.status, $_.estimatedChargeRemaining) } }
+    $powerItems += $batteryItems | ForEach-Object { [PSCustomObject]@{ label = 'Battery'; value = ('{0} - {1}%' -f $_.status, $_.estimatedChargeRemaining) } }
 
     $driverItems = @()
     foreach ($item in $problemDevices) {
