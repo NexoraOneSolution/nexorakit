@@ -388,8 +388,8 @@ fn decode_query_output(stdout: &[u8], stderr: &[u8], exit_code: Option<i32>) -> 
         detail
     };
     match (exit_code, detail.is_empty()) {
-        (Some(code), false) => Err(format!("PowerShell engine exited with code {code}: {detail}")),
-        (Some(code), true) if code != 0 => Err(format!("PowerShell engine exited with code {code} without returning data.")),
+        (Some(code), false) => Err(format!("PowerShell engine failed (exit code {code}): {detail}")),
+        (Some(code), true) if code != 0 => Err(format!("PowerShell engine failed (exit code {code}) without returning data.")),
         (_, false) => Err(format!("The engine returned no data. PowerShell reported: {detail}")),
         (_, true) => Err("The engine returned no data (PowerShell exited without a data event).".into()),
     }
