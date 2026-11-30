@@ -71,7 +71,7 @@
     <div class="plans" role="radiogroup" aria-label="Power plan">
       {#each plans as p (p.id)}
         <button role="radio" aria-checked={plan === p.id} class:on={plan === p.id} onclick={() => (plan = p.id)}>
-          <b>{p.label}{#if !power.loading && power.data?.plan === p.id}<span class="active-plan">Active</span>{/if}</b><span class="muted small">{p.hint}</span>
+          <b>{p.label}{#if !power.loading && !power.error && power.data?.plan === p.id}<span class="active-plan">Active</span>{/if}</b><span class="muted small">{p.hint}</span>
         </button>
       {/each}
     </div>
