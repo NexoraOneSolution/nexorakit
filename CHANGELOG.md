@@ -5,6 +5,18 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.2.0...v1.3.0) (2026-11-30)
+
+
+### Features
+
+* **app:** v1.3 desktop core - dashboard, mini monitor, power modes, NexoraOne Kit brand ([#18](https://github.com/NexoraOneSolution/nexorakit/issues/18)) ([817dad7](https://github.com/NexoraOneSolution/nexorakit/commit/817dad7f5f63164927048f07cdb04b00186bb906))
+
+
+### Bug Fixes
+
+* **engine:** installs and tools failed when run from the desktop app ([#17](https://github.com/NexoraOneSolution/nexorakit/issues/17)) ([7c91d31](https://github.com/NexoraOneSolution/nexorakit/commit/7c91d31d4833768333578fbd22532b1cf35bd118))
+
 ## [1.2.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.1.0...v1.2.0) (2026-11-29)
 
 
