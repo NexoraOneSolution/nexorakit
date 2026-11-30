@@ -101,5 +101,5 @@ export default defineConfig({
   plugins: [svelte(), bundleCatalogIcons(), devCatalog()],
   clearScreen: false,
   server: { port: 5173, strictPort: true },
-  build: { target: 'es2021', minify: 'esbuild', sourcemap: false, chunkSizeWarningLimit: 600 }
+  build: { target: 'es2021', sourcemap: false, chunkSizeWarningLimit: 600 }
 });
