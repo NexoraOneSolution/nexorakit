@@ -2,13 +2,20 @@
 //! Read-only: nothing here changes the system.
 
 use serde::Serialize;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use sysinfo::{Components, Disks, Networks, ProcessesToUpdate, System};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
+/// Holds the monitor state, created lazily on a background thread.
+///
+/// IMPORTANT (v1.3.0 startup crash): never create sysinfo objects on the main thread.
+/// On Windows, `Components` talks to WMI, which initialises COM as multi-threaded (MTA) on the
+/// calling thread. The main thread must stay single-threaded (STA) for WebView2, otherwise the
+/// window cannot be created and the app aborts at start (0xc0000409).
+#[derive(Default)]
 pub struct SysMon {
-    inner: Mutex<SysMonInner>,
+    inner: Arc<Mutex<Option<SysMonInner>>>,
 }
 
 struct SysMonInner {
@@ -19,19 +26,17 @@ struct SysMonInner {
     last_net: Instant,
 }
 
-impl Default for SysMon {
-    fn default() -> Self {
+impl SysMonInner {
+    fn new() -> Self {
         let mut sys = System::new();
         sys.refresh_cpu_usage();
         sys.refresh_memory();
         Self {
-            inner: Mutex::new(SysMonInner {
-                sys,
-                networks: Networks::new_with_refreshed_list(),
-                disks: Disks::new_with_refreshed_list(),
-                components: Components::new_with_refreshed_list(),
-                last_net: Instant::now(),
-            }),
+            sys,
+            networks: Networks::new_with_refreshed_list(),
+            disks: Disks::new_with_refreshed_list(),
+            components: Components::new_with_refreshed_list(),
+            last_net: Instant::now(),
         }
     }
 }
@@ -71,12 +76,21 @@ pub struct Snapshot {
 }
 
 /// `light` = mini monitor: skips disks and processes to keep CPU use minimal.
+/// Runs on a blocking worker thread (never the main/UI thread, see `SysMon`).
 #[tauri::command]
-pub fn system_snapshot(state: State<'_, SysMon>, light: Option<bool>) -> Result<Snapshot, String> {
+pub async fn system_snapshot(state: State<'_, SysMon>, light: Option<bool>) -> Result<Snapshot, String> {
+    let inner = state.inner.clone();
     let light = light.unwrap_or(false);
-    let mut m = state.inner.lock().map_err(|e| e.to_string())?;
-    let m = &mut *m;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut guard = inner.lock().map_err(|e| e.to_string())?;
+        let m = guard.get_or_insert_with(SysMonInner::new);
+        Ok(take_snapshot(m, light))
+    })
+    .await
+    .map_err(|e| format!("System monitor failed: {e}"))?
+}
 
+fn take_snapshot(m: &mut SysMonInner, light: bool) -> Snapshot {
     m.sys.refresh_cpu_usage();
     m.sys.refresh_memory();
 
@@ -147,7 +161,7 @@ pub fn system_snapshot(state: State<'_, SysMon>, light: Option<bool>) -> Result<
         procs.truncate(6);
         snap.processes = procs;
     }
-    Ok(snap)
+    snap
 }
 
 fn cpus_len(sys: &System) -> usize {
@@ -171,8 +185,15 @@ pub struct BatteryInfo {
     pub model: Option<String>,
 }
 
+/// Battery details, read on a worker thread (keeps the UI thread free).
 #[tauri::command]
-pub fn battery_info() -> BatteryInfo {
+pub async fn battery_info() -> Result<BatteryInfo, String> {
+    tauri::async_runtime::spawn_blocking(read_battery)
+        .await
+        .map_err(|e| format!("Battery read failed: {e}"))
+}
+
+fn read_battery() -> BatteryInfo {
     use starship_battery::units::{energy::watt_hour, power::watt, ratio::percent as pct, time::second};
     let first = starship_battery::Manager::new()
         .ok()
