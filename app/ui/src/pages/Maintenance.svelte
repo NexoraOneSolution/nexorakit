@@ -133,6 +133,7 @@
           </button>
         </div>
       </div>
+      <p class="muted small">Close the printer window to finish the maintenance action.</p>
       {#if printersQ.loading}
         <p class="muted small">Checking installed printers…</p>
       {:else if printersQ.error}
