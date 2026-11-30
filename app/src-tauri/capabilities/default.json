@@ -3,8 +3,7 @@
   "identifier": "default",
   "description": "NexoraKit: only allowlisted Rust commands, signed updates, restart after update, OS file dialogs, revealing generated reports in Explorer and opening https links. No shell or filesystem access from the UI.",
   "windows": [
-    "main",
-    "monitor"
+    "main"
   ],
   "permissions": [
     "core:default",
