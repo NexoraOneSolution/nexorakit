@@ -103,12 +103,22 @@ fn app_catalog(app: &AppHandle) -> Result<Vec<Value>, String> {
 }
 
 #[cfg(all(not(windows), target_os = "macos"))]
+fn brew_path() -> Result<PathBuf, String> {
+    ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+        .iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
+        .ok_or_else(|| "Homebrew is not installed (https://brew.sh).".into())
+}
+
+#[cfg(all(not(windows), target_os = "macos"))]
 fn native_app_query(app: &AppHandle, tool: &str) -> Result<Value, String> {
     let catalog = app_catalog(app)?;
+    let brew = brew_path()?;
     let output = if tool == "apps.installed" {
-        Command::new("brew").args(["info", "--json=v2", "--installed"]).output()
+        Command::new(&brew).args(["info", "--json=v2", "--installed"]).output()
     } else {
-        Command::new("brew").args(["outdated", "--json=v2"]).output()
+        Command::new(&brew).args(["outdated", "--json=v2"]).output()
     }.map_err(|e| format!("Could not run Homebrew: {e}"))?;
     if !output.status.success() { return Err("Homebrew could not read app inventory. Check that Homebrew is installed.".into()); }
     let data: Value = serde_json::from_slice(&output.stdout).map_err(|e| format!("Homebrew returned invalid JSON: {e}"))?;
@@ -121,9 +131,8 @@ fn native_app_query(app: &AppHandle, tool: &str) -> Result<Value, String> {
                 let installed = item.get("installed_versions").and_then(Value::as_array).and_then(|v| v.first()).and_then(Value::as_str)
                     .or_else(|| item.get("installed").and_then(Value::as_array).and_then(|v| v.first()).and_then(|v| v.get("version")).and_then(Value::as_str))
                     .or_else(|| if collection == "casks" { item.get("version").and_then(Value::as_str) } else { None }).unwrap_or("");
-                let version = item.get("current_version").and_then(Value::as_str).unwrap_or(installed);
                 rows.push(json!({"name": item.get("name").and_then(Value::as_str).unwrap_or(package), "version": installed, "availableVersion": item.get("current_version").and_then(Value::as_str), "source":"Homebrew", "wingetId":package, "catalogId":catalog_item.and_then(|v| v.get("id")).and_then(Value::as_str)}));
-                if tool == "apps.installed" { if let Some(row) = rows.last_mut() { row["version"] = json!(version); if let Some(object) = row.as_object_mut() { object.remove("availableVersion"); } } }
+                if tool == "apps.installed" { if let Some(row) = rows.last_mut() { if let Some(object) = row.as_object_mut() { object.remove("availableVersion"); } } }
             }
         }
     }
@@ -153,7 +162,8 @@ fn native_app_query(_app: &AppHandle, _tool: &str) -> Result<Value, String> { Er
 
 #[cfg(all(not(windows), target_os = "macos"))]
 fn native_app_update_command(app: &AppHandle, tool: &str, args: &Value) -> Result<Command, String> {
-    if tool == "apps.updateAll" { let mut cmd = Command::new("brew"); cmd.args(["upgrade", "--greedy"]); return Ok(cmd); }
+    let brew = brew_path()?;
+    if tool == "apps.updateAll" { let mut cmd = Command::new(brew); cmd.args(["upgrade", "--greedy"]); return Ok(cmd); }
     let ids = args.get("ids").and_then(Value::as_array).ok_or("Choose apps to update.")?;
     let catalog = app_catalog(app)?;
     let mut packages = Vec::new();
@@ -164,7 +174,7 @@ fn native_app_update_command(app: &AppHandle, tool: &str, args: &Value) -> Resul
         packages.push(entry.get("brew").and_then(Value::as_str).ok_or("App has no approved Homebrew package id.")?.to_owned());
     }
     if packages.is_empty() { return Err("Choose at least one app to update.".into()); }
-    let mut cmd = Command::new("brew"); cmd.args(["upgrade", "--greedy"]).args(packages); Ok(cmd)
+    let mut cmd = Command::new(brew); cmd.args(["upgrade", "--greedy"]).args(packages); Ok(cmd)
 }
 
 #[cfg(all(not(windows), target_os = "linux"))]
@@ -337,7 +347,9 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
     let payload = validate_tool_args(&query_args)?;
     #[cfg(not(windows))]
     if tool == "apps.installed" || tool == "apps.updates" {
-        return native_app_query(&app, &tool);
+        return tauri::async_runtime::spawn_blocking(move || native_app_query(&app, &tool))
+            .await
+            .map_err(|e| e.to_string())?;
     }
     let mut cmd = bridge_command(&app, &tool)?;
     tauri::async_runtime::spawn_blocking(move || {

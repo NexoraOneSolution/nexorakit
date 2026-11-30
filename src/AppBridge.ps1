@@ -264,7 +264,15 @@ try {
         'apps.update' {
             $ids = Get-ArgIds 'ids'
             $r = Update-NexoraApps -Ids $ids -RootPath $RootDir
-            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
+            $batchResults = @()
+            $index = 0
+            foreach ($item in $r.Results) {
+                $status = if ($item.Success) { 'OK' } else { 'Failed' }
+                Send-Event -Type 'result' -Status $status -Progress ([int][math]::Round((($index + 1) / [math]::Max(1, $r.Results.Count)) * 100)) -AppId $item.Id -Message $item.Message
+                $batchResults += [bool]$item.Success
+                $index++
+            }
+            Complete-Batch -Results $batchResults -What 'App updates'
         }
         'apps.updateAll' {
             $r = Update-AllNexoraApps

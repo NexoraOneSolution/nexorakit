@@ -11,7 +11,7 @@ function ConvertFrom-WingetTable {
         }
         if ($line -match '^\s*-{3,}') { continue }
         if ($line -match '^\s*$' -or $line -match '^\s*\d+\s+upgrades? available') { continue }
-        if ($line -match '^\s*(.*?)\s{2,}([A-Za-z0-9][A-Za-z0-9._-]*)\s{2,}(\S+)(?:\s{2,}(\S+))?(?:\s{2,}(\S+))?\s*$') {
+        if ($line -match '^\s*(.*?)\s{2,}([A-Za-z0-9][A-Za-z0-9._+-]*)\s{2,}(\S+)(?:\s{2,}(\S+))?(?:\s{2,}(\S+))?\s*$') {
             $rows += [PSCustomObject]@{ Name = $matches[1].Trim(); Id = $matches[2]; Version = $matches[3]; Available = $matches[4]; Source = $matches[5] }
         }
     }
@@ -84,11 +84,21 @@ function Update-NexoraApps {
         if (-not $known.ContainsKey($id)) { throw "App '$id' is not in the approved catalog." }
     }
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw 'Windows Package Manager (winget) is not available.' }
+    $results = @()
     foreach ($id in $Ids) {
-        $r = Invoke-NativeTool winget.exe @('upgrade', '--id', $known[$id], '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
-        if ($r.ExitCode -ne 0) { throw "Could not update $id (winget exit code $($r.ExitCode))." }
+        try {
+            $r = Invoke-NativeTool winget.exe @('upgrade', '--id', $known[$id], '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+            if ($r.ExitCode -eq 0) {
+                $results += [PSCustomObject]@{ Id = $id; Success = $true; Message = "Updated $id." }
+            } else {
+                $results += [PSCustomObject]@{ Id = $id; Success = $false; Message = "Could not update $id (winget exit code $($r.ExitCode))." }
+            }
+        } catch {
+            $results += [PSCustomObject]@{ Id = $id; Success = $false; Message = "Could not update ${id}: $($_.Exception.Message)" }
+        }
     }
-    return [PSCustomObject]@{ Success = $true; Message = "Updated $($Ids.Count) app(s)." }
+    $failed = @($results | Where-Object { -not $_.Success }).Count
+    return [PSCustomObject]@{ Success = ($failed -eq 0); Results = $results; Message = "Updated $($Ids.Count - $failed) of $($Ids.Count) app(s)." }
 }
 
 function Update-AllNexoraApps {
