@@ -87,13 +87,15 @@
       {#if os === 'windows'}
         <div class="modes" role="radiogroup" aria-label="Power mode">
           {#each modes as m (m.id)}
-            {@const on = power.data?.plan === m.id}
+            {@const on = !power.loading && !power.error && power.data?.plan === m.id}
             <button role="radio" aria-checked={on} class:on disabled={engine.running} onclick={() => engine.startTool('power.plan', { plan: m.id }, `Switching to ${m.label}`)}>
               <Icon name={m.icon} size={18} /><b>{m.label}</b><span class="muted small">{m.hint}</span>
             </button>
           {/each}
         </div>
-        {#if power.data?.plan === 'Custom'}<p class="muted small">A custom power plan is active.</p>{/if}
+        {#if power.error}<p class="err small">Could not read the active power plan: {power.error}</p>
+        {:else if !power.data || power.loading}<p class="muted small">Reading the active power plan…</p>{/if}
+        {#if !power.loading && !power.error && power.data?.plan === 'Custom'}<p class="muted small">A custom power plan is active.</p>{/if}
       {:else}
         <p class="muted small">Change power modes in your system settings on {os === 'macos' ? 'macOS (Low Power Mode)' : 'Linux (power profiles)'}.</p>
       {/if}
@@ -174,6 +176,7 @@
   .modes button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
   .modes button.on :global(.icon) { color: var(--accent); }
   .modes button:disabled { opacity: 0.6; cursor: not-allowed; }
+  .err { color: var(--danger); }
   .batt { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .cell { position: relative; width: 64px; height: 28px; border-radius: 6px; border: 2px solid var(--border-strong); padding: 2px; }
   .cell::after { content: ''; position: absolute; right: -6px; top: 8px; width: 4px; height: 8px; border-radius: 0 2px 2px 0; background: var(--border-strong); }

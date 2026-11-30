@@ -108,6 +108,8 @@
     "downloadPage": "https://www.system-rescue.org/Download/",
     "officialDomain": "system-rescue.org",
     "checksumPage": "https://www.system-rescue.org/Download/",
+    "downloadUrl": "https://fastly-cdn.system-rescue.org/releases/13.03/systemrescue-13.03-amd64.iso",
+    "downloadSha256": "b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
     "writeMode": "raw",
     "minUsbGB": 2,
     "notes": "Linux-based system recovery toolkit for repairing unbootable systems and recovering data. Choose the current release on the official page."
@@ -151,6 +153,8 @@
     "downloadPage": "https://ubuntu.com/download/desktop",
     "officialDomain": "ubuntu.com",
     "checksumPage": "https://releases.ubuntu.com/",
+    "downloadUrl": "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso",
+    "downloadSha256": "601e30fbf5d97759367c632e2c33630665039b7e2158fd068403da3ccf1bda1f",
     "writeMode": "raw",
     "minUsbGB": 8,
     "notes": "Choose an available Ubuntu release and edition on the official download page."

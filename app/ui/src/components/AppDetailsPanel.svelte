@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AppIcon from './AppIcon.svelte';
   import Icon from './Icon.svelte';
   import { catalog } from '../lib/catalog.svelte';
   import { engine } from '../lib/engine.svelte';
@@ -107,12 +108,15 @@
       onkeydown={handleKeydown}
     >
       <div class="drawer-head">
-        <div>
-          <span class="cat-pill">{app.category}</span>
-          <h2 id="app-detail-title">{app.name}</h2>
-          {#if app.publisher}
-            <p class="muted small">by {app.publisher}</p>
-          {/if}
+        <div class="app-heading">
+          <AppIcon app={app} size={48} />
+          <div class="app-heading-text">
+            <span class="cat-pill">{app.category}</span>
+            <h2 id="app-detail-title">{app.name}</h2>
+            {#if app.publisher}
+              <p class="muted small">by {app.publisher}</p>
+            {/if}
+          </div>
         </div>
         <button class="icon-btn" onclick={close} aria-label="Close app details">
           <Icon name="x" size={18} />
@@ -225,6 +229,13 @@
     align-items: flex-start;
     gap: 12px;
   }
+  .app-heading {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .app-heading-text { min-width: 0; }
   .drawer-head h2 {
     margin: 4px 0 2px;
     font-size: 20px;

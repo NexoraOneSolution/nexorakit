@@ -3,6 +3,7 @@ export interface CatalogApp {
   name: string;
   category: string;
   description?: string;
+  icon?: string;
   os?: string[];
   publisher?: string;
   homepage?: string;

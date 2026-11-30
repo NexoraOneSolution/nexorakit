@@ -69,7 +69,7 @@ impl EngineEvent {
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
     "power.current", "apps.installed", "apps.updates", "drivers.list", "drivers.problems", "printers.list",
-    "printers.diagnostics", "profile.inspect",
+    "printers.diagnostics", "profile.inspect", "isos.list",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
@@ -80,7 +80,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "drivers.backup", "drivers.restore", "drivers.optional", "drivers.scanUpdates", "drivers.installUpdates", "drivers.rescan",
     "printers.clearQueue", "printers.testPage", "printers.setDefault", "printers.maintenance",
     "wifi.backup", "wifi.restore",
-    "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.write", "usb.isoPage",
+    "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.write", "usb.isoPage", "isos.download",
     "license.setKey", "license.openActivation", "license.buy",
     "report.system", "report.battery", "report.support", "apps.update", "apps.updateAll",
 ];

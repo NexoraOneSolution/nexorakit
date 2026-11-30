@@ -5,6 +5,26 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1](https://github.com/NexoraOneSolution/nexorakit/compare/v1.7.0...v1.7.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **app:** avoid stale active power plan indicators ([7506412](https://github.com/NexoraOneSolution/nexorakit/commit/750641214a0b55bbb1f0fbc290d2edcea7bf1678))
+* **app:** clear stale power plan on query errors ([8b62a2c](https://github.com/NexoraOneSolution/nexorakit/commit/8b62a2c0bd9f066a5d62c210b4c29f62282240f3))
+* **app:** hide stale active plan on query error ([a0f6f70](https://github.com/NexoraOneSolution/nexorakit/commit/a0f6f70b0146aa286fe54c13e3b87aa189fcf8e3))
+* **app:** sync performance page with active power plan ([6d6ef66](https://github.com/NexoraOneSolution/nexorakit/commit/6d6ef66f85d40361032b971f8d902e8b5bb54702))
+* **app:** sync performance page with active power plan ([ff2c72b](https://github.com/NexoraOneSolution/nexorakit/commit/ff2c72b6f6e5cbd7c9e239effc9a1316e0f862d6))
+
+## [1.7.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.6.0...v1.7.0) (2026-11-30)
+
+
+### Features
+
+* **app:** USB maker v2 with ISO library ([#48](https://github.com/NexoraOneSolution/nexorakit/issues/48)) ([ade9b97](https://github.com/NexoraOneSolution/nexorakit/commit/ade9b978b4fb9fa7c3ffadf1ea05b219e16527fd))
+* **catalog:** add ISO library data (catalog/isos.json) ([#47](https://github.com/NexoraOneSolution/nexorakit/issues/47)) ([f0cca01](https://github.com/NexoraOneSolution/nexorakit/commit/f0cca01f015729ca25bef02990eaf949172eec6a))
+* **engine:** raw image write to USB with SHA-256 verification (usb.write) ([#32](https://github.com/NexoraOneSolution/nexorakit/issues/32)) ([305a14a](https://github.com/NexoraOneSolution/nexorakit/commit/305a14ac6049136b85086fd844aba09e801ef0bc))
+
 ## [1.6.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.5.0...v1.6.0) (2026-11-30)
 
 
