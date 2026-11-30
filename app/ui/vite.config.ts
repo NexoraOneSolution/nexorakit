@@ -1,10 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 
 const catalogDir = resolve(__dirname, '../../catalog');
+const catalogIconDir = resolve(catalogDir, 'icons');
 
 /** Browser preview only (`npm run dev` outside Tauri): serve the repo catalog. */
 function devCatalog(): Plugin {
@@ -12,6 +13,23 @@ function devCatalog(): Plugin {
     name: 'nexorakit-dev-catalog',
     apply: 'serve',
     configureServer(server) {
+      server.middlewares.use('/__catalog/icons', (req, res) => {
+        const fileName = (req.url ?? '').split('?')[0].replace(/^\/+/, '');
+        if (!/^[a-z0-9._-]+\.(png|svg)$/i.test(fileName)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        const filePath = resolve(catalogIconDir, fileName);
+        if (!existsSync(filePath)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        res.setHeader('Content-Type', extname(fileName).toLowerCase() === '.svg' ? 'image/svg+xml' : 'image/png');
+        res.end(readFileSync(filePath));
+      });
+
       server.middlewares.use('/__catalog', (req, res) => {
         const strip = (s: string) => s.replace(/^﻿/, '');
         let body = '[]';
@@ -45,8 +63,24 @@ function devCatalog(): Plugin {
   };
 }
 
+function bundleCatalogIcons(): Plugin {
+  return {
+    name: 'nexorakit-bundled-catalog-icons',
+    apply: 'build',
+    buildStart() {
+      for (const fileName of readdirSync(catalogIconDir).filter((file) => /\.(png|svg)$/i.test(file))) {
+        this.emitFile({
+          type: 'asset',
+          fileName: `catalog/icons/${fileName}`,
+          source: readFileSync(resolve(catalogIconDir, fileName))
+        });
+      }
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [svelte(), devCatalog()],
+  plugins: [svelte(), bundleCatalogIcons(), devCatalog()],
   clearScreen: false,
   server: { port: 5173, strictPort: true },
   build: { target: 'es2021', minify: 'esbuild', sourcemap: false, chunkSizeWarningLimit: 600 }
