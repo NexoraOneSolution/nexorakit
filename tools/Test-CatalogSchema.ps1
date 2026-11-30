@@ -39,3 +39,65 @@ foreach ($app in $catalog) {
 }
 
 Write-Host "Catalog schema & officialDomain check passed ($($catalog.Count) apps)." -ForegroundColor Green
+
+$isosPath = Join-Path $RootPath 'catalog\isos.json'
+if (-not (Test-Path -LiteralPath $isosPath -PathType Leaf)) {
+    throw "ISO catalog not found: $isosPath"
+}
+$isos = Get-Content -LiteralPath $isosPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($isos.Count -lt 15) {
+    throw "ISO catalog must contain at least 15 entries (found $($isos.Count))."
+}
+
+$validGroups = @('windows', 'windows-legacy', 'rescue', 'linux', 'macos', 'raspberrypi')
+$validModes = @('wim-copy', 'raw', 'none')
+$validCatalogModes = @('bring-your-own')
+$seenIsos = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+
+foreach ($iso in $isos) {
+    if (-not $seenIsos.Add($iso.id)) {
+        throw "Duplicate ISO ID found: $($iso.id)"
+    }
+    if ($iso.id -match '(?i)tiny\s*1[01]' -or $iso.name -match '(?i)\btiny\s*1[01]\b') {
+        throw "Disallowed unofficial ISO entry: $($iso.id)"
+    }
+    if ($iso.PSObject.Properties['mode'] -and $validCatalogModes -notcontains $iso.mode) {
+        throw "ISO '$($iso.id)' has disallowed mode '$($iso.mode)'. Only original bring-your-own images are allowed."
+    }
+    foreach ($flagName in @('modified', 'isModified')) {
+        if ($iso.PSObject.Properties[$flagName]) {
+            if (-not ($iso.$flagName -is [bool])) {
+                throw "ISO '$($iso.id)' must have boolean '$flagName'."
+            }
+            if ($iso.$flagName) {
+                throw "Disallowed modified ISO entry: $($iso.id)"
+            }
+        }
+    }
+    foreach ($req in @('id', 'name', 'group', 'writeMode')) {
+        if ([string]::IsNullOrWhiteSpace($iso.$req)) {
+            throw "ISO '$($iso.id)' is missing required field '$req'."
+        }
+    }
+    if ($validGroups -notcontains $iso.group) {
+        throw "ISO '$($iso.id)' has invalid group '$($iso.group)'."
+    }
+    if ($validModes -notcontains $iso.writeMode) {
+        throw "ISO '$($iso.id)' has invalid writeMode '$($iso.writeMode)'."
+    }
+    if ($null -eq $iso.minUsbGB -or [int]$iso.minUsbGB -lt 1) {
+        throw "ISO '$($iso.id)' must have minUsbGB >= 1."
+    }
+    foreach ($pageProperty in @('downloadPage', 'checksumPage')) {
+        if ($iso.PSObject.Properties[$pageProperty] -and $iso.$pageProperty) {
+            if ([string]::IsNullOrWhiteSpace($iso.officialDomain)) {
+                throw "ISO '$($iso.id)' has $pageProperty but is missing officialDomain."
+            }
+            if (-not (Test-OfficialDomainUrl -Url $iso.$pageProperty -OfficialDomain $iso.officialDomain)) {
+                throw "ISO '$($iso.id)' $pageProperty '$($iso.$pageProperty)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+            }
+        }
+    }
+}
+
+Write-Host "ISO catalog schema & officialDomain check passed ($($isos.Count) entries)." -ForegroundColor Green
