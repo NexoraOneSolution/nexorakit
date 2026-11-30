@@ -68,7 +68,7 @@ impl EngineEvent {
 /// Read-only Windows tools (return data, may run while a task is running).
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
-    "power.current", "drivers.list", "drivers.problems", "printers.list", "profile.inspect",
+    "power.current", "apps.installed", "apps.updates", "drivers.list", "drivers.problems", "printers.list", "profile.inspect",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
@@ -81,7 +81,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "wifi.backup", "wifi.restore",
     "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.isoPage",
     "license.setKey", "license.openActivation", "license.buy",
-    "report.system", "report.battery", "report.support",
+    "report.system", "report.battery", "report.support", "apps.update", "apps.updateAll",
 ];
 
 const MAX_TOOL_ARGS: usize = 16 * 1024;
@@ -96,6 +96,109 @@ fn validate_tool_args(args: &Value) -> Result<String, String> {
     }
     Ok(s)
 }
+
+#[cfg(not(windows))]
+fn app_catalog(app: &AppHandle) -> Result<Vec<Value>, String> {
+    let path = resolve_engine_path(app, "catalog/apps.json")?;
+    let text = std::fs::read_to_string(path).map_err(|e| format!("Cannot read app catalog: {e}"))?;
+    serde_json::from_str(&text).map_err(|e| format!("Invalid app catalog: {e}"))
+}
+
+#[cfg(all(not(windows), target_os = "macos"))]
+fn brew_path() -> Result<PathBuf, String> {
+    ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+        .iter()
+        .map(PathBuf::from)
+        .find(|path| path.is_file())
+        .ok_or_else(|| "Homebrew is not installed (https://brew.sh).".into())
+}
+
+#[cfg(all(not(windows), target_os = "macos"))]
+fn native_app_query(app: &AppHandle, tool: &str) -> Result<Value, String> {
+    let catalog = app_catalog(app)?;
+    let brew = brew_path()?;
+    let output = if tool == "apps.installed" {
+        Command::new(&brew).args(["info", "--json=v2", "--installed"]).output()
+    } else {
+        Command::new(&brew).args(["outdated", "--json=v2"]).output()
+    }.map_err(|e| format!("Could not run Homebrew: {e}"))?;
+    if !output.status.success() { return Err("Homebrew could not read app inventory. Check that Homebrew is installed.".into()); }
+    let data: Value = serde_json::from_slice(&output.stdout).map_err(|e| format!("Homebrew returned invalid JSON: {e}"))?;
+    let mut rows = Vec::new();
+    for (collection, package_field) in [("formulae", "name"), ("casks", "token")] {
+        if let Some(items) = data.get(collection).and_then(Value::as_array) {
+            for item in items {
+                let Some(package) = item.get(package_field).and_then(Value::as_str) else { continue };
+                let catalog_item = catalog.iter().find(|entry| entry.get("brew").and_then(Value::as_str) == Some(package));
+                let installed = item.get("installed_versions").and_then(Value::as_array).and_then(|v| v.first()).and_then(Value::as_str)
+                    .or_else(|| item.get("installed").and_then(Value::as_array).and_then(|v| v.first()).and_then(|v| v.get("version")).and_then(Value::as_str))
+                    .or_else(|| if collection == "casks" { item.get("version").and_then(Value::as_str) } else { None }).unwrap_or("");
+                rows.push(json!({"name": item.get("name").and_then(Value::as_str).unwrap_or(package), "version": installed, "availableVersion": item.get("current_version").and_then(Value::as_str), "source":"Homebrew", "wingetId":package, "catalogId":catalog_item.and_then(|v| v.get("id")).and_then(Value::as_str)}));
+                if tool == "apps.installed" { if let Some(row) = rows.last_mut() { if let Some(object) = row.as_object_mut() { object.remove("availableVersion"); } } }
+            }
+        }
+    }
+    Ok(Value::Array(rows))
+}
+
+#[cfg(all(not(windows), target_os = "linux"))]
+fn native_app_query(app: &AppHandle, tool: &str) -> Result<Value, String> {
+    let catalog = app_catalog(app)?;
+    let args: &[&str] = if tool == "apps.installed" { &["list", "--columns=application,name,version"] } else { &["remote-ls", "--updates", "--columns=application,name,version"] };
+    let output = Command::new("flatpak").args(args).output().map_err(|e| format!("Could not run Flatpak: {e}"))?;
+    if !output.status.success() { return Err("Flatpak could not read app inventory. Check that Flatpak is installed.".into()); }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut rows = Vec::new();
+    for line in text.lines().filter(|line| !line.trim().is_empty()) {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields.len() < 3 { continue; }
+        let package = fields[0].trim();
+        let catalog_item = catalog.iter().find(|entry| entry.get("flatpak").and_then(Value::as_str) == Some(package));
+        rows.push(json!({"name":fields[1].trim(), "version":if tool == "apps.installed" {fields[2].trim()} else {""}, "availableVersion":if tool == "apps.updates" {fields[2].trim()} else {""}, "source":"Flatpak", "wingetId":package, "catalogId":catalog_item.and_then(|v| v.get("id")).and_then(Value::as_str)}));
+    }
+    Ok(Value::Array(rows))
+}
+
+#[cfg(all(not(windows), not(any(target_os = "macos", target_os = "linux"))))]
+fn native_app_query(_app: &AppHandle, _tool: &str) -> Result<Value, String> { Err("App inventory is not supported on this platform.".into()) }
+
+#[cfg(all(not(windows), target_os = "macos"))]
+fn native_app_update_command(app: &AppHandle, tool: &str, args: &Value) -> Result<Command, String> {
+    let brew = brew_path()?;
+    if tool == "apps.updateAll" { let mut cmd = Command::new(brew); cmd.args(["upgrade", "--greedy"]); return Ok(cmd); }
+    let ids = args.get("ids").and_then(Value::as_array).ok_or("Choose apps to update.")?;
+    let catalog = app_catalog(app)?;
+    let mut packages = Vec::new();
+    for id in ids {
+        let id = id.as_str().ok_or("App ids must be strings.")?;
+        if id.len() > 120 || !id.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) { return Err("Invalid app id.".into()); }
+        let entry = catalog.iter().find(|entry| entry.get("id").and_then(Value::as_str) == Some(id)).ok_or("App is not in the approved catalog.")?;
+        packages.push(entry.get("brew").and_then(Value::as_str).ok_or("App has no approved Homebrew package id.")?.to_owned());
+    }
+    if packages.is_empty() { return Err("Choose at least one app to update.".into()); }
+    let mut cmd = Command::new(brew); cmd.args(["upgrade", "--greedy"]).args(packages); Ok(cmd)
+}
+
+#[cfg(all(not(windows), target_os = "linux"))]
+fn native_app_update_command(app: &AppHandle, tool: &str, args: &Value) -> Result<Command, String> {
+    let mut cmd = Command::new("flatpak");
+    cmd.args(["update", "-y", "--noninteractive"]);
+    if tool == "apps.updateAll" { return Ok(cmd); }
+    let ids = args.get("ids").and_then(Value::as_array).ok_or("Choose apps to update.")?;
+    let catalog = app_catalog(app)?;
+    let mut packages = Vec::new();
+    for id in ids {
+        let id = id.as_str().ok_or("App ids must be strings.")?;
+        if id.len() > 120 || !id.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) { return Err("Invalid app id.".into()); }
+        let entry = catalog.iter().find(|entry| entry.get("id").and_then(Value::as_str) == Some(id)).ok_or("App is not in the approved catalog.")?;
+        packages.push(entry.get("flatpak").and_then(Value::as_str).ok_or("App has no approved Flatpak package id.")?.to_owned());
+    }
+    if packages.is_empty() { return Err("Choose at least one app to update.".into()); }
+    cmd.args(packages); Ok(cmd)
+}
+
+#[cfg(all(not(windows), not(any(target_os = "macos", target_os = "linux"))))]
+fn native_app_update_command(_app: &AppHandle, _tool: &str, _args: &Value) -> Result<Command, String> { Err("App updates are not supported on this platform.".into()) }
 
 pub fn is_allowed_action(action: &str) -> bool {
     matches!(
@@ -243,6 +346,11 @@ pub async fn run_tool(app: AppHandle, state: State<'_, EngineState>, tool: Strin
             return Err("Another task is already running. Wait for it to finish or cancel it.".into());
         }
     }
+    #[cfg(not(windows))]
+    if tool == "apps.update" || tool == "apps.updateAll" {
+        let cmd = native_app_update_command(&app, &tool, &args)?;
+        return spawn_streaming(app, &state, cmd, tool, None);
+    }
     let cmd = bridge_command(&app, &tool)?;
     spawn_streaming(app, &state, cmd, tool, Some(payload))
 }
@@ -253,7 +361,14 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
     if !QUERY_TOOLS.contains(&tool.as_str()) {
         return Err(format!("Disallowed query: {tool}"));
     }
-    let payload = validate_tool_args(&args.unwrap_or_else(|| json!({})))?;
+    let query_args = args.unwrap_or_else(|| json!({}));
+    let payload = validate_tool_args(&query_args)?;
+    #[cfg(not(windows))]
+    if tool == "apps.installed" || tool == "apps.updates" {
+        return tauri::async_runtime::spawn_blocking(move || native_app_query(&app, &tool))
+            .await
+            .map_err(|e| e.to_string())?;
+    }
     let mut cmd = bridge_command(&app, &tool)?;
     tauri::async_runtime::spawn_blocking(move || {
         use std::io::Write;
@@ -263,29 +378,39 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
             let _ = stdin.write_all(payload.as_bytes());
         }
         let out = child.wait_with_output().map_err(|e| e.to_string())?;
-        let text = String::from_utf8_lossy(&out.stdout);
-        let mut error: Option<String> = None;
-        for line in text.lines() {
-            if let Ok(ev) = serde_json::from_str::<EngineEvent>(line.trim_start_matches('\u{feff}').trim()) {
-                match ev.event_type.as_str() {
-                    "data" => return Ok(ev.data.unwrap_or(Value::Null)),
-                    "error" => error = Some(ev.message),
-                    _ => {}
-                }
-            }
-        }
-        if let Some(msg) = error {
-            return Err(msg);
-        }
-        let err_text = String::from_utf8_lossy(&out.stderr).trim().to_string();
-        if err_text.is_empty() {
-            Err("The engine returned no data".into())
-        } else {
-            Err(format!("Engine error: {err_text}"))
-        }
+        decode_query_output(&out.stdout, &out.stderr, out.status.code())
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+fn decode_query_output(stdout: &[u8], stderr: &[u8], exit_code: Option<i32>) -> Result<Value, String> {
+    let text = String::from_utf8_lossy(stdout);
+    for line in text.lines() {
+        if let Ok(ev) = serde_json::from_str::<EngineEvent>(line.trim_start_matches('\u{feff}').trim()) {
+            match ev.event_type.as_str() {
+                "data" => return Ok(ev.data.unwrap_or(Value::Null)),
+                "error" => return Err(ev.message),
+                _ => {}
+            }
+        }
+    }
+
+    let stderr = String::from_utf8_lossy(stderr);
+    let detail = stderr.trim();
+    let detail = if detail.len() > 1200 {
+        let mut end = 1200;
+        while !detail.is_char_boundary(end) { end -= 1; }
+        &detail[..end]
+    } else {
+        detail
+    };
+    match (exit_code, detail.is_empty()) {
+        (Some(code), false) => Err(format!("PowerShell engine failed (exit code {code}): {detail}")),
+        (Some(code), true) if code != 0 => Err(format!("PowerShell engine failed (exit code {code}) without returning data.")),
+        (_, false) => Err(format!("The engine returned no data. PowerShell reported: {detail}")),
+        (_, true) => Err("The engine returned no data (PowerShell exited without a data event).".into()),
+    }
 }
 
 fn bridge_command(app: &AppHandle, tool: &str) -> Result<Command, String> {
@@ -450,6 +575,10 @@ mod tests {
             assert!(!ACTION_TOOLS.contains(q), "{q} is in both lists");
         }
         assert!(ACTION_TOOLS.contains(&"usb.create"));
+        assert!(QUERY_TOOLS.contains(&"apps.installed"));
+        assert!(QUERY_TOOLS.contains(&"apps.updates"));
+        assert!(ACTION_TOOLS.contains(&"apps.update"));
+        assert!(ACTION_TOOLS.contains(&"apps.updateAll"));
         assert!(QUERY_TOOLS.contains(&"drivers.list"));
         assert!(QUERY_TOOLS.contains(&"drivers.problems"));
         assert!(ACTION_TOOLS.contains(&"drivers.scanUpdates"));
@@ -467,5 +596,24 @@ mod tests {
         let ev: EngineEvent = serde_json::from_str(r#"{"type":"detect","status":"OK","progress":10}"#).unwrap();
         assert_eq!(ev.event_type, "detect");
         assert_eq!(ev.app_id, "");
+    }
+
+    #[test]
+    fn query_output_returns_data_events() {
+        let stdout = br#"{"type":"data","data":{"ok":true}}"#;
+        assert_eq!(decode_query_output(stdout, b"", Some(0)).unwrap(), json!({ "ok": true }));
+    }
+
+    #[test]
+    fn query_output_surfaces_power_shell_errors_when_no_event_was_emitted() {
+        let err = decode_query_output(b"", b"Access is denied", Some(1)).unwrap_err();
+        assert!(err.contains("exit code 1"));
+        assert!(err.contains("Access is denied"));
+    }
+
+    #[test]
+    fn query_output_prefers_structured_engine_errors() {
+        let stdout = br#"{"type":"error","message":"Catalog is missing"}"#;
+        assert_eq!(decode_query_output(stdout, b"ignored", Some(1)).unwrap_err(), "Catalog is missing");
     }
 }
