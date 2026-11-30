@@ -30,6 +30,96 @@ function Get-RemovableUsbDisks {
     }
 }
 
+function Save-OfficialIso {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)][string]$IsoId,
+        [Parameter(Mandatory = $true)][string]$OutputPath,
+        [Parameter(Mandatory = $true)][string]$RootPath,
+        [scriptblock]$OnProgress
+    )
+
+    $partialPath = $OutputPath + '.part'
+    $createdPartial = $false
+    try {
+        if ($IsoId -notmatch '^[A-Za-z0-9._-]{1,80}$') { throw 'Invalid image identifier.' }
+        if (-not [IO.Path]::IsPathRooted($OutputPath) -or $OutputPath -notmatch '^[A-Za-z]:\\') { throw 'Choose a local destination path.' }
+        if ([IO.Path]::GetExtension($OutputPath) -notin @('.iso', '.img')) { throw 'The destination must end in .iso or .img.' }
+        $catalogPath = Join-Path $RootPath 'catalog\isos.json'
+        $entries = @(Get-Content -LiteralPath $catalogPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+        $entry = $entries | Where-Object { $_.id -ceq $IsoId } | Select-Object -First 1
+        if (-not $entry -or -not $entry.downloadUrl -or -not $entry.downloadSha256 -or -not $entry.officialDomain) {
+            throw 'This image does not have a verified direct download. Open its official download page instead.'
+        }
+        if ($entry.downloadSha256 -notmatch '^[A-Fa-f0-9]{64}$') { throw 'The catalog checksum is invalid.' }
+        $uri = [Uri]$entry.downloadUrl
+        if ($uri.Scheme -ne 'https' -or $uri.Host -notmatch ('(^|\.)' + [regex]::Escape([string]$entry.officialDomain) + '$')) {
+            throw 'The catalog download URL is not on the publisher domain.'
+        }
+        if ([IO.Path]::GetFileName($uri.AbsolutePath) -notmatch '\.(iso|img)$') { throw 'The publisher URL is not a supported disk image.' }
+        if (Test-Path -LiteralPath $OutputPath) { throw 'The selected destination already exists. Choose another filename.' }
+        $parent = Split-Path -Parent $OutputPath
+        if (-not (Test-Path -LiteralPath $parent -PathType Container)) { throw 'The selected destination folder does not exist.' }
+
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $response = $null
+        for ($redirect = 0; $redirect -le 5; $redirect++) {
+            $request = [Net.HttpWebRequest]::Create($uri)
+            $request.Method = 'GET'
+            $request.AllowAutoRedirect = $false
+            $request.UserAgent = 'NexoraOne-Kit'
+            try { $response = [Net.HttpWebResponse]$request.GetResponse() }
+            catch [Net.WebException] {
+                if ($_.Exception.Response) { $response = [Net.HttpWebResponse]$_.Exception.Response } else { throw }
+            }
+            $code = [int]$response.StatusCode
+            if ($code -ge 300 -and $code -lt 400) {
+                $location = $response.Headers['Location']
+                $response.Close()
+                if (-not $location -or $redirect -eq 5) { throw 'The publisher download redirected too many times.' }
+                $next = [Uri]::new($uri, $location)
+                if ($next.Scheme -ne 'https' -or $next.Host -notmatch ('(^|\.)' + [regex]::Escape([string]$entry.officialDomain) + '$')) {
+                    throw 'The publisher redirected outside its official domain; download cancelled.'
+                }
+                $uri = $next
+                $response = $null
+                continue
+            }
+            if ($code -ne 200) { $response.Close(); throw "Publisher returned HTTP $code." }
+            break
+        }
+        if (-not $response) { throw 'Could not connect to the official download.' }
+        $inputStream = $response.GetResponseStream()
+        $outputStream = [IO.File]::Open($partialPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        $createdPartial = $true
+        try {
+            $buffer = New-Object byte[] 1048576
+            $received = [long]0
+            $total = [long]$response.ContentLength
+            while (($read = $inputStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+                $outputStream.Write($buffer, 0, $read)
+                $received += $read
+                if ($OnProgress -and $total -gt 0) { & $OnProgress ([int][math]::Min(95, [math]::Floor(($received * 95) / $total))) $received $total }
+            }
+        } finally {
+            $outputStream.Dispose()
+            $inputStream.Dispose()
+            $response.Close()
+        }
+        if ($total -gt 0 -and $received -ne $total) { throw 'The download ended before the publisher file was complete.' }
+        if ($OnProgress) { & $OnProgress 96 $received $total }
+        $actualHash = (Get-FileHash -LiteralPath $partialPath -Algorithm SHA256).Hash
+        if ($actualHash -ine $entry.downloadSha256) { throw 'SHA-256 verification failed. The downloaded image was deleted.' }
+        [IO.File]::Move($partialPath, $OutputPath)
+        $createdPartial = $false
+        if ($OnProgress) { & $OnProgress 100 $received $total }
+        return [PSCustomObject]@{ Success = $true; Path = $OutputPath; Sha256 = $actualHash; Message = 'Download complete. SHA-256 matches the publisher checksum.' }
+    } catch {
+        if ($createdPartial -and (Test-Path -LiteralPath $partialPath)) { Remove-Item -LiteralPath $partialPath -Force -ErrorAction SilentlyContinue }
+        return [PSCustomObject]@{ Success = $false; Path = $null; Sha256 = $null; Message = $_.Exception.Message }
+    }
+}
+
 function Open-MicrosoftIsoDownloadPage {
     [CmdletBinding()]
     param()
@@ -352,6 +442,7 @@ function New-UnattendedAnswerFile {
 
 Export-ModuleMember -Function @(
     'Get-RemovableUsbDisks',
+    'Save-OfficialIso',
     'Open-MicrosoftIsoDownloadPage',
     'New-WindowsInstallUsb',
     'Copy-ImageToStream',
