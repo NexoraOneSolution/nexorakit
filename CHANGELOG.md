@@ -5,6 +5,24 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.9.0...v1.10.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add private read-only system inventory ([953e433](https://github.com/NexoraOneSolution/nexorakit/commit/953e43394d344d1b8210f4ef875a9445bf1f5c4c))
+* **app:** add private system inventory for issue 60 ([be2553a](https://github.com/NexoraOneSolution/nexorakit/commit/be2553adc14d1b7e5f2d91b6e40083d0636d048e))
+
+
+### Bug Fixes
+
+* **app:** explain disabled ISO download button ([5701bb2](https://github.com/NexoraOneSolution/nexorakit/commit/5701bb2a1b129f6e1e896d764348c974b4a25efc))
+* **app:** explain disabled ISO download button ([5ee9119](https://github.com/NexoraOneSolution/nexorakit/commit/5ee9119c9bbd9b751b62229889a333b73749538b)), closes [#72](https://github.com/NexoraOneSolution/nexorakit/issues/72)
+* **app:** restore installed and update queries ([f2188f6](https://github.com/NexoraOneSolution/nexorakit/commit/f2188f6ff0386d4e8d2b12674a3856a249a0e19c))
+* **app:** restore installed and update queries ([7980e04](https://github.com/NexoraOneSolution/nexorakit/commit/7980e04c8906a66f3a7fe40b373885ba0efdc9d3))
+* **engine:** keep inventory module ASCII-only ([0b534be](https://github.com/NexoraOneSolution/nexorakit/commit/0b534bef1b88470d1d97f60ef92ce4df55273741))
+* **system:** report partial inventory sources ([232cad5](https://github.com/NexoraOneSolution/nexorakit/commit/232cad50094ca4a1fe58a315ef763e76052fbe71))
+
 ## [1.9.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.8.0...v1.9.0) (2026-11-30)
 
 
