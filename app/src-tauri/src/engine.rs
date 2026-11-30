@@ -68,7 +68,8 @@ impl EngineEvent {
 /// Read-only Windows tools (return data, may run while a task is running).
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
-    "power.current", "apps.installed", "apps.updates", "drivers.list", "drivers.problems", "printers.list", "profile.inspect",
+    "power.current", "apps.installed", "apps.updates", "drivers.list", "drivers.problems", "printers.list",
+    "printers.diagnostics", "profile.inspect",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
@@ -582,6 +583,7 @@ mod tests {
         assert!(ACTION_TOOLS.contains(&"apps.updateAll"));
         assert!(QUERY_TOOLS.contains(&"drivers.list"));
         assert!(QUERY_TOOLS.contains(&"drivers.problems"));
+        assert!(QUERY_TOOLS.contains(&"printers.diagnostics"));
         assert!(ACTION_TOOLS.contains(&"drivers.scanUpdates"));
         assert!(ACTION_TOOLS.contains(&"drivers.installUpdates"));
         assert!(ACTION_TOOLS.contains(&"drivers.rescan"));
