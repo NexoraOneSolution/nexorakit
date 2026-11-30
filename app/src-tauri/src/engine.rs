@@ -79,7 +79,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "drivers.backup", "drivers.restore", "drivers.optional", "drivers.scanUpdates", "drivers.installUpdates", "drivers.rescan",
     "printers.clearQueue", "printers.testPage", "printers.setDefault", "printers.maintenance",
     "wifi.backup", "wifi.restore",
-    "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.isoPage",
+    "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.write", "usb.isoPage",
     "license.setKey", "license.openActivation", "license.buy",
     "report.system", "report.battery", "report.support", "apps.update", "apps.updateAll",
 ];
@@ -575,6 +575,7 @@ mod tests {
             assert!(!ACTION_TOOLS.contains(q), "{q} is in both lists");
         }
         assert!(ACTION_TOOLS.contains(&"usb.create"));
+        assert!(ACTION_TOOLS.contains(&"usb.write"));
         assert!(QUERY_TOOLS.contains(&"apps.installed"));
         assert!(QUERY_TOOLS.contains(&"apps.updates"));
         assert!(ACTION_TOOLS.contains(&"apps.update"));
