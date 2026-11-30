@@ -61,4 +61,29 @@ Describe 'Install Engine Module' {
             if (Test-Path -LiteralPath $tmpFile) { Remove-Item -LiteralPath $tmpFile -Force }
         }
     }
+
+    It 'Returns mocked install queue results safely in Windows PowerShell 5.1' {
+        Mock Install-WingetIfMissing -ModuleName Install { return $true }
+        Mock Install-SingleApp -ModuleName Install {
+            param($App, $Force)
+            [PSCustomObject]@{
+                Id = $App.id
+                Name = $App.name
+                Status = 'OK'
+                Message = 'Mock install complete'
+                Method = 'Mock'
+                DurationSeconds = 0
+            }
+        }
+
+        $app = Get-AppCatalog -RootPath $root -OSFamily 'windows' |
+            Where-Object { $_.id -eq '7zip' } |
+            Select-Object -First 1
+        $results = Invoke-AppInstallQueue -Apps @($app) -OnProgress { param($idx, $total, $item, $status, $result) }
+
+        @($results).Count | Should Be 1
+        $results[0].Id | Should Be '7zip'
+        $results[0].Status | Should Be 'OK'
+        Assert-MockCalled Install-SingleApp -ModuleName Install -Times 1 -Exactly
+    }
 }
