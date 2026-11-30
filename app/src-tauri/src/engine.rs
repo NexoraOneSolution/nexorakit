@@ -354,27 +354,45 @@ pub async fn tool_query(app: AppHandle, tool: String, args: Option<Value>) -> Re
     let mut cmd = bridge_command(&app, &tool)?;
     tauri::async_runtime::spawn_blocking(move || {
         use std::io::Write;
-        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child = cmd.spawn().map_err(|e| format!("Failed to launch engine: {e}"))?;
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(payload.as_bytes());
         }
         let out = child.wait_with_output().map_err(|e| e.to_string())?;
-        let text = String::from_utf8_lossy(&out.stdout);
-        let mut error: Option<String> = None;
-        for line in text.lines() {
-            if let Ok(ev) = serde_json::from_str::<EngineEvent>(line.trim_start_matches('\u{feff}').trim()) {
-                match ev.event_type.as_str() {
-                    "data" => return Ok(ev.data.unwrap_or(Value::Null)),
-                    "error" => error = Some(ev.message),
-                    _ => {}
-                }
-            }
-        }
-        Err(error.unwrap_or_else(|| "The engine returned no data".into()))
+        decode_query_output(&out.stdout, &out.stderr, out.status.code())
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+fn decode_query_output(stdout: &[u8], stderr: &[u8], exit_code: Option<i32>) -> Result<Value, String> {
+    let text = String::from_utf8_lossy(stdout);
+    for line in text.lines() {
+        if let Ok(ev) = serde_json::from_str::<EngineEvent>(line.trim_start_matches('\u{feff}').trim()) {
+            match ev.event_type.as_str() {
+                "data" => return Ok(ev.data.unwrap_or(Value::Null)),
+                "error" => return Err(ev.message),
+                _ => {}
+            }
+        }
+    }
+
+    let stderr = String::from_utf8_lossy(stderr);
+    let detail = stderr.trim();
+    let detail = if detail.len() > 1200 {
+        let mut end = 1200;
+        while !detail.is_char_boundary(end) { end -= 1; }
+        &detail[..end]
+    } else {
+        detail
+    };
+    match (exit_code, detail.is_empty()) {
+        (Some(code), false) => Err(format!("PowerShell engine exited with code {code}: {detail}")),
+        (Some(code), true) if code != 0 => Err(format!("PowerShell engine exited with code {code} without returning data.")),
+        (_, false) => Err(format!("The engine returned no data. PowerShell reported: {detail}")),
+        (_, true) => Err("The engine returned no data (PowerShell exited without a data event).".into()),
+    }
 }
 
 fn bridge_command(app: &AppHandle, tool: &str) -> Result<Command, String> {
@@ -543,5 +561,24 @@ mod tests {
         let ev: EngineEvent = serde_json::from_str(r#"{"type":"detect","status":"OK","progress":10}"#).unwrap();
         assert_eq!(ev.event_type, "detect");
         assert_eq!(ev.app_id, "");
+    }
+
+    #[test]
+    fn query_output_returns_data_events() {
+        let stdout = br#"{"type":"data","data":{"ok":true}}"#;
+        assert_eq!(decode_query_output(stdout, b"", Some(0)).unwrap(), json!({ "ok": true }));
+    }
+
+    #[test]
+    fn query_output_surfaces_power_shell_errors_when_no_event_was_emitted() {
+        let err = decode_query_output(b"", b"Access is denied", Some(1)).unwrap_err();
+        assert!(err.contains("exit code 1"));
+        assert!(err.contains("Access is denied"));
+    }
+
+    #[test]
+    fn query_output_prefers_structured_engine_errors() {
+        let stdout = br#"{"type":"error","message":"Catalog is missing"}"#;
+        assert_eq!(decode_query_output(stdout, b"ignored", Some(1)).unwrap_err(), "Catalog is missing");
     }
 }
