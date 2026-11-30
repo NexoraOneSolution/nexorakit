@@ -23,7 +23,10 @@ param(
 
     [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) "winget-nexorakit-$Version"),
 
-    [string]$Repo = 'NexoraOneSolution/nexorakit'
+    [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')]
+    [string]$Repo = 'NexoraOneSolution/nexorakit',
+
+    [string]$ExpectedPublisher = 'SignPath Foundation'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,10 +41,17 @@ try {
     $installer = Join-Path $tmp $file
     Write-Host "Downloading $url"
     Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
-    $sha = (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToUpperInvariant()
     $sig = Get-AuthenticodeSignature -FilePath $installer
+    if ($sig.Status -ne 'Valid') {
+        throw "Installer Authenticode signature is not valid ($($sig.Status)); refusing to create a winget manifest."
+    }
+    $subject = [string]$sig.SignerCertificate.Subject
+    if ($ExpectedPublisher -and $subject.IndexOf($ExpectedPublisher, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+        throw "Installer signer '$subject' does not match expected publisher '$ExpectedPublisher'."
+    }
+    $sha = (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToUpperInvariant()
     Write-Host "SHA256 $sha"
-    Write-Host "Authenticode: $($sig.Status)"
+    Write-Host "Authenticode: $($sig.Status) ($subject)"
 }
 finally {
     Remove-Item -Recurse -Force -Path $tmp -ErrorAction SilentlyContinue

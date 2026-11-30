@@ -123,13 +123,19 @@ jobs:
 
       - name: Check the Authenticode signatures
         shell: pwsh
+        env:
+          EXPECTED_PUBLISHER: ${{ vars.SIGNPATH_EXPECTED_PUBLISHER || 'SignPath Foundation' }}
         run: |
           $files = Get-ChildItem signed -File | Where-Object Extension -in '.exe', '.msi'
-          if ($files.Count -lt 2) { throw "Expected 2 signed installers, got $($files.Count)." }
+          if ($files.Count -ne 2) { throw "Expected exactly 2 signed installers, got $($files.Count)." }
           foreach ($f in $files) {
             $s = Get-AuthenticodeSignature $f.FullName
             if ($s.Status -ne 'Valid') { throw "$($f.Name): signature is $($s.Status)" }
-            "$($f.Name): signed by $($s.SignerCertificate.Subject)"
+            $subject = [string]$s.SignerCertificate.Subject
+            if ($env:EXPECTED_PUBLISHER -and $subject -notlike "*$env:EXPECTED_PUBLISHER*") {
+              throw "$($f.Name): signer '$subject' does not match expected publisher '$env:EXPECTED_PUBLISHER'."
+            }
+            "$($f.Name): signed by $subject"
           }
 
       - uses: actions/setup-node@v4
@@ -152,15 +158,7 @@ jobs:
         shell: pwsh
         run: |
           gh release download $env:TAG -R $env:GITHUB_REPOSITORY -p latest.json -D meta --clobber
-          $json = Get-Content meta/latest.json -Raw | ConvertFrom-Json
-          $changed = 0
-          foreach ($p in $json.platforms.PSObject.Properties) {
-            $name = [Uri]::UnescapeDataString(($p.Value.url -split '/')[-1])
-            $sig = Join-Path signed "$name.sig"
-            if (Test-Path $sig) { $p.Value.signature = (Get-Content $sig -Raw).Trim(); $changed++ }
-          }
-          if ($changed -eq 0) { throw 'No Windows entry in latest.json matched the signed files.' }
-          [IO.File]::WriteAllText("$PWD/meta/latest.json", ($json | ConvertTo-Json -Depth 10))
+          ./tools/Update-WindowsUpdaterMetadata.ps1 -MetadataPath meta/latest.json -SignedDirectory signed
           $upload = @(Get-ChildItem signed -File | ForEach-Object FullName) + "$PWD/meta/latest.json"
           gh release upload $env:TAG -R $env:GITHUB_REPOSITORY --clobber @upload
-          "Replaced $($upload.Count) files; updated $changed updater entries."
+          "Replaced $($upload.Count) files after verifying every Windows updater entry."
