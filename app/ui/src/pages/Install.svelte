@@ -1,11 +1,14 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import AppPicker from '../components/AppPicker.svelte';
+  import AppDetailsPanel from '../components/AppDetailsPanel.svelte';
   import { settings } from '../lib/settings.svelte';
   import { engine } from '../lib/engine.svelte';
   import { useQuery } from '../lib/loader.svelte';
+  import type { CatalogApp } from '../lib/types';
 
   let { install }: { install: (ids: string[]) => void } = $props();
+  let inspected = $state<CatalogApp | null>(null);
   type InstalledApp = { name: string; version: string; source: string; wingetId?: string | null; catalogId?: string | null };
   type AppUpdate = InstalledApp & { availableVersion?: string | null };
 
@@ -34,6 +37,9 @@
     if (!app.catalogId) return;
     engine.startTool('apps.update', { ids: [app.catalogId] }, `Updating ${app.name}`);
   }
+  function toggleInList(id: string) {
+    selected = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
+  }
 </script>
 
 <div class="page">
@@ -51,7 +57,7 @@
   </div>
 
   {#if tab === 'store'}
-    <AppPicker bind:selected />
+    <AppPicker bind:selected onInspect={(app) => (inspected = app)} />
   {:else if tab === 'installed'}
     {#if installed.loading}<p class="muted">Loading installed apps…</p>
     {:else if installed.error}<div class="empty card"><p>Could not load installed apps.</p><p class="muted small">{installed.error}</p><button class="btn sm" onclick={() => installed.load()}>Retry</button></div>
@@ -82,6 +88,13 @@
     </div>{/if}
   {/if}
 </div>
+
+<AppDetailsPanel
+  bind:app={inspected}
+  inList={inspected ? selected.includes(inspected.id) : false}
+  onToggleList={toggleInList}
+  onInstall={(id) => install([id])}
+/>
 
 {#if tab === 'store' && selected.length}
   <div class="actionbar" role="region" aria-label="Selection">
