@@ -3,7 +3,15 @@
   import { catalog } from '../lib/catalog.svelte';
   import type { CatalogApp } from '../lib/types';
 
-  let { selected = $bindable<string[]>([]), compact = false }: { selected?: string[]; compact?: boolean } = $props();
+  let {
+    selected = $bindable<string[]>([]),
+    compact = false,
+    onInspect
+  }: {
+    selected?: string[];
+    compact?: boolean;
+    onInspect?: (app: CatalogApp) => void;
+  } = $props();
 
   let query = $state('');
   let category = $state<string>('All');
@@ -108,14 +116,36 @@
     <div class="grid">
       {#each filtered as app (app.id)}
         {@const on = selectedSet.has(app.id)}
-        <button class="card app" class:on role="checkbox" aria-checked={on} onclick={() => toggle(app.id)} title={app.description}>
-          <span class="avatar" style="--h:{hue(app)}">{(app.name.match(/[A-Za-z0-9]/)?.[0] ?? '?').toUpperCase()}</span>
-          <span class="meta">
-            <span class="name">{app.name}</span>
-            <span class="desc">{app.description ?? app.category}</span>
-          </span>
-          <span class="tick" aria-hidden="true"><Icon name="check" size={14} stroke={2.6} /></span>
-        </button>
+        {#if onInspect}
+          <div class="card app" class:on>
+            <button type="button" class="card-open" onclick={() => onInspect(app)} title="View details for {app.name}">
+              <span class="avatar" style="--h:{hue(app)}">{(app.name.match(/[A-Za-z0-9]/)?.[0] ?? '?').toUpperCase()}</span>
+              <span class="meta">
+                <span class="name">{app.name}</span>
+                <span class="desc">{app.description ?? app.category}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="tick"
+              role="checkbox"
+              aria-checked={on}
+              aria-label="{on ? 'Remove' : 'Add'} {app.name}"
+              onclick={() => toggle(app.id)}
+            >
+              <Icon name="check" size={14} stroke={2.6} />
+            </button>
+          </div>
+        {:else}
+          <button class="card app" class:on role="checkbox" aria-checked={on} onclick={() => toggle(app.id)} title={app.description}>
+            <span class="avatar" style="--h:{hue(app)}">{(app.name.match(/[A-Za-z0-9]/)?.[0] ?? '?').toUpperCase()}</span>
+            <span class="meta">
+              <span class="name">{app.name}</span>
+              <span class="desc">{app.description ?? app.category}</span>
+            </span>
+            <span class="tick" aria-hidden="true"><Icon name="check" size={14} stroke={2.6} /></span>
+          </button>
+        {/if}
       {/each}
     </div>
   {/if}
@@ -154,6 +184,11 @@
   .card.app:hover { border-color: var(--border-strong); background: var(--surface-2); }
   .card.app:active { transform: scale(0.985); }
   .card.app.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+  .card-open {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px;
+    background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .tick { background: transparent; cursor: pointer; }
   .avatar {
     flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 16px;
     color: hsl(var(--h) 70% 96%); background: linear-gradient(135deg, hsl(var(--h) 65% 52%), hsl(calc(var(--h) + 40) 60% 42%));
