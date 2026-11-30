@@ -69,7 +69,7 @@ impl EngineEvent {
 pub const QUERY_TOOLS: &[&str] = &[
     "health.overview", "tweaks.list", "bloat.list", "startup.list", "license.status", "usb.list", "journal.list",
     "power.current", "apps.installed", "apps.updates", "drivers.list", "drivers.problems", "printers.list",
-    "printers.diagnostics", "profile.inspect", "isos.list",
+    "printers.diagnostics", "profile.inspect", "isos.list", "system.inventory",
 ];
 
 /// Windows tools that change the system (streamed, one task at a time).
@@ -82,7 +82,7 @@ pub const ACTION_TOOLS: &[&str] = &[
     "wifi.backup", "wifi.restore",
     "migration.create", "migration.restore", "profile.export", "profile.import", "usb.create", "usb.write", "usb.isoPage", "isos.download",
     "license.setKey", "license.openActivation", "license.buy",
-    "report.system", "report.battery", "report.support", "apps.update", "apps.updateAll",
+    "report.system", "report.battery", "report.support", "system.inventoryExport", "apps.update", "apps.updateAll",
 ];
 
 const MAX_TOOL_ARGS: usize = 16 * 1024;
@@ -584,6 +584,8 @@ mod tests {
         assert!(QUERY_TOOLS.contains(&"drivers.list"));
         assert!(QUERY_TOOLS.contains(&"drivers.problems"));
         assert!(QUERY_TOOLS.contains(&"printers.diagnostics"));
+        assert!(QUERY_TOOLS.contains(&"system.inventory"));
+        assert!(ACTION_TOOLS.contains(&"system.inventoryExport"));
         assert!(ACTION_TOOLS.contains(&"drivers.scanUpdates"));
         assert!(ACTION_TOOLS.contains(&"drivers.installUpdates"));
         assert!(ACTION_TOOLS.contains(&"drivers.rescan"));
