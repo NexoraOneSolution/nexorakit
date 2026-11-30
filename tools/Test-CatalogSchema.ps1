@@ -134,6 +134,19 @@ foreach ($iso in $isos) {
             }
         }
     }
+    $directUrl = $iso.PSObject.Properties['downloadUrl']
+    $directHash = $iso.PSObject.Properties['downloadSha256']
+    if ($directUrl -or $directHash) {
+        if (-not $directUrl -or -not $directHash -or -not $iso.downloadUrl -or $iso.downloadSha256 -notmatch '^[A-Fa-f0-9]{64}$') {
+            throw "ISO '$($iso.id)' direct download requires both downloadUrl and a 64-character SHA-256."
+        }
+        if (-not (Test-OfficialDomainUrl -Url $iso.downloadUrl -OfficialDomain $iso.officialDomain)) {
+            throw "ISO '$($iso.id)' downloadUrl '$($iso.downloadUrl)' does not match officialDomain '$($iso.officialDomain)' over HTTPS."
+        }
+        if ([IO.Path]::GetExtension(([Uri]$iso.downloadUrl).AbsolutePath) -notin @('.iso', '.img')) {
+            throw "ISO '$($iso.id)' downloadUrl must point to an .iso or .img file."
+        }
+    }
 }
 
 Write-Host "ISO catalog schema & officialDomain check passed ($($isos.Count) entries)." -ForegroundColor Green

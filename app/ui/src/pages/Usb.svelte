@@ -4,7 +4,7 @@
   import { engine } from '../lib/engine.svelte';
   import { useQuery } from '../lib/loader.svelte';
   import { openExternal } from '../lib/tauri';
-  import { pickOpenFile } from '../lib/tools';
+  import { pickOpenFile, pickSaveFile } from '../lib/tools';
 
   interface UsbDisk { number: number; name: string; sizeGB: number; partition: string }
   type IsoGroup = 'windows' | 'windows-legacy' | 'windows-lite' | 'rescue' | 'linux' | 'macos' | 'raspberrypi';
@@ -15,6 +15,8 @@
     downloadPage?: string;
     officialDomain?: string;
     checksumPage?: string;
+    downloadUrl?: string;
+    downloadSha256?: string;
     writeMode: 'wim-copy' | 'raw' | 'none';
     minUsbGB: number;
     notes?: string;
@@ -34,8 +36,15 @@
 
   const isos = useQuery<IsoEntry[]>('isos.list');
   const disks = useQuery<UsbDisk[]>('usb.list');
+  let seenFinishedCount = engine.finishedCount;
   $effect(() => { isos.load(); });
-  $effect(() => { engine.finishedCount; disks.load(); });
+  $effect(() => {
+    const finished = engine.finishedCount;
+    if (finished === seenFinishedCount) return;
+    seenFinishedCount = finished;
+    disks.load();
+    if (engine.result === 'ok' && engine.outputPath) iso = engine.outputPath;
+  });
 
   let activeGroup = $state<IsoGroup>('windows');
   let selectedIsoId = $state<string>('win11');
@@ -68,6 +77,15 @@
     const label = selectedIso?.name ?? 'OS';
     const f = await pickOpenFile(`Choose a ${label} image`, 'Disk image', ['iso', 'img']);
     if (f) iso = f;
+  }
+
+  async function downloadIso() {
+    if (!selectedIso?.downloadUrl || !selectedIso.downloadSha256 || engine.running) return;
+    const name = selectedIso.downloadUrl.split('/').pop()?.split('?')[0] ?? `${selectedIso.id}.iso`;
+    const extension = name.toLowerCase().endsWith('.img') ? 'img' : 'iso';
+    const path = await pickSaveFile(`Save ${selectedIso.name}`, name, 'Disk image', [extension]);
+    if (!path) return;
+    await engine.startTool('isos.download', { id: selectedIso.id, path }, `Downloading ${selectedIso.name} from its official source`);
   }
 
   function create() {
@@ -119,7 +137,12 @@
               <div class="iso-links">
                 {#if selectedIso.mode !== 'bring-your-own' && selectedIso.downloadPage}
                   <button class="btn ghost sm" onclick={() => selectedIso?.downloadPage && openExternal(selectedIso.downloadPage)}>
-                    <Icon name="external" size={14} /> {selectedIso.writeMode === 'none' ? 'Open official guide / tool' : 'Get ISO'}
+                    <Icon name="external" size={14} /> {selectedIso.downloadUrl ? 'Official download page' : selectedIso.writeMode === 'none' ? 'Open official guide / tool' : 'Get ISO from publisher'}
+                  </button>
+                {/if}
+                {#if selectedIso.downloadUrl && selectedIso.downloadSha256}
+                  <button class="btn sm" disabled={engine.running} onclick={downloadIso}>
+                    <Icon name="download" size={14} /> Download and verify SHA-256
                   </button>
                 {/if}
                 {#if selectedIso.checksumPage && selectedIso.checksumPage !== selectedIso.downloadPage}
