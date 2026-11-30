@@ -517,6 +517,11 @@ try {
         'printers.list' {
             Send-Event -Type 'data' -Progress 100 -Data @(Get-PrinterInventory)
         }
+        'printers.diagnostics' {
+            $name = Get-ArgString 'name' -Required -MaxLength 200
+            if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
+            Send-Event -Type 'data' -Progress 100 -Data (Get-PrinterDiagnostics -PrinterName $name)
+        }
         'printers.clearQueue' {
             $name = Get-ArgString 'name' -Required -MaxLength 200
             if (-not (Test-ValidPrinterName -PrinterName $name)) { throw "Printer not found: $name" }
