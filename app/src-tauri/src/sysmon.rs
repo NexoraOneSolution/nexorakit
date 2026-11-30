@@ -70,11 +70,6 @@ pub struct Snapshot {
     pub processes: Vec<ProcInfo>,
 }
 
-/// Percentage helper used by the UI and tests.
-pub fn percent(used: u64, total: u64) -> f32 {
-    if total == 0 { 0.0 } else { (used as f64 * 100.0 / total as f64) as f32 }
-}
-
 /// `light` = mini monitor: skips disks and processes to keep CPU use minimal.
 #[tauri::command]
 pub fn system_snapshot(state: State<'_, SysMon>, light: Option<bool>) -> Result<Snapshot, String> {
@@ -249,12 +244,6 @@ pub fn is_mini_monitor_open(app: AppHandle) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn percent_handles_zero_and_normal_values() {
-        assert_eq!(percent(0, 0), 0.0);
-        assert!((percent(50, 200) - 25.0).abs() < 0.001);
-    }
 
     #[test]
     fn snapshot_struct_serializes() {
