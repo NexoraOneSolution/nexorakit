@@ -5,6 +5,18 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.5.0...v1.6.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add installed and updates tabs ([c788a15](https://github.com/NexoraOneSolution/nexorakit/commit/c788a15733d2bdf282b1668a91569efdda1ad7aa))
+
+
+### Bug Fixes
+
+* **release:** validate SignPath and updater signatures ([3c89cd6](https://github.com/NexoraOneSolution/nexorakit/commit/3c89cd6dc0f29eee12af52285d39931bd6a3b4de))
+
 ## [1.5.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.4.0...v1.5.0) (2026-11-30)
 
 
