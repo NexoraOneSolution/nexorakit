@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Secures %ProgramData%\NexoraKit so standard users cannot plant or tamper with
     files that NexoraKit later reads while elevated.
@@ -8,6 +8,8 @@
     - Refuses to run if the folder or anything inside it is a junction/symlink.
     - Sensitive files (cloud-agent.json) get Admins + SYSTEM only.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 $script:SidAdmins = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
 $script:SidSystem = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')
@@ -80,7 +82,7 @@ function Initialize-NexoraDataDirectory {
         }
         Set-Acl -LiteralPath $root -AclObject (New-NexoraDirectoryAcl)
         # Children drop any explicit ACEs (e.g. planted by a standard user) and inherit the protected ACL.
-        & icacls.exe "$root\*" /reset /T /C /Q 2>$null | Out-Null
+        [void](Invoke-NativeTool icacls.exe @("$root\*", '/reset', '/T', '/C', '/Q'))
     }
 
     if ($SubPath) {

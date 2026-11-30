@@ -1,16 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#4f46e5"/>
-    </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
-  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#shine)"/>
-  <path d="M312 724V300h86l228 292V300h86v424h-86L398 432v292z" fill="#ffffff"/>
-  <circle cx="760" cy="268" r="44" fill="#ffffff" opacity="0.9"/>
+<svg width="1024" height="1024" viewBox="0 0 15360 15360" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="15360" height="15360" rx="3400" fill="#0B0B0C"/>
+<g transform="translate(2304 2304) scale(0.7)">
+<path d="M11552.3 3610.25L8648.06 5710.76V3413.32L11358.7 1444.09H13552.9V14047.2H11552.3V3610.25Z" fill="#FF3400"/>
+<path d="M6195.63 12143.6V14047.2H1807.06V1444.09H4130.42L10390.6 8533.32V11552.8L3807.73 4295.86V12143.6H6195.63Z" fill="#FFFFFF"/>
+</g>
 </svg>

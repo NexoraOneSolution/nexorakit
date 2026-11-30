@@ -1,0 +1,291 @@
+[
+  {
+    "id": "win11",
+    "name": "Windows 11",
+    "group": "windows",
+    "downloadPage": "https://www.microsoft.com/software-download/windows11",
+    "officialDomain": "microsoft.com",
+    "checksumPage": "https://www.microsoft.com/software-download/windows11",
+    "writeMode": "wim-copy",
+    "minUsbGB": 8,
+    "notes": "Choose an available release and edition on Microsoft's official page. Supports large install.wim (>4 GB) via FAT32 + NTFS split."
+  },
+  {
+    "id": "win10",
+    "name": "Windows 10",
+    "group": "windows",
+    "downloadPage": "https://www.microsoft.com/software-download/windows10ISO",
+    "officialDomain": "microsoft.com",
+    "checksumPage": "https://www.microsoft.com/software-download/windows10ISO",
+    "writeMode": "wim-copy",
+    "minUsbGB": 8,
+    "notes": "Choose an available release and edition on Microsoft's official page."
+  },
+  {
+    "id": "win81",
+    "name": "Windows 8.1",
+    "group": "windows",
+    "downloadPage": "https://www.microsoft.com/software-download/windows8ISO",
+    "officialDomain": "microsoft.com",
+    "writeMode": "wim-copy",
+    "minUsbGB": 8,
+    "notes": "Check Microsoft's official page for available editions; availability may vary."
+  },
+  {
+    "id": "win8",
+    "name": "Windows 8",
+    "group": "windows-legacy",
+    "mode": "bring-your-own",
+    "writeMode": "wim-copy",
+    "minUsbGB": 8,
+    "notes": "Microsoft no longer hosts Windows 8 downloads. Use your own original, unmodified ISO."
+  },
+  {
+    "id": "win7",
+    "name": "Windows 7",
+    "group": "windows-legacy",
+    "mode": "bring-your-own",
+    "writeMode": "wim-copy",
+    "minUsbGB": 8,
+    "notes": "Microsoft no longer hosts Windows 7 downloads. Use your own original, unmodified ISO."
+  },
+  {
+    "id": "winvista",
+    "name": "Windows Vista",
+    "group": "windows-legacy",
+    "mode": "bring-your-own",
+    "writeMode": "wim-copy",
+    "minUsbGB": 8,
+    "notes": "Microsoft no longer hosts Windows Vista downloads. Use your own original, unmodified ISO."
+  },
+  {
+    "id": "winxp",
+    "name": "Windows XP",
+    "group": "windows-legacy",
+    "mode": "bring-your-own",
+    "writer": "rufus",
+    "writeMode": "none",
+    "minUsbGB": 2,
+    "notes": "Microsoft no longer hosts Windows XP downloads. Use your own original, unmodified ISO; legacy XP images require Rufus (MBR/BIOS mode)."
+  },
+  {
+    "id": "hbcd-pe",
+    "name": "Hiren's BootCD PE",
+    "group": "rescue",
+    "downloadPage": "https://www.hirensbootcd.org/download/",
+    "officialDomain": "hirensbootcd.org",
+    "checksumPage": "https://www.hirensbootcd.org/download/",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Windows PE rescue environment with disk, recovery, and diagnostic utilities. Check the official page for its current release."
+  },
+  {
+    "id": "clonezilla",
+    "name": "Clonezilla Live",
+    "group": "rescue",
+    "downloadPage": "https://clonezilla.org/downloads.php",
+    "officialDomain": "clonezilla.org",
+    "checksumPage": "https://clonezilla.org/downloads/stable/data/CHECKSUMS.TXT",
+    "writeMode": "raw",
+    "minUsbGB": 1,
+    "notes": "Partition and disk imaging/cloning tool for bare-metal backup and deployment. Choose the current release on the official page."
+  },
+  {
+    "id": "gparted-live",
+    "name": "GParted Live",
+    "group": "rescue",
+    "downloadPage": "https://gparted.org/download.php",
+    "officialDomain": "gparted.org",
+    "checksumPage": "https://gparted.org/download.php",
+    "writeMode": "raw",
+    "minUsbGB": 1,
+    "notes": "Bootable partition editor for resizing, copying, and repairing disk partitions. Choose the current release on the official page."
+  },
+  {
+    "id": "systemrescue",
+    "name": "SystemRescue",
+    "group": "rescue",
+    "downloadPage": "https://www.system-rescue.org/Download/",
+    "officialDomain": "system-rescue.org",
+    "checksumPage": "https://www.system-rescue.org/Download/",
+    "downloadUrl": "https://fastly-cdn.system-rescue.org/releases/13.03/systemrescue-13.03-amd64.iso",
+    "downloadSha256": "b71b98ba6b92145524cb1a72206b9888a59861ad6fb05d127faf618ca0136891",
+    "writeMode": "raw",
+    "minUsbGB": 2,
+    "notes": "Linux-based system recovery toolkit for repairing unbootable systems and recovering data. Choose the current release on the official page."
+  },
+  {
+    "id": "memtest86plus",
+    "name": "Memtest86+",
+    "group": "rescue",
+    "downloadPage": "https://www.memtest.org/",
+    "officialDomain": "memtest.org",
+    "writeMode": "raw",
+    "minUsbGB": 1,
+    "notes": "Open-source standalone RAM stress tester. Check the official page for current versions."
+  },
+  {
+    "id": "ventoy",
+    "name": "Ventoy",
+    "group": "rescue",
+    "downloadPage": "https://www.ventoy.net/en/download.html",
+    "officialDomain": "ventoy.net",
+    "checksumPage": "https://www.ventoy.net/en/download.html",
+    "writeMode": "none",
+    "minUsbGB": 4,
+    "notes": "Multi-boot USB creator: use Ventoy's official installer to format a drive, then copy ISO files onto it. Check its official page for the current release."
+  },
+  {
+    "id": "proxmox-ve",
+    "name": "Proxmox VE",
+    "group": "rescue",
+    "downloadPage": "https://www.proxmox.com/en/downloads/proxmox-virtual-environment/iso",
+    "officialDomain": "proxmox.com",
+    "checksumPage": "https://www.proxmox.com/en/downloads/proxmox-virtual-environment/iso",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Open-source Type-1 virtualization hypervisor (KVM + LXC). Choose the current version on Proxmox's official page."
+  },
+  {
+    "id": "ubuntu",
+    "name": "Ubuntu",
+    "group": "linux",
+    "downloadPage": "https://ubuntu.com/download/desktop",
+    "officialDomain": "ubuntu.com",
+    "checksumPage": "https://releases.ubuntu.com/",
+    "downloadUrl": "https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso",
+    "downloadSha256": "601e30fbf5d97759367c632e2c33630665039b7e2158fd068403da3ccf1bda1f",
+    "writeMode": "raw",
+    "minUsbGB": 8,
+    "notes": "Choose an available Ubuntu release and edition on the official download page."
+  },
+  {
+    "id": "linux-mint",
+    "name": "Linux Mint",
+    "group": "linux",
+    "downloadPage": "https://linuxmint.com/download.php",
+    "officialDomain": "linuxmint.com",
+    "checksumPage": "https://linuxmint.com/verify.php",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Choose an available release and Cinnamon, MATE, or Xfce edition on Linux Mint's official page."
+  },
+  {
+    "id": "fedora",
+    "name": "Fedora Workstation",
+    "group": "linux",
+    "downloadPage": "https://fedoraproject.org/workstation/download",
+    "officialDomain": "fedoraproject.org",
+    "checksumPage": "https://fedoraproject.org/security",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Choose an available Fedora release and edition on Fedora's official page."
+  },
+  {
+    "id": "debian",
+    "name": "Debian",
+    "group": "linux",
+    "downloadPage": "https://www.debian.org/download",
+    "officialDomain": "debian.org",
+    "checksumPage": "https://www.debian.org/CD/verify",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Choose an available Debian release and installer or live image on Debian's official page."
+  },
+  {
+    "id": "pop-os",
+    "name": "Pop!_OS",
+    "group": "linux",
+    "downloadPage": "https://pop.system76.com/",
+    "officialDomain": "system76.com",
+    "checksumPage": "https://pop.system76.com/",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Choose the current release and system variant on System76's official page."
+  },
+  {
+    "id": "zorin-os",
+    "name": "Zorin OS",
+    "group": "linux",
+    "downloadPage": "https://zorin.com/os/download/",
+    "officialDomain": "zorin.com",
+    "checksumPage": "https://zorin.com/os/download/",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Beginner-friendly Linux desktop. Choose an available release and edition on Zorin's official page."
+  },
+  {
+    "id": "kali-linux",
+    "name": "Kali Linux",
+    "group": "linux",
+    "downloadPage": "https://www.kali.org/get-kali/",
+    "officialDomain": "kali.org",
+    "checksumPage": "https://www.kali.org/get-kali/",
+    "writeMode": "raw",
+    "minUsbGB": 8,
+    "notes": "Choose an available Kali release and image type on Kali's official page."
+  },
+  {
+    "id": "arch-linux",
+    "name": "Arch Linux",
+    "group": "linux",
+    "downloadPage": "https://archlinux.org/download/",
+    "officialDomain": "archlinux.org",
+    "checksumPage": "https://archlinux.org/download/",
+    "writeMode": "raw",
+    "minUsbGB": 2,
+    "notes": "Arch Linux is rolling release; check the official page for the current ISO."
+  },
+  {
+    "id": "manjaro",
+    "name": "Manjaro",
+    "group": "linux",
+    "downloadPage": "https://manjaro.org/products/download/x86",
+    "officialDomain": "manjaro.org",
+    "checksumPage": "https://manjaro.org/products/download/x86",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Choose an available release and desktop edition on Manjaro's official page."
+  },
+  {
+    "id": "opensuse",
+    "name": "openSUSE",
+    "group": "linux",
+    "downloadPage": "https://get.opensuse.org/",
+    "officialDomain": "opensuse.org",
+    "checksumPage": "https://get.opensuse.org/",
+    "writeMode": "raw",
+    "minUsbGB": 8,
+    "notes": "Choose Tumbleweed or Leap and an available image on openSUSE's official page."
+  },
+  {
+    "id": "elementary-os",
+    "name": "elementary OS",
+    "group": "linux",
+    "downloadPage": "https://elementary.io/",
+    "officialDomain": "elementary.io",
+    "writeMode": "raw",
+    "minUsbGB": 4,
+    "notes": "Choose the current release on elementary OS's official page."
+  },
+  {
+    "id": "macos",
+    "name": "macOS (Apple Guide)",
+    "group": "macos",
+    "downloadPage": "https://support.apple.com/en-us/101578",
+    "officialDomain": "apple.com",
+    "writeMode": "none",
+    "minUsbGB": 16,
+    "notes": "Use Apple's official guide to choose a supported macOS version and create the installer on a Mac with createinstallmedia."
+  },
+  {
+    "id": "raspberry-pi-os",
+    "name": "Raspberry Pi OS (Imager)",
+    "group": "raspberrypi",
+    "downloadPage": "https://www.raspberrypi.com/software/",
+    "officialDomain": "raspberrypi.com",
+    "writeMode": "none",
+    "minUsbGB": 8,
+    "notes": "Use the official Raspberry Pi Imager to choose an available Raspberry Pi OS version and flash it to microSD or USB."
+  }
+]

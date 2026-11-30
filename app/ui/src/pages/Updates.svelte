@@ -13,7 +13,7 @@
   <header class="ph">
     <div>
       <h1>Updates</h1>
-      <p class="muted">Keep your apps and NexoraKit itself up to date.</p>
+      <p class="muted">Keep your apps and NexoraOne Kit itself up to date.</p>
     </div>
   </header>
 
@@ -29,7 +29,7 @@
   <section class="card row">
     <span class="big"><img src="/logo.png" alt="" width="28" height="28" /></span>
     <div class="grow">
-      <h3>NexoraKit <span class="muted small">{fmtVersion(version)}</span></h3>
+      <h3>NexoraOne Kit <span class="muted small">{fmtVersion(version)}</span></h3>
       {#if updater.phase === 'checking'}
         <p class="muted">Checking for updates…</p>
       {:else if updater.phase === 'available'}
@@ -48,7 +48,7 @@
       <label class="switch">
         <input type="checkbox" bind:checked={settings.autoUpdate} />
         <span class="track"><span class="thumb"></span></span>
-        Check for NexoraKit updates automatically
+        Check for NexoraOne Kit updates automatically
       </label>
     </div>
     {#if updater.phase === 'available'}

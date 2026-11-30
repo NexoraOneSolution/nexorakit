@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Icon from '../components/Icon.svelte';
-  import { fmtVersion } from '../lib/format';
+  import { fmtBytes, fmtVersion, pct } from '../lib/format';
   import { catalog } from '../lib/catalog.svelte';
   import { engine } from '../lib/engine.svelte';
+  import { monitor } from '../lib/monitor.svelte';
   import { settings } from '../lib/settings.svelte';
   import { updater } from '../lib/updater.svelte';
   import type { PageId, PlatformInfo } from '../lib/types';
@@ -10,6 +12,12 @@
   let { platform, osLabel, go, openWizard, updateAll, cleanup }: {
     platform: PlatformInfo; osLabel: string; go: (p: PageId) => void; openWizard: () => void; updateAll: () => void; cleanup: () => void;
   } = $props();
+
+  onMount(() => monitor.start({ light: true, intervalMs: 3000 }));
+
+  const s = $derived(monitor.snap);
+  const b = $derived(monitor.battery);
+  const memPct = $derived(s ? pct(s.mem_used, s.mem_total) : 0);
 
   const greeting = (() => {
     const h = new Date().getHours();
@@ -63,19 +71,57 @@
     {/if}
     <button class="tile" onclick={() => go('maintenance')}>
       <Icon name="wrench" size={22} />
-      <b>Repair & clean</b>
+      <b>Repair &amp; clean</b>
       <span class="muted small">Fix problems, reports and cleanup</span>
     </button>
+    {#if platform.os === 'windows'}
+      <button class="tile" onclick={() => go('dashboard')}>
+        <Icon name="cpu" size={22} />
+        <b>Dashboard &amp; power</b>
+        <span class="muted small">Live CPU, RAM, battery &amp; power modes</span>
+      </button>
+      <button class="tile" onclick={() => go('health')}>
+        <Icon name="shield" size={22} />
+        <b>PC Health &amp; security</b>
+        <span class="muted small">Health score, Defender &amp; audit</span>
+      </button>
+      <button class="tile" onclick={() => go('debloat')}>
+        <Icon name="lock" size={22} />
+        <b>Debloat &amp; privacy</b>
+        <span class="muted small">Remove bloatware &amp; telemetry</span>
+      </button>
+      <button class="tile" onclick={() => go('drivers')}>
+        <Icon name="package" size={22} />
+        <b>Drivers</b>
+        <span class="muted small">Scan &amp; install official driver updates</span>
+      </button>
+      <button class="tile" onclick={() => go('backup')}>
+        <Icon name="shield" size={22} />
+        <b>Backup &amp; restore</b>
+        <span class="muted small">Wi-Fi, drivers, migration &amp; settings</span>
+      </button>
+      <button class="tile" onclick={() => go('usb')}>
+        <Icon name="rocket" size={22} />
+        <b>USB maker</b>
+        <span class="muted small">Create bootable OS USB drives</span>
+      </button>
+    {/if}
   </div>
 
   <div class="row2">
     <section class="card">
       <h3><Icon name="monitor" size={16} /> This PC</h3>
       <dl>
-        <dt>System</dt><dd>{osLabel}</dd>
-        <dt>Architecture</dt><dd>{platform.arch}</dd>
-        <dt>NexoraKit</dt><dd>{fmtVersion(platform.version)}
-          {#if updater.phase === 'available'}<button class="link small" onclick={() => go('updates')}>Â· {updater.version} available</button>{/if}
+        <dt>System</dt><dd>{osLabel} ({platform.arch})</dd>
+        {#if s}
+          <dt>CPU</dt><dd>{Math.round(s.cpu)}% {s.cpu_name ? `· ${s.cpu_name}` : ''}</dd>
+          <dt>Memory</dt><dd>{memPct}% · {fmtBytes(s.mem_used)} / {fmtBytes(s.mem_total)}</dd>
+        {/if}
+        {#if b?.present}
+          <dt>Battery</dt><dd>{Math.round(b.percent)}% · {b.state}{b.cycles != null ? ` · ${b.cycles} cycles` : ''}</dd>
+        {/if}
+        <dt>NexoraOne Kit</dt><dd>{fmtVersion(platform.version)}
+          {#if updater.phase === 'available'}<button class="link small" onclick={() => go('updates')}>· {updater.version} available</button>{/if}
         </dd>
       </dl>
     </section>
@@ -94,10 +140,10 @@
   .hero {
     display: flex; align-items: center; gap: 16px; width: 100%; padding: 20px 22px; margin-bottom: 14px; text-align: left; cursor: pointer;
     border: 0; border-radius: var(--r-xl); color: #fff; font: inherit;
-    background: radial-gradient(120% 140% at 0% 0%, #38bdf8 0%, #4f46e5 60%, #3730a3 100%);
-    box-shadow: 0 12px 32px color-mix(in srgb, #4f46e5 35%, transparent); transition: transform var(--t-fast), box-shadow var(--t-fast);
+    background: radial-gradient(130% 160% at 100% 0%, #FF3400 0%, #B32400 38%, #141416 78%);
+    box-shadow: 0 12px 32px color-mix(in srgb, #FF3400 28%, transparent); transition: transform var(--t-fast), box-shadow var(--t-fast);
   }
-  .hero:hover { transform: translateY(-1px); box-shadow: 0 16px 40px color-mix(in srgb, #4f46e5 45%, transparent); }
+  .hero:hover { transform: translateY(-1px); box-shadow: 0 16px 40px color-mix(in srgb, #FF3400 38%, transparent); }
   .hero:active { transform: translateY(0) scale(0.995); }
   .hi { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgb(255 255 255 / 0.18); flex: none; }
   .ht { display: grid; gap: 2px; }

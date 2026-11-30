@@ -3,6 +3,13 @@ import type { CatalogApp, Preset } from './types';
 
 const CATEGORY_ORDER = ['Browsers', 'Office & PDF', 'Communication', 'Media', 'Developer', 'Utilities', 'Remote Access', 'Security', 'Runtimes', 'Gaming'];
 
+export function catalogIconUrl(icon: string): string {
+  if (!/^icons\/[a-z0-9._-]+\.(png|svg)$/i.test(icon)) return '';
+  const fileName = icon.slice('icons/'.length);
+  const prefix = import.meta.env.DEV ? '/__catalog/icons/' : '/catalog/icons/';
+  return `${prefix}${encodeURIComponent(fileName)}`;
+}
+
 class CatalogStore {
   apps = $state<CatalogApp[]>([]);
   presets = $state<Preset[]>([]);

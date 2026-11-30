@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit Software Catalog & Install Engine.
 .DESCRIPTION
@@ -7,6 +7,8 @@
     winget -> choco -> verified direct download, skips already-installed apps,
     retries once on failure, and supports bulk updates.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Get-CatalogRoot {
     [CmdletBinding()]
@@ -268,7 +270,7 @@ function Test-AppInstalled {
 
     if ($App.winget -and (Get-Command -Name 'winget.exe' -ErrorAction SilentlyContinue)) {
         try {
-            $out = & winget.exe list --id $App.winget --exact --accept-source-agreements 2>$null
+            $out = (Invoke-NativeTool winget.exe @('list', '--id', $App.winget, '--exact', '--accept-source-agreements', '--disable-interactivity')).Output
             if ($LASTEXITCODE -eq 0 -and ($out -join "`n") -match [regex]::Escape($App.winget)) {
                 return $true
             }
@@ -279,7 +281,7 @@ function Test-AppInstalled {
 
     if ($App.choco -and (Get-Command -Name 'choco.exe' -ErrorAction SilentlyContinue)) {
         try {
-            $out = & choco.exe list --local-only --exact $App.choco 2>$null
+            $out = (Invoke-NativeTool choco.exe @('list', '--local-only', '--exact', $App.choco)).Output
             if ($LASTEXITCODE -eq 0 -and ($out -join "`n") -match [regex]::Escape($App.choco)) {
                 return $true
             }
@@ -391,7 +393,7 @@ function Install-SingleApp {
         # 1. Try winget
         if ($App.winget -and (Get-Command -Name 'winget.exe' -ErrorAction SilentlyContinue)) {
             $usedMethod = 'winget'
-            & winget.exe install --id $App.winget --exact --silent --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+            [void](Invoke-NativeTool winget.exe @('install', '--id', $App.winget, '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'))
             if ($LASTEXITCODE -eq 0 -or $LASTEXITCODE -eq -1978335189) {
                 $sw.Stop()
                 return [PSCustomObject]@{
@@ -409,7 +411,7 @@ function Install-SingleApp {
         # 2. Try choco
         if ($App.choco -and (Get-Command -Name 'choco.exe' -ErrorAction SilentlyContinue)) {
             $usedMethod = 'choco'
-            & choco.exe install $App.choco -y --no-progress 2>&1 | Out-Null
+            [void](Invoke-NativeTool choco.exe @('install', $App.choco, '-y', '--no-progress'))
             if ($LASTEXITCODE -eq 0) {
                 $sw.Stop()
                 return [PSCustomObject]@{
@@ -483,7 +485,7 @@ function Invoke-AppInstallQueue {
         }
     }
 
-    return @($results)
+    return $results.ToArray()
 }
 
 function Invoke-UpdateAllApps {
@@ -495,7 +497,7 @@ function Invoke-UpdateAllApps {
         return [PSCustomObject]@{ Success = $false; Message = 'winget is not available on this system.' }
     }
 
-    & winget.exe upgrade --all --silent --accept-package-agreements --accept-source-agreements
+    [void](Invoke-NativeTool winget.exe @('upgrade', '--all', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity'))
     $code = $LASTEXITCODE
 
     if (Get-Command -Name 'choco.exe' -ErrorAction SilentlyContinue) {
