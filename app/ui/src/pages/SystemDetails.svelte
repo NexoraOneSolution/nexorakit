@@ -6,7 +6,7 @@
   import { engine } from '../lib/engine.svelte';
   import { pickSaveFile } from '../lib/tools';
 
-  type InventorySection = { status: 'available' | 'unavailable'; message: string; items: Record<string, unknown>[] };
+  type InventorySection = { status: 'available' | 'partial' | 'unavailable'; message: string; items: Record<string, unknown>[] };
   type Inventory = {
     generatedAt: string;
     sections: Record<string, InventorySection>;
@@ -51,7 +51,8 @@
 
   const exportName = $derived(exportPath.split(/[\\/]/).pop() || 'System-Inventory.json');
   const availableSections = $derived(sectionInfo.filter(([key]) => inventory.data?.sections[key]?.status === 'available').length);
-  const unavailableSections = $derived(sectionInfo.length - availableSections);
+  const partialSections = $derived(sectionInfo.filter(([key]) => inventory.data?.sections[key]?.status === 'partial').length);
+  const unavailableSections = $derived(sectionInfo.length - availableSections - partialSections);
 </script>
 
 <div class="page">
@@ -76,17 +77,19 @@
   {:else if inventory.error}
     <section class="card error"><b>Could not read system information</b><span class="muted small">{inventory.error}</span><button class="btn sm" onclick={() => inventory.load()}>Try again</button></section>
   {:else if inventory.data}
-    <p class="muted small summary">Updated {new Date(inventory.data.generatedAt).toLocaleString()} · {availableSections} sections available · {unavailableSections} unavailable or partial</p>
+    <p class="muted small summary">Updated {new Date(inventory.data.generatedAt).toLocaleString()} · {availableSections} available · {partialSections} partial · {unavailableSections} unavailable</p>
     <div class="sections">
       {#each sectionInfo as [key, title] (key)}
         {@const section = inventory.data.sections[key]}
         <section class="card section">
-          <div class="section-head"><h2>{title}</h2><span class="badge" class:missing={section?.status !== 'available'}>{section?.status === 'available' ? 'Available' : 'Unavailable'}</span></div>
-          {#if !section || section.status !== 'available'}
+          <div class="section-head"><h2>{title}</h2><span class="badge" class:missing={section?.status === 'unavailable'} class:partial={section?.status === 'partial'}>{section?.status === 'available' ? 'Available' : section?.status === 'partial' ? 'Partial' : 'Unavailable'}</span></div>
+          {#if !section || section.status === 'unavailable'}
             <p class="muted small">{section?.message || 'Windows did not provide this information.'}</p>
-          {:else if !section.items.length}
-            <p class="muted small">No entries reported.</p>
           {:else}
+            {#if section.status === 'partial'}<p class="muted small">{section.message}</p>{/if}
+            {#if !section.items.length}
+            <p class="muted small">No entries reported.</p>
+            {:else}
             <div class="rows">
               {#each section.items as item, index (`${key}-${index}`)}
                 {#if 'label' in item && 'value' in item}
@@ -98,6 +101,7 @@
                 {/if}
               {/each}
             </div>
+            {/if}
           {/if}
         </section>
       {/each}
@@ -106,7 +110,7 @@
 </div>
 
 <ConfirmDialog bind:open={confirmExport} title="Preview redacted inventory export" confirmLabel="Save report locally" onConfirm={exportInventory}>
-  <p>The report will be saved as <b>{exportName}</b>. It includes {availableSections} available sections and marks {unavailableSections} unavailable or partial sections.</p>
+  <p>The report will be saved as <b>{exportName}</b>. It includes {availableSections} available, {partialSections} partial and {unavailableSections} unavailable sections.</p>
   <p><b>Excluded:</b> usernames, serial numbers, product keys, IP and MAC addresses, full device identifiers, user file paths and process command lines.</p>
   <p>The export is created locally. It is not sent to NexoraOne or any other service.</p>
 </ConfirmDialog>
@@ -122,6 +126,7 @@
   h2 { margin: 0; font-size: 16px; }
   .badge { border-radius: 99px; padding: 3px 8px; color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); font-size: 11px; }
   .badge.missing { color: var(--muted); background: var(--surface-2); }
+  .badge.partial { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
   .rows { display: grid; gap: 8px; }
   .row { display: grid; grid-template-columns: minmax(95px, .8fr) minmax(0, 1.5fr); gap: 12px; padding-bottom: 7px; border-bottom: 1px solid var(--border); font-size: 12px; }
   .row:last-child { border-bottom: 0; padding-bottom: 0; }

@@ -52,6 +52,27 @@ Describe 'Read-only system inventory and privacy shaping' {
         $result.sections.powerAndBattery.message | Should Match 'did not report'
     }
 
+    It 'marks memory and storage partial when only one contributing provider fails' {
+        Mock Get-CimInstance -ModuleName SystemInventory {
+            param($ClassName)
+            switch ($ClassName) {
+                'Win32_ComputerSystem' { return [PSCustomObject]@{ TotalPhysicalMemory = 8589934592 } }
+                'Win32_PhysicalMemory' { throw 'memory modules unavailable' }
+                'Win32_DiskDrive' { throw 'physical disks unavailable' }
+                'Win32_LogicalDisk' { return [PSCustomObject]@{ DeviceID = 'C:'; FileSystem = 'NTFS'; Size = 1000; FreeSpace = 500 } }
+                default { return @() }
+            }
+        }
+        Mock Get-ItemProperty -ModuleName SystemInventory { throw 'registry unavailable' }
+
+        $result = Get-NexoraSystemInventory
+        $result.sections.memory.status | Should Be 'partial'
+        $result.sections.memory.message | Should Match 'Some memory details'
+        $result.sections.storage.status | Should Be 'partial'
+        $result.sections.storage.message | Should Match 'Some storage details'
+        $result.sections.storage.items[0].volumes[0].drive | Should Be 'C:'
+    }
+
     It 'exports a fresh redacted JSON snapshot to an existing local folder only' {
         $testFolder = Join-Path -Path $env:TEMP -ChildPath ('Nexora-SystemInventory-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $testFolder -Force | Out-Null

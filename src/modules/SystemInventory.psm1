@@ -164,9 +164,15 @@ function Get-NexoraSystemInventory {
         sections = [PSCustomObject]@{
             operatingSystem = New-InventorySection -Items $osItems
             processor = New-InventorySection -Items $cpuItems
-            memory = if ($computer -or $memoryItems.Count -gt 0) { [PSCustomObject]@{ status = 'available'; message = ''; items = @($memoryTotal) } } else { New-InventorySection -Items @() }
+            memory = if ($computer -or $memoryItems.Count -gt 0) {
+                $memoryPartial = $script:InventoryCimFailed['Win32_ComputerSystem'] -or $script:InventoryCimFailed['Win32_PhysicalMemory']
+                [PSCustomObject]@{ status = if ($memoryPartial) { 'partial' } else { 'available' }; message = if ($memoryPartial) { 'Some memory details could not be read from Windows.' } else { '' }; items = @($memoryTotal) }
+            } else { New-InventorySection -Items @() }
             graphics = New-InventorySection -Items $gpuItems
-            storage = if ($diskItems.Count -gt 0 -or $volumeItems.Count -gt 0) { [PSCustomObject]@{ status = 'available'; message = ''; items = @([PSCustomObject]@{ disks = $diskItems; volumes = $volumeItems }) } } else { New-InventorySection -Items @() }
+            storage = if ($diskItems.Count -gt 0 -or $volumeItems.Count -gt 0) {
+                $storagePartial = $script:InventoryCimFailed['Win32_DiskDrive'] -or $script:InventoryCimFailed['Win32_LogicalDisk']
+                [PSCustomObject]@{ status = if ($storagePartial) { 'partial' } else { 'available' }; message = if ($storagePartial) { 'Some storage details could not be read from Windows.' } else { '' }; items = @([PSCustomObject]@{ disks = $diskItems; volumes = $volumeItems }) }
+            } else { New-InventorySection -Items @() }
             network = New-InventorySection -Items $networkItems
             firmware = New-InventorySection -Items $firmwareItems
             powerAndBattery = New-InventorySection -Items $powerItems -Unavailable 'Windows did not report a battery or active power plan.'
