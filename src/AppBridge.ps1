@@ -26,7 +26,7 @@ $ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RootDir    = Split-Path -Parent $ScriptDir
 $ModulesDir = Join-Path -Path $ScriptDir -ChildPath 'modules'
 
-foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'Profile', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'Licensing', 'HealthSecurity', 'MoreTools') {
+foreach ($m in 'Native', 'AppStore', 'SecureData', 'Journal', 'Tweaks', 'Cleanup', 'Repair', 'Drivers', 'Printers', 'Profile', 'WifiBackup', 'Backup', 'UsbMaker', 'Report', 'SystemInventory', 'Licensing', 'HealthSecurity', 'MoreTools') {
     Import-Module (Join-Path -Path $ModulesDir -ChildPath "$m.psm1") -Force -WarningAction SilentlyContinue
 }
 try { [void](Initialize-NexoraDataDirectory) } catch { Write-Verbose $_.Exception.Message }
@@ -190,6 +190,9 @@ try {
         }
         'drivers.problems' {
             Send-Event -Type 'data' -Data @(Get-NexoraDriverProblems)
+        }
+        'system.inventory' {
+            Send-Event -Type 'data' -Data (Get-NexoraSystemInventory)
         }
         'profile.inspect' {
             $folder = Get-ArgPath 'folder' -MustExist -Folder
@@ -482,6 +485,11 @@ try {
             Send-Event -Type 'progress' -Status 'Running' -Progress 30 -Message 'Collecting hardware, disk and app information...'
             $r = Export-SystemReportHtml -TechnicianName $tech
             Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message "Report saved to $($r.Path)" -Data ([PSCustomObject]@{ path = $r.Path })
+        }
+        'system.inventoryExport' {
+            $path = Get-ArgPath 'path'
+            $r = Save-NexoraSystemInventory -Path $path
+            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
         }
         'report.battery' {
             $r = Export-BatteryReportHtml -OutputPath (Join-Path ([Environment]::GetFolderPath('Desktop')) ("NexoraKit-Battery-{0}.html" -f (Get-Date -Format 'yyyyMMdd-HHmmss')))
