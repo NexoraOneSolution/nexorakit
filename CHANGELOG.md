@@ -5,6 +5,22 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.7.1...v1.8.0) (2026-11-30)
+
+
+### Features
+
+* **app:** bundle official App Store icons ([f160c7a](https://github.com/NexoraOneSolution/nexorakit/commit/f160c7a212003bb20d1f0467f89454c2594a485d))
+* **usb:** add verified official image downloads ([bf53574](https://github.com/NexoraOneSolution/nexorakit/commit/bf53574023ef8f035f43f92e9763d1ffd4c115e5))
+* **usb:** add verified official image downloads ([f1b90d7](https://github.com/NexoraOneSolution/nexorakit/commit/f1b90d7a2a978881ccfd81eeba0a6c8844298faf))
+
+
+### Bug Fixes
+
+* **app:** fix mini monitor close and telemetry states ([61fd547](https://github.com/NexoraOneSolution/nexorakit/commit/61fd547d042ac6d0cd62eba792572387ef171934))
+* **app:** stabilize mini monitor close control ([7c29551](https://github.com/NexoraOneSolution/nexorakit/commit/7c29551180d5eafa37935f6d7eacc32242a9da95))
+* **engine:** safely return install queue results ([2625ad7](https://github.com/NexoraOneSolution/nexorakit/commit/2625ad73699a98595ae44df58f840501de36a946))
+
 ## [1.7.1](https://github.com/NexoraOneSolution/nexorakit/compare/v1.7.0...v1.7.1) (2026-11-30)
 
 
