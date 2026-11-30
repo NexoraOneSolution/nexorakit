@@ -5,7 +5,7 @@ import type { Update } from '@tauri-apps/plugin-updater';
 type Phase = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'uptodate' | 'error';
 
 /**
- * Over-the-air updates for the desktop app (signed with the NexoraKit updater key;
+ * Over-the-air updates for the desktop app (signed with the NexoraOne Kit updater key;
  * the app refuses unsigned or tampered updates). The bundled engine and catalog
  * are part of the app, so they update together with it.
  */
@@ -38,7 +38,7 @@ class UpdaterStore {
         this.dismissed = false;
       } else {
         this.phase = 'uptodate';
-        if (!silent) toasts.push('success', 'NexoraKit is up to date');
+        if (!silent) toasts.push('success', 'NexoraOne Kit is up to date');
       }
     } catch (e) {
       this.phase = silent ? 'idle' : 'error';

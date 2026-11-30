@@ -85,7 +85,7 @@
         </div>
         <div class="rp">
           <b>Support bundle</b>
-          <span class="muted small">Zips NexoraKit logs and system info so you can attach them to a support request. Nothing is uploaded.</span>
+          <span class="muted small">Zips NexoraOne Kit logs and system info so you can attach them to a support request. Nothing is uploaded.</span>
           <button class="btn" disabled={engine.running} onclick={() => engine.startTool('report.support', {}, 'Creating support bundle')}>Create</button>
         </div>
       </div>

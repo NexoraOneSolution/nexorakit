@@ -48,7 +48,7 @@ export interface TweakItem {
 }
 
 export type PageId =
-  | 'home' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
+  | 'home' | 'dashboard' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
   | 'maintenance' | 'backup' | 'usb' | 'licensing' | 'settings' | 'about';
 
 export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';

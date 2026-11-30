@@ -1,4 +1,5 @@
 mod engine;
+mod sysmon;
 
 pub use engine::{is_allowed_action, is_valid_engine_arg};
 
@@ -17,6 +18,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(engine::EngineState::default())
+        .manage(sysmon::SysMon::default())
         .invoke_handler(tauri::generate_handler![
             engine::get_platform_info,
             engine::get_catalog,
@@ -24,7 +26,11 @@ pub fn run() {
             engine::run_engine_action,
             engine::cancel_engine,
             engine::run_tool,
-            engine::tool_query
+            engine::tool_query,
+            sysmon::system_snapshot,
+            sysmon::battery_info,
+            sysmon::toggle_mini_monitor,
+            sysmon::is_mini_monitor_open
         ])
         .run(tauri::generate_context!())
         .expect("error while running NexoraKit");

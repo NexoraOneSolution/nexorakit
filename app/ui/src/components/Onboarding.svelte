@@ -63,7 +63,7 @@
           <div class="hero">
             <img src="/logo.png" alt="" width="72" height="72" />
             <h1 id="ob-title">Let’s set up your PC</h1>
-            <p class="muted">Pick what you need and NexoraKit installs it in one go: silently, from each app’s official source, with nothing extra bundled.</p>
+            <p class="muted">Pick what you need and NexoraOne Kit installs it in one go: silently, from each app’s official source, with nothing extra bundled.</p>
             <div class="facts">
               <span><Icon name="monitor" size={16} /> {osLabel}</span>
               <span><Icon name="shield" size={16} /> Official sources only</span>
@@ -91,7 +91,7 @@
         {:else}
           <h2 id="ob-title">{selected.length ? `Ready to install ${selected.length} apps` : 'You’re all set'}</h2>
           {#if selected.length}
-            <p class="muted">Installs run in the background. You can keep using NexoraKit and cancel at any time.</p>
+            <p class="muted">Installs run in the background. You can keep using NexoraOne Kit and cancel at any time.</p>
             <div class="summary">
               {#each selectedApps as a (a!.id)}<span class="pill">{a!.name}</span>{/each}
             </div>

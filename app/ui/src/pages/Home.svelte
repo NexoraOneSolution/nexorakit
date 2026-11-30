@@ -74,7 +74,7 @@
       <dl>
         <dt>System</dt><dd>{osLabel}</dd>
         <dt>Architecture</dt><dd>{platform.arch}</dd>
-        <dt>NexoraKit</dt><dd>{fmtVersion(platform.version)}
+        <dt>NexoraOne Kit</dt><dd>{fmtVersion(platform.version)}
           {#if updater.phase === 'available'}<button class="link small" onclick={() => go('updates')}>Â· {updater.version} available</button>{/if}
         </dd>
       </dl>
@@ -94,10 +94,10 @@
   .hero {
     display: flex; align-items: center; gap: 16px; width: 100%; padding: 20px 22px; margin-bottom: 14px; text-align: left; cursor: pointer;
     border: 0; border-radius: var(--r-xl); color: #fff; font: inherit;
-    background: radial-gradient(120% 140% at 0% 0%, #38bdf8 0%, #4f46e5 60%, #3730a3 100%);
-    box-shadow: 0 12px 32px color-mix(in srgb, #4f46e5 35%, transparent); transition: transform var(--t-fast), box-shadow var(--t-fast);
+    background: radial-gradient(130% 160% at 100% 0%, #FF3400 0%, #B32400 38%, #141416 78%);
+    box-shadow: 0 12px 32px color-mix(in srgb, #FF3400 28%, transparent); transition: transform var(--t-fast), box-shadow var(--t-fast);
   }
-  .hero:hover { transform: translateY(-1px); box-shadow: 0 16px 40px color-mix(in srgb, #4f46e5 45%, transparent); }
+  .hero:hover { transform: translateY(-1px); box-shadow: 0 16px 40px color-mix(in srgb, #FF3400 38%, transparent); }
   .hero:active { transform: translateY(0) scale(0.995); }
   .hi { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgb(255 255 255 / 0.18); flex: none; }
   .ht { display: grid; gap: 2px; }

@@ -10,7 +10,7 @@ export async function query<T>(tool: string, args: Record<string, unknown> = {})
       if (!r.ok) throw new Error(body?.error ?? 'Preview query failed');
       return body as T;
     }
-    throw new Error('Available in the NexoraKit desktop app');
+    throw new Error('Available in the NexoraOne Kit desktop app');
   }
   return invoke<T>('tool_query', { tool, args });
 }

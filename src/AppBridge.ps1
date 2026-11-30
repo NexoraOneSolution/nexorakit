@@ -173,6 +173,9 @@ try {
                 [PSCustomObject]@{ number = $_.Number; name = $_.FriendlyName; sizeGB = $_.SizeGB; partition = $_.Partition }
             })
         }
+        'power.current' {
+            Send-Event -Type 'data' -Data ([PSCustomObject]@{ plan = (Get-PowerPlanMode) })
+        }
         'journal.list' {
             Send-Event -Type 'data' -Data @(Get-JournalEntryList | Where-Object { $_ } | Select-Object -Last 100)
         }
@@ -255,7 +258,7 @@ try {
 
         # ================= performance =================
         'power.plan' {
-            $plan = Get-ArgString 'plan' -Required -Pattern '^(Balanced|High|Ultimate)$'
+            $plan = Get-ArgString 'plan' -Required -Pattern '^(Saver|Balanced|High|Ultimate)$'
             $ok = Invoke-Step -Id 'power' -Label "Switching to $plan power plan" -Index 0 -Total 1 -Action { Set-PowerPlanMode -Plan $plan }
             Complete-Batch -Results @($ok) -What 'Power plan'
         }

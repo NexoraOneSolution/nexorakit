@@ -40,7 +40,7 @@
       <span class="n">1</span>
       <div class="grow">
         <h3>Get Windows from Microsoft</h3>
-        <p class="muted small">Download the official ISO from Microsoft. NexoraKit never uses unofficial copies.</p>
+        <p class="muted small">Download the official ISO from Microsoft. NexoraOne Kit never uses unofficial copies.</p>
       </div>
       <button class="btn ghost" disabled={engine.running} onclick={() => engine.startTool('usb.isoPage', {}, 'Opening the Microsoft download page')}><Icon name="external" size={15} /> Microsoft download page</button>
     </li>
