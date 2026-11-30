@@ -5,3 +5,4 @@ fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().windows_attributes(windows))
         .expect("failed to run tauri-build");
 }
+// proof run: trigger app CI on unchanged v1.3.0 code
