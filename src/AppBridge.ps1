@@ -195,6 +195,13 @@ try {
             $folder = Get-ArgPath 'folder' -MustExist -Folder
             Send-Event -Type 'data' -Data (Get-PCProfileManifest -ProfileDir $folder)
         }
+        'isos.list' {
+            $isosPath = Join-Path -Path $RootDir -ChildPath 'catalog\isos.json'
+            $items = if (Test-Path -LiteralPath $isosPath -PathType Leaf) {
+                Get-Content -LiteralPath $isosPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            } else { @() }
+            Send-Event -Type 'data' -Data @($items)
+        }
 
         # ================= debloat / privacy / tweaks =================
         'tweaks.apply' {
