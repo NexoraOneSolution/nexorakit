@@ -6,10 +6,21 @@ export interface CatalogApp {
   os?: string[];
   publisher?: string;
   homepage?: string;
+  officialDomain?: string;
   license?: string;
+  redistributable?: boolean;
   winget?: string;
+  choco?: string;
+  direct?: {
+    url: string;
+    sha256?: string | null;
+    silentArgs?: string;
+  };
   brew?: string;
   flatpak?: string;
+  apt?: string;
+  dnf?: string;
+  pacman?: string;
 }
 
 export interface Preset {
@@ -49,7 +60,7 @@ export interface TweakItem {
 
 export type PageId =
   | 'home' | 'dashboard' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
-  | 'maintenance' | 'backup' | 'usb' | 'licensing' | 'settings' | 'about';
+  | 'maintenance' | 'backup' | 'drivers' | 'usb' | 'licensing' | 'settings' | 'about';
 
 export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';
 

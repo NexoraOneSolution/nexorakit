@@ -5,6 +5,18 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.3.0...v1.4.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add smart driver panel ([#40](https://github.com/NexoraOneSolution/nexorakit/issues/40)) ([cecae60](https://github.com/NexoraOneSolution/nexorakit/commit/cecae600bb97eee262bfa82c6877741d98ee9017))
+
+
+### Bug Fixes
+
+* **app:** v1.3.0 crashed on launch on Windows ([#37](https://github.com/NexoraOneSolution/nexorakit/issues/37)) ([e17170e](https://github.com/NexoraOneSolution/nexorakit/commit/e17170e3ee73ef9d50d962a3bcf14147d145ac76))
+
 ## [1.3.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.2.0...v1.3.0) (2026-11-30)
 
 
