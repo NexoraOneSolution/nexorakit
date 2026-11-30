@@ -5,6 +5,131 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.9.0...v1.10.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add private read-only system inventory ([953e433](https://github.com/NexoraOneSolution/nexorakit/commit/953e43394d344d1b8210f4ef875a9445bf1f5c4c))
+* **app:** add private system inventory for issue 60 ([be2553a](https://github.com/NexoraOneSolution/nexorakit/commit/be2553adc14d1b7e5f2d91b6e40083d0636d048e))
+
+
+### Bug Fixes
+
+* **app:** explain disabled ISO download button ([5701bb2](https://github.com/NexoraOneSolution/nexorakit/commit/5701bb2a1b129f6e1e896d764348c974b4a25efc))
+* **app:** explain disabled ISO download button ([5ee9119](https://github.com/NexoraOneSolution/nexorakit/commit/5ee9119c9bbd9b751b62229889a333b73749538b)), closes [#72](https://github.com/NexoraOneSolution/nexorakit/issues/72)
+* **app:** restore installed and update queries ([f2188f6](https://github.com/NexoraOneSolution/nexorakit/commit/f2188f6ff0386d4e8d2b12674a3856a249a0e19c))
+* **app:** restore installed and update queries ([7980e04](https://github.com/NexoraOneSolution/nexorakit/commit/7980e04c8906a66f3a7fe40b373885ba0efdc9d3))
+* **engine:** keep inventory module ASCII-only ([0b534be](https://github.com/NexoraOneSolution/nexorakit/commit/0b534bef1b88470d1d97f60ef92ce4df55273741))
+* **system:** report partial inventory sources ([232cad5](https://github.com/NexoraOneSolution/nexorakit/commit/232cad50094ca4a1fe58a315ef763e76052fbe71))
+
+## [1.9.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.8.0...v1.9.0) (2026-11-30)
+
+
+### Features
+
+* **printers:** add diagnostics and maintenance options ([964a4a8](https://github.com/NexoraOneSolution/nexorakit/commit/964a4a85be27f64cc8c284f3a70e48d6242e5d1c))
+
+## [1.8.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.7.1...v1.8.0) (2026-11-30)
+
+
+### Features
+
+* **app:** bundle official App Store icons ([f160c7a](https://github.com/NexoraOneSolution/nexorakit/commit/f160c7a212003bb20d1f0467f89454c2594a485d))
+* **usb:** add verified official image downloads ([bf53574](https://github.com/NexoraOneSolution/nexorakit/commit/bf53574023ef8f035f43f92e9763d1ffd4c115e5))
+* **usb:** add verified official image downloads ([f1b90d7](https://github.com/NexoraOneSolution/nexorakit/commit/f1b90d7a2a978881ccfd81eeba0a6c8844298faf))
+
+
+### Bug Fixes
+
+* **app:** fix mini monitor close and telemetry states ([61fd547](https://github.com/NexoraOneSolution/nexorakit/commit/61fd547d042ac6d0cd62eba792572387ef171934))
+* **app:** stabilize mini monitor close control ([7c29551](https://github.com/NexoraOneSolution/nexorakit/commit/7c29551180d5eafa37935f6d7eacc32242a9da95))
+* **engine:** safely return install queue results ([2625ad7](https://github.com/NexoraOneSolution/nexorakit/commit/2625ad73699a98595ae44df58f840501de36a946))
+
+## [1.7.1](https://github.com/NexoraOneSolution/nexorakit/compare/v1.7.0...v1.7.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **app:** avoid stale active power plan indicators ([7506412](https://github.com/NexoraOneSolution/nexorakit/commit/750641214a0b55bbb1f0fbc290d2edcea7bf1678))
+* **app:** clear stale power plan on query errors ([8b62a2c](https://github.com/NexoraOneSolution/nexorakit/commit/8b62a2c0bd9f066a5d62c210b4c29f62282240f3))
+* **app:** hide stale active plan on query error ([a0f6f70](https://github.com/NexoraOneSolution/nexorakit/commit/a0f6f70b0146aa286fe54c13e3b87aa189fcf8e3))
+* **app:** sync performance page with active power plan ([6d6ef66](https://github.com/NexoraOneSolution/nexorakit/commit/6d6ef66f85d40361032b971f8d902e8b5bb54702))
+* **app:** sync performance page with active power plan ([ff2c72b](https://github.com/NexoraOneSolution/nexorakit/commit/ff2c72b6f6e5cbd7c9e239effc9a1316e0f862d6))
+
+## [1.7.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.6.0...v1.7.0) (2026-11-30)
+
+
+### Features
+
+* **app:** USB maker v2 with ISO library ([#48](https://github.com/NexoraOneSolution/nexorakit/issues/48)) ([ade9b97](https://github.com/NexoraOneSolution/nexorakit/commit/ade9b978b4fb9fa7c3ffadf1ea05b219e16527fd))
+* **catalog:** add ISO library data (catalog/isos.json) ([#47](https://github.com/NexoraOneSolution/nexorakit/issues/47)) ([f0cca01](https://github.com/NexoraOneSolution/nexorakit/commit/f0cca01f015729ca25bef02990eaf949172eec6a))
+* **engine:** raw image write to USB with SHA-256 verification (usb.write) ([#32](https://github.com/NexoraOneSolution/nexorakit/issues/32)) ([305a14a](https://github.com/NexoraOneSolution/nexorakit/commit/305a14ac6049136b85086fd844aba09e801ef0bc))
+
+## [1.6.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.5.0...v1.6.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add installed and updates tabs ([c788a15](https://github.com/NexoraOneSolution/nexorakit/commit/c788a15733d2bdf282b1668a91569efdda1ad7aa))
+
+
+### Bug Fixes
+
+* **release:** validate SignPath and updater signatures ([3c89cd6](https://github.com/NexoraOneSolution/nexorakit/commit/3c89cd6dc0f29eee12af52285d39931bd6a3b4de))
+
+## [1.5.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.4.0...v1.5.0) (2026-11-30)
+
+
+### Features
+
+* **app,engine:** add printer tools and maintenance launcher ([#39](https://github.com/NexoraOneSolution/nexorakit/issues/39)) ([d0d8acf](https://github.com/NexoraOneSolution/nexorakit/commit/d0d8acf1533ea341b0508d1acf6c2cc30bc8127b))
+* **app:** app details panel and best-source badge ([#34](https://github.com/NexoraOneSolution/nexorakit/issues/34)) ([bafe9b9](https://github.com/NexoraOneSolution/nexorakit/commit/bafe9b9e8150304fe117c603f95bc6c17037c907))
+* **app:** enrich Home page with live PC stats and quick-launch tiles ([#45](https://github.com/NexoraOneSolution/nexorakit/issues/45)) ([925ad03](https://github.com/NexoraOneSolution/nexorakit/commit/925ad03d8817d1a49ce22f4d3c13604a9dbf1f52))
+* **profile:** PC profile export and import (.nkprofile) ([#41](https://github.com/NexoraOneSolution/nexorakit/issues/41)) ([259b4ed](https://github.com/NexoraOneSolution/nexorakit/commit/259b4edb6d920cb607f1dd0d7271f8546fbc1428))
+
+
+### Bug Fixes
+
+* **app:** strip Windows UNC prefix for engine and fix mini monitor ([#44](https://github.com/NexoraOneSolution/nexorakit/issues/44)) ([67580aa](https://github.com/NexoraOneSolution/nexorakit/commit/67580aa8e90ccc2741c6c7a63b9d4a67351fe109))
+
+## [1.4.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.3.0...v1.4.0) (2026-11-30)
+
+
+### Features
+
+* **app:** add smart driver panel ([#40](https://github.com/NexoraOneSolution/nexorakit/issues/40)) ([cecae60](https://github.com/NexoraOneSolution/nexorakit/commit/cecae600bb97eee262bfa82c6877741d98ee9017))
+
+
+### Bug Fixes
+
+* **app:** v1.3.0 crashed on launch on Windows ([#37](https://github.com/NexoraOneSolution/nexorakit/issues/37)) ([e17170e](https://github.com/NexoraOneSolution/nexorakit/commit/e17170e3ee73ef9d50d962a3bcf14147d145ac76))
+
+## [1.3.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.2.0...v1.3.0) (2026-11-30)
+
+
+### Features
+
+* **app:** v1.3 desktop core - dashboard, mini monitor, power modes, NexoraOne Kit brand ([#18](https://github.com/NexoraOneSolution/nexorakit/issues/18)) ([817dad7](https://github.com/NexoraOneSolution/nexorakit/commit/817dad7f5f63164927048f07cdb04b00186bb906))
+
+
+### Bug Fixes
+
+* **engine:** installs and tools failed when run from the desktop app ([#17](https://github.com/NexoraOneSolution/nexorakit/issues/17)) ([7c91d31](https://github.com/NexoraOneSolution/nexorakit/commit/7c91d31d4833768333578fbd22532b1cf35bd118))
+
+## [1.2.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.1.0...v1.2.0) (2026-11-29)
+
+
+### Features
+
+* **app:** every NexoraKit tool in the desktop app ([#16](https://github.com/NexoraOneSolution/nexorakit/issues/16)) ([22b425e](https://github.com/NexoraOneSolution/nexorakit/commit/22b425efc4b1dd2dd464ff4ccb89291b879c0ec5))
+* **app:** redesigned desktop app with setup wizard, live install queue and signed OTA updates ([#15](https://github.com/NexoraOneSolution/nexorakit/issues/15)) ([b0db288](https://github.com/NexoraOneSolution/nexorakit/commit/b0db28859d434574cde093970c4ecfd661d259ba))
+
+
+### Bug Fixes
+
+* **release:** tag releases as vX.Y.Z (no component prefix) ([#13](https://github.com/NexoraOneSolution/nexorakit/issues/13)) ([8a9986e](https://github.com/NexoraOneSolution/nexorakit/commit/8a9986e03fb61058ced667431962b842d4d0db84))
+
 ## [1.1.0](https://github.com/NexoraOneSolution/nexorakit/compare/nexorakit-v1.0.0...nexorakit-v1.1.0) (2026-11-29)
 
 

@@ -1,10 +1,11 @@
-/* NexoraKit design tokens: one neutral scale + one accent, tuned for both themes. */
+/* NexoraOne Kit design tokens: one neutral scale + one accent, tuned for both themes. */
 :root {
   --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Inter', 'Helvetica Neue', Arial, sans-serif;
   --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, ui-monospace, monospace;
   --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px;
   --t-fast: 120ms; --t-med: 200ms; --t-slow: 320ms;
-  --accent: #4f6bff; --accent-2: #38bdf8; --ring: rgb(79 107 255 / 0.28);
+  /* Brand: NexoraOne orange-red #FF3400, slightly deeper on light backgrounds for readable text. */
+  --accent: #E43000; --accent-2: #FF7A33; --ring: rgb(255 52 0 / 0.26);
   --success: #16a34a; --warning: #d97706; --danger: #dc2626;
   color-scheme: light dark;
 }
@@ -18,7 +19,7 @@
   --bg: #0b0f17; --surface: #121826; --surface-2: #1a2132; --surface-elevated: #161d2c; --side: #0e131d;
   --border: #232b3d; --border-strong: #34405a;
   --text: #eef2f8; --text-2: #c3cad8; --muted: #8b95a9;
-  --accent: #6b83ff; --ring: rgb(107 131 255 / 0.32);
+  --accent: #FF4D1F; --accent-2: #FF8A4D; --ring: rgb(255 77 31 / 0.32);
   --success: #22c55e; --warning: #f59e0b; --danger: #f87171;
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4); --shadow-lg: 0 20px 50px rgb(0 0 0 / 0.5);
 }

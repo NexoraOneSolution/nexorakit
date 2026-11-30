@@ -1,31 +1,51 @@
 <div align="center">
 
-```
- _   _                             _  ___ _   
-| \ | | _____  _____  _ __ __ _   | |/ (_) |_ 
-|  \| |/ _ \ \/ / _ \| '__/ _` |  | ' /| | __|
-| |\  |  __/>  < (_) | | | (_| |  | . \| | |_ 
-|_| \_|\___/_/\_\___/|_|  \__,_|  |_|\_\_|\__|
-```
+<img src="docs/img/logo.png" alt="NexoraOne Kit" width="96" height="96">
 
-**NexoraKit — Free All-in-One PC Setup Toolkit by NexoraOne Solution**
+# NexoraOne Kit
 
-*One command. Every app. Clean PC.*
+**Set up, speed up and fix your PC, all in one app.**
 
-[![Release](https://img.shields.io/github/v/release/NexoraOneSolution/nexorakit?style=flat-square)](https://github.com/NexoraOneSolution/nexorakit/releases)
+Free · No ads · No tracking · Open source · by **NexoraOne Solution**
+
+[![Release](https://img.shields.io/github/v/release/NexoraOneSolution/nexorakit?style=flat-square&color=FF3400)](https://github.com/NexoraOneSolution/nexorakit/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/NexoraOneSolution/nexorakit/total?style=flat-square)](https://github.com/NexoraOneSolution/nexorakit/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-black.svg?style=flat-square)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/NexoraOneSolution/nexorakit/test.yml?label=CI&style=flat-square)](https://github.com/NexoraOneSolution/nexorakit/actions)
 
-[Website](https://nexorakit.nexoraonesolution.com) · [Contact & Support](https://nexorakit.nexoraonesolution.com/contact.html) · [Email](mailto:nexorakit-support@nexoraonesolution.com) · [Report Issue](https://github.com/NexoraOneSolution/nexorakit/issues)
+[Website](https://nexorakit.nexoraonesolution.com) · [Download](https://github.com/NexoraOneSolution/nexorakit/releases/latest) · [Contact & support](https://nexorakit.nexoraonesolution.com/contact.html) · [Report an issue](https://github.com/NexoraOneSolution/nexorakit/issues)
+
+<img src="docs/img/app-dashboard.png" alt="NexoraOne Kit dashboard" width="860">
 
 </div>
 
+## Download
+
+| System | Installer |
+|---|---|
+| **Windows 10 / 11** | [`NexoraKit_x64-setup.exe`](https://github.com/NexoraOneSolution/nexorakit/releases/latest) (recommended) or `.msi` for managed deployment |
+| **macOS** (Intel + Apple Silicon) | [`NexoraKit_universal.dmg`](https://github.com/NexoraOneSolution/nexorakit/releases/latest) |
+| **Linux** | [`.AppImage`, `.deb` or `.rpm`](https://github.com/NexoraOneSolution/nexorakit/releases/latest) |
+
+The app updates itself. Every update is signed by NexoraOne Solution and verified before it installs.
+
+## What it does
+
+- **Dashboard:** live CPU, memory, disks, network, temperature and battery health, 4 power modes, and a mini monitor that stays on top.
+- **Install apps:** 100+ free apps from their official sources (winget, Homebrew, Flatpak, apt…), a setup wizard and ready-made sets.
+- **Updates:** update every installed app at once.
+- **PC health, Debloat & privacy, Performance, Repair & clean:** safe one-click fixes; a restore point first, and every change can be undone.
+- **Backup & restore, USB maker, Licensing:** encrypted Wi-Fi and driver backup, PC-to-PC migration, a bootable Windows USB from Microsoft's ISO, and genuine product-key entry.
+- **Your way:** choose the start page, turn off pages you don't need, light or dark theme.
+
+> NexoraOne Kit never includes or downloads activation tools. It only shows activation status and accepts your own genuine key.
+
 ---
 
-NexoraKit is a free, open-source, cross-platform software installer, system optimizer, and IT technician toolkit by **NexoraOne Solution**. Run it with a single command from any terminal, install the native **Tauri 2** desktop app (Windows, Linux, macOS), or deploy completely offline.
+## Command line (for IT pros)
 
-## Quick Start
+The same engine also runs without installing anything, from any terminal, a USB stick or fully offline.
+
 
 ### Windows (Run PowerShell as Administrator)
 

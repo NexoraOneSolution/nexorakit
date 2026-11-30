@@ -1,0 +1,7 @@
+Name                         Id                   Version      Available    Source
+-------------------------------------------------------------------------------
+7-Zip 24.09 (x64)            7zip.7zip            24.09        25.00        winget
+Mozilla Firefox (x64 en-US)  Mozilla.Firefox      145.0        146.0        winget
+Notepad++ (64-bit x64)       Notepad++.Notepad++  8.8.5        8.8.6        winget
+Microsoft VC Redist 2015+ x64  Microsoft.VCRedist.2015+.x64  14.44.35211  14.44.35211  winget
+2 upgrades available.

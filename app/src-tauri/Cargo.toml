@@ -1,6 +1,6 @@
 [package]
 name = "nexorakit"
-version = "1.1.0"
+version = "1.2.0"
 description = "NexoraKit - Free All-in-One PC Setup Toolkit by NexoraOne Solution"
 authors = ["NexoraOne Solution"]
 license = "MIT"
@@ -20,6 +20,8 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
+sysinfo = { version = "0.32", default-features = false, features = ["component", "disk", "network", "system"] }
+starship-battery = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
@@ -30,5 +32,5 @@ tauri-plugin-single-instance = "2"
 codegen-units = 1
 lto = true
 opt-level = "s"
-panic = "abort"
+panic = "unwind"   # a panic inside one command must not kill the whole app
 strip = true

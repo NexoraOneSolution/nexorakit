@@ -11,7 +11,7 @@
 <div class="page">
   <section class="about">
     <img src="/logo.png" alt="" width="72" height="72" />
-    <h1>NexoraKit</h1>
+    <h1>NexoraOne Kit</h1>
     <p class="muted">Version {version} · Free all-in-one PC setup toolkit</p>
     <p class="muted small">By NexoraOne Solution · MIT licence · Apps are installed from their official sources under their own licences.</p>
     <div class="links">
