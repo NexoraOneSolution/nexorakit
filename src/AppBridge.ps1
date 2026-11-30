@@ -450,6 +450,21 @@ try {
             Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -AppId 'usb' -Message $r.Message
             if (-not $r.Success) { exit 1 }
         }
+        'isos.download' {
+            $id = Get-ArgString 'id' -Required -Pattern '^[A-Za-z0-9._-]{1,80}$' -MaxLength 80
+            $destination = Get-ArgPath 'path'
+            $lastDownloadPct = -1
+            $progress = { param($pct, $received, $total)
+                if ($pct -eq $script:lastDownloadPct) { return }
+                $script:lastDownloadPct = $pct
+                $size = if ($total -gt 0) { '{0:N1} of {1:N1} GB' -f ($received / 1GB), ($total / 1GB) } else { '{0:N1} GB received' -f ($received / 1GB) }
+                Send-Event -Type 'progress' -Status 'Running' -Progress $pct -AppId $id -Message "Downloading official image: $size"
+            }
+            $r = Save-OfficialIso -IsoId $id -OutputPath $destination -RootPath $RootDir -OnProgress $progress
+            $payload = if ($r.Success) { [PSCustomObject]@{ path = $r.Path; sha256 = $r.Sha256 } } else { $null }
+            Send-Event -Type 'result' -Status $(if ($r.Success) { 'OK' } else { 'Failed' }) -Progress 100 -AppId $id -Message $r.Message -Data $payload
+            if (-not $r.Success) { exit 1 }
+        }
         'usb.isoPage' { Open-MicrosoftIsoDownloadPage | Out-Null; Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message 'Opened the official Microsoft download page.' }
 
         # ================= licensing / reports =================
