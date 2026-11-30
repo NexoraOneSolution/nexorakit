@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import { catalog } from '../lib/catalog.svelte';
   import { engine } from '../lib/engine.svelte';
+  import { openExternal } from '../lib/tauri';
   import type { CatalogApp } from '../lib/types';
 
   let {
@@ -40,7 +41,7 @@
     return list;
   });
 
-  // Same priority order as Install-SingleApp (Windows) and get.sh (macOS / Linux)
+  // Windows and macOS have explicit package-source priorities; Linux uses the system package manager.
   const bestSourceKey = $derived.by((): string => {
     if (!app) return '';
     const os = catalog.os;
@@ -50,12 +51,6 @@
       if (app.direct?.url) return 'direct';
     } else if (os === 'macos') {
       if (app.brew) return 'brew';
-      if (app.direct?.url) return 'direct';
-    } else {
-      if (app.apt) return 'apt';
-      if (app.dnf) return 'dnf';
-      if (app.pacman) return 'pacman';
-      if (app.flatpak) return 'flatpak';
       if (app.direct?.url) return 'direct';
     }
     return '';
@@ -138,19 +133,25 @@
           <dd>{app.license ?? 'See vendor site'}</dd>
         </div>
         {#if app.homepage}
+          {@const homepage = app.homepage}
           <div class="full">
             <dt>Homepage</dt>
             <dd>
-              <a class="ext-link" href={app.homepage} target="_blank" rel="noopener noreferrer">
-                {app.homepage} <Icon name="external" size={13} />
-              </a>
+              <button class="ext-link" type="button" onclick={() => openExternal(homepage)}>
+                {homepage} <Icon name="external" size={13} />
+              </button>
             </dd>
           </div>
         {/if}
       </dl>
 
       <section class="sources-sec" aria-label="Install sources">
-        <h3>Sources by OS</h3>
+        <div class="sources-heading">
+          <h3>Sources by OS</h3>
+          {#if catalog.os === 'linux'}
+            <span class="best-badge">Uses your system package manager</span>
+          {/if}
+        </div>
         {#if sources.length === 0}
           <p class="muted small">No package sources listed.</p>
         {:else}
@@ -279,12 +280,25 @@
     gap: 4px;
     color: var(--accent);
     text-decoration: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
   }
   .ext-link:hover {
     text-decoration: underline;
   }
+  .sources-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
   .sources-sec h3 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 13px;
     color: var(--text-2);
     font-weight: 600;
