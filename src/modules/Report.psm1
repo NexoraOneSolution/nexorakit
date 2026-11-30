@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit System Info & Branded HTML Report Module.
 .DESCRIPTION
@@ -6,6 +6,8 @@
     installed apps count, and Windows license status, and exports a branded HTML
     report for NexoraOne Solution technicians.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Get-SystemHardwareReport {
     [CmdletBinding()]
@@ -90,7 +92,7 @@ function Export-BatteryReportHtml {
     try {
         $prevEap = $ErrorActionPreference
         $ErrorActionPreference = 'Continue'
-        & powercfg.exe /batteryreport /output $OutputPath 2>$null | Out-Null
+        [void](Invoke-NativeTool powercfg.exe @('/batteryreport', '/output', $OutputPath))
         if ($LASTEXITCODE -ne 0) { $message = 'No battery found (desktop PC or virtual machine); battery report skipped.' }
     } catch {
         $message = "Battery report skipped: $($_.Exception.Message)"

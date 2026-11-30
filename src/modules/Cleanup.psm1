@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit System Cleanup Module.
 .DESCRIPTION
@@ -6,6 +6,8 @@
     caches (Chrome, Edge, Firefox), Recycle Bin, thumbnail cache, optional
     Prefetch, Delivery Optimization, and DISM component store, reporting space freed.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Get-DirectorySizeBytes {
     [CmdletBinding()]
@@ -168,7 +170,7 @@ function Invoke-SystemCleanup {
 
     # 9. Optional DISM Component Cleanup
     if ($IncludeDISM) {
-        & dism.exe /Online /Cleanup-Image /StartComponentCleanup /Quiet 2>&1 | Out-Null
+        [void](Invoke-NativeTool dism.exe @('/Online', '/Cleanup-Image', '/StartComponentCleanup', '/Quiet'))
         [void]$results.Add([PSCustomObject]@{
             Item    = 'DISM Component Store'
             FreedMB = 0

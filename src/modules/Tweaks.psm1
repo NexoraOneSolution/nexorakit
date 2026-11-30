@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     NexoraKit Tweaks, Debloat, Privacy, Performance & Undo/State Module.
 .DESCRIPTION
@@ -6,6 +6,8 @@
     registry/startup state to undo-state.json so every tweak can be undone,
     and manages Debloat, Privacy, Power Plans, and Startup Apps.
 #>
+
+Import-Module (Join-Path -Path $PSScriptRoot -ChildPath 'Native.psm1')
 
 function Protect-ProgramDataDirectory {
     [CmdletBinding()]
@@ -326,11 +328,11 @@ function Set-PowerPlanMode {
     }
 
     $targetGuid = $guids[$Plan]
-    $list = (& powercfg.exe /list 2>$null) -join "`n"
+    $list = (Invoke-NativeTool powercfg.exe @('/list')).Output -join "`n"
     if ($list -notmatch $targetGuid -and $Plan -eq 'Ultimate') {
-        & powercfg.exe -duplicatescheme $targetGuid 2>&1 | Out-Null
+        [void](Invoke-NativeTool powercfg.exe @('-duplicatescheme', $targetGuid))
     }
-    & powercfg.exe /setactive $targetGuid 2>&1 | Out-Null
+    [void](Invoke-NativeTool powercfg.exe @('/setactive', $targetGuid))
     return [PSCustomObject]@{ Success = ($LASTEXITCODE -eq 0); Plan = $Plan; Message = "Power plan set to $Plan" }
 }
 
