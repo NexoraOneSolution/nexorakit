@@ -5,6 +5,20 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+
+### Features
+
+* **android:** add official-source app store with F-Droid, Termux, and non-Play Store catalog ([#93](https://github.com/NexoraOneSolution/nexorakit/issues/93)) ([#103](https://github.com/NexoraOneSolution/nexorakit/issues/103)) ([2b488b3](https://github.com/NexoraOneSolution/nexorakit/commit/2b488b3a074fe8b561fc1b017ee66f40cf59ed4c))
+* **android:** foundation of NexoraOne Kit for Android ([#96](https://github.com/NexoraOneSolution/nexorakit/issues/96)) ([4b791b2](https://github.com/NexoraOneSolution/nexorakit/commit/4b791b26317648bca29adbb76a6c8e507f408309))
+
+
+### Bug Fixes
+
+* **ci:** log apksigner output in android-release ([#108](https://github.com/NexoraOneSolution/nexorakit/issues/108)) ([219f2bf](https://github.com/NexoraOneSolution/nexorakit/commit/219f2bf4e460102f35a034e6547e6200d099cd94))
+* **ci:** parse apksigner cert digest in android-release ([#107](https://github.com/NexoraOneSolution/nexorakit/issues/107)) ([61f1a81](https://github.com/NexoraOneSolution/nexorakit/commit/61f1a813ae2a9e7bc99b14c263f5fcc68bc22d3d))
+
 ## [1.10.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.9.0...v1.10.0) (2026-11-30)
 
 
