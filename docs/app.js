@@ -5,11 +5,16 @@
 
   // ---- Download button: pick the right installer for this visitor ----
   var platform = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent || '').toLowerCase();
-  var detected = /mac|darwin|iphone|ipad/.test(platform) ? 'mac' : /linux|x11|cros/.test(platform) && !/android/.test(platform) ? 'linux' : 'windows';
+  var ua = (navigator.userAgent || '').toLowerCase();
+  var detected = /android/.test(ua) || /android/.test(platform) ? 'android'
+    : /mac|darwin|iphone|ipad/.test(platform) ? 'mac'
+    : /linux|x11|cros/.test(platform) ? 'linux' : 'windows';
+  var androidApkUrl = '';
   var OS = {
     windows: { label: 'Download for Windows', meta: 'Windows 10 & 11', match: /_x64-setup\.exe$/i },
     mac: { label: 'Download for macOS', meta: 'Intel & Apple silicon', match: /_universal\.dmg$/i },
-    linux: { label: 'Download for Linux', meta: 'AppImage · DEB · RPM', match: /_amd64\.AppImage$/i }
+    linux: { label: 'Download for Linux', meta: 'AppImage · DEB · RPM', match: /_amd64\.AppImage$/i },
+    android: { label: 'Download for Android', meta: 'Android 8.0+ · signed APK', match: /^NexoraOneKit-android-.+\.apk$/i }
   };
   var btn = document.getElementById('dlPrimary');
   var lbl = document.getElementById('dlLabel');
@@ -32,7 +37,8 @@
     lbl.textContent = o.label;
     meta.textContent = o.meta + (releaseTag ? ' · ' + releaseTag : ' · latest release');
     var asset = findAsset(o.match);
-    btn.href = asset ? asset.browser_download_url : LATEST;
+    if (os === 'android') btn.href = asset ? asset.browser_download_url : (androidApkUrl || 'android.html');
+    else btn.href = asset ? asset.browser_download_url : LATEST;
   }
   setOs(detected);
 
@@ -92,7 +98,11 @@
         return !!apk;
       });
       var link = document.getElementById('downloadAndroid');
-      if (link && apk && apk.browser_download_url) link.href = apk.browser_download_url;
+      if (apk && apk.browser_download_url) {
+        androidApkUrl = apk.browser_download_url;
+        if (link) link.href = androidApkUrl;
+        if (detected === 'android') setOs('android');
+      }
     })
     .catch(function () {});
 
@@ -118,7 +128,7 @@
     tabWin.classList.toggle('active', !unix);
     cmdText.textContent = unix ? UNIX_CMD : WIN_CMD;
   }
-  setCmd(detected !== 'windows');
+  setCmd(detected === 'mac' || detected === 'linux');
   tabWin.addEventListener('click', function () { setCmd(false); });
   tabUnix.addEventListener('click', function () { setCmd(true); });
   btnCopy.addEventListener('click', function () {

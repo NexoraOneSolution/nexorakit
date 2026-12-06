@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nexorakit.nexoraonesolution.com/sitemap.xml

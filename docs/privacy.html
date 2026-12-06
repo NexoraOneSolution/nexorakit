@@ -3,54 +3,178 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy - NexoraOne Kit</title>
+  <title>Privacy policy - NexoraOne Kit</title>
+  <meta name="description" content="How NexoraOne Kit for desktop and Android, the website and the contact form handle your data. No analytics, no ads, no accounts.">
+  <link rel="canonical" href="https://nexorakit.nexoraonesolution.com/privacy.html">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0b0c">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
     <div class="container nav">
       <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
-      <nav class="nav-links">
-        <a href="index.html">Home</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="index.html#downloads">Download</a>
+        <a href="index.html#features">Desktop</a>
+        <a href="android.html">Android</a>
+        <a href="index.html#faq">Help</a>
         <a href="contact.html">Contact</a>
         <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main class="container" style="max-width:760px; padding:40px 24px; line-height:1.6;">
-    <h1>Privacy</h1>
-    <p style="color:var(--muted);">Last updated: 29 November 2026</p>
+  <main id="main" class="container page">
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated: 6 December 2026</p>
 
-    <h2>The NexoraKit app and scripts</h2>
+    <div class="callout"><p><strong>In short:</strong> NexoraOne Kit has no analytics, no ads, no tracking and no user accounts. What the apps find on your PC or phone stays on it. We only receive what you send us yourself, for example through the contact form.</p></div>
+
+    <nav class="toc" aria-label="Contents">
+      <strong>Contents</strong>
+      <ol>
+        <li><a href="#who">Who we are</a></li>
+        <li><a href="#desktop">Desktop app and scripts</a></li>
+        <li><a href="#android">Android app</a></li>
+        <li><a href="#permissions">Android permissions</a></li>
+        <li><a href="#fleet">Optional remote management</a></li>
+        <li><a href="#website">This website</a></li>
+        <li><a href="#contact-form">Contact form</a></li>
+        <li><a href="#third-parties">Third-party services</a></li>
+        <li><a href="#rights">Your rights</a></li>
+        <li><a href="#children">Children</a></li>
+        <li><a href="#changes">Changes</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="who">1. Who we are</h2>
+    <p>NexoraOne Kit is free, open-source software made by <strong>NexoraOne Solution</strong>, Surat, Gujarat, India ("we", "us"). This policy covers the NexoraOne Kit desktop app and command-line scripts for Windows, macOS and Linux, NexoraOne Kit for Android, the website <code>nexorakit.nexoraonesolution.com</code>, and its contact form. The source code is public on <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>, so anyone can check what it does.</p>
+
+    <h2 id="desktop">2. Desktop app and scripts</h2>
     <ul>
-      <li><strong>No telemetry.</strong> NexoraKit does not collect usage data, analytics or crash reports.</li>
-      <li>It connects to <strong>GitHub</strong> only to download NexoraKit itself and to check for NexoraKit updates (signed by NexoraOne Solution).</li>
-      <li>When you install an app, it is downloaded from that <strong>app's official source</strong> (winget, Homebrew, your Linux package manager or the vendor's own website). Those services have their own privacy policies.</li>
-      <li>Logs of what NexoraKit did are stored <strong>only on your PC</strong> (<code>C:\ProgramData\NexoraKit\logs</code> on Windows) and are never uploaded.</li>
-      <li>The optional remote-management agent is <strong>off by default</strong> and only works after an administrator enrols the PC.</li>
+      <li><strong>No telemetry.</strong> The app does not collect usage data, analytics or crash reports.</li>
+      <li><strong>Local data stays local.</strong> System information, health results, logs and the undo history are stored only on your computer (on Windows in <code>C:\ProgramData\NexoraKit</code>) and are never uploaded.</li>
+      <li><strong>Updates.</strong> The app contacts GitHub to check for and download NexoraOne Kit updates. Every update is signed by NexoraOne Solution and verified before it installs.</li>
+      <li><strong>Installing apps.</strong> When you install or update an app, it is downloaded from that app's official source (winget, Homebrew, your Linux package manager, or the developer's own website). Those services see a normal download request.</li>
+      <li><strong>Backups</strong> (Wi-Fi profiles, drivers, files) are written only where you choose. Wi-Fi backups are encrypted with a password you set.</li>
     </ul>
 
-    <h2>The contact form</h2>
+    <h2 id="android">3. Android app</h2>
     <ul>
-      <li>We collect what you type (name, email, optional phone and company, request details and any file you attach) to reply to your request.</li>
-      <li>We store a one-way keyed hash of your IP address for rate limiting, never the IP itself.</li>
-      <li>Cloudflare Turnstile protects the form against bots; see Cloudflare's privacy policy.</li>
-      <li>Submissions are kept for up to 24 months and attachments for up to 90 days, then deleted. Ask us to delete yours at any time.</li>
+      <li><strong>No accounts, analytics or ads.</strong> The Android app does not upload your phone's data to any server.</li>
+      <li><strong>Checks and tests run on the phone.</strong> Results stay on the phone unless you choose to share a report.</li>
+      <li><strong>Storage cleaner.</strong> Media scans and scans of folders you choose run on the phone. Optional Usage access is used only to show app storage sizes; the cleaner cannot clear other apps' caches.</li>
+      <li><strong>Backups are encrypted</strong> with a password you choose and saved only where you pick. We never receive them.</li>
+      <li><strong>Phone-to-phone transfer</strong> goes directly between your two devices over your local Wi-Fi, encrypted end to end. It does not pass through our servers or the internet.</li>
+      <li><strong>Update check.</strong> If automatic updates are on (you can turn them off in Home &gt; Updates), the app asks GitHub once a day, on Wi-Fi by default, whether a newer version exists. GitHub sees your IP address and a user-agent with the app version. Updates are only installed after you confirm, and only if they are signed with our key.</li>
+      <li><strong>App catalog.</strong> Apps in the Apps tab are downloaded from their official source (for example F-Droid, the developer's GitHub releases or website, or Google Play).</li>
+      <li><strong>Privacy check.</strong> The privacy and security check reads settings and the list of installed apps on the phone to show you what has access to what. Nothing is sent anywhere.</li>
+    </ul>
+
+    <h2 id="permissions">4. Android permissions</h2>
+    <p>Android asks you before the app can use any of these. Each one is requested only when you start the feature that needs it, and the feature works without the others.</p>
+    <table>
+      <thead><tr><th>Permission</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td>Photos, videos, music</td><td>Backing up and restoring media, and scanning shared media for large files and duplicate photos</td></tr>
+        <tr><td>Folder access (system picker)</td><td>Scanning only the folder you choose for old downloads, APK files and empty folders</td></tr>
+        <tr><td>Usage access (optional)</td><td>Showing app storage sizes; the cleaner cannot clear another app's cache</td></tr>
+        <tr><td>Contacts, calendar, SMS, call log</td><td>Backing up and restoring them, only if you select them</td></tr>
+        <tr><td>List of installed apps</td><td>Apps tab, backup of your app list, privacy check</td></tr>
+        <tr><td>Camera</td><td>Scanning the pairing QR code for transfer, and the camera test</td></tr>
+        <tr><td>Microphone, location, Bluetooth, NFC, phone state</td><td>The matching hardware tests in Diagnostics</td></tr>
+        <tr><td>Internet, Wi-Fi and network state</td><td>Local Wi-Fi transfer, update check and app downloads</td></tr>
+        <tr><td>Install apps</td><td>Installing apps you pick, and NexoraOne Kit updates, after you confirm</td></tr>
+        <tr><td>Vibration</td><td>The vibration test</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="fleet">5. Optional remote management</h2>
+    <p>The desktop engine can be enrolled in NexoraOne Kit fleet management by an administrator (for example your company's IT team). It is <strong>off by default</strong> and only starts after someone runs the enrollment command with a token. When enrolled, the computer sends its name and operating-system version to <code>nexorakit-cloud.nexoraonesolution.com</code> and checks for signed, allow-listed maintenance tasks. The organisation that enrolled the computer controls that data; contact them first. Un-enrolling stops all contact.</p>
+
+    <h2 id="website">6. This website</h2>
+    <ul>
+      <li>No cookies, analytics or advertising trackers.</li>
+      <li>The download buttons ask the GitHub API for the latest release from your browser, so GitHub sees that request.</li>
+      <li>The site is served by GitHub Pages through Cloudflare. Like any web host, they process your IP address and request details to deliver the page and protect it from attacks.</li>
+    </ul>
+
+    <h2 id="contact-form">7. Contact form</h2>
+    <ul>
+      <li>We collect what you enter (name, email, optional phone and company, your message and any file you attach) only to reply to your request.</li>
+      <li>We keep a one-way keyed hash of your IP address for rate limiting, never the IP address itself.</li>
+      <li>Cloudflare Turnstile checks that you are not a bot.</li>
+      <li>Requests are kept for up to 24 months and attachments for up to 90 days, then deleted. You can ask us to delete yours sooner.</li>
       <li>We never sell your data, and we only email you about your request.</li>
     </ul>
 
-    <h2>Android app</h2>
+    <h2 id="third-parties">8. Third-party services</h2>
+    <p>We do not share your data with anyone for marketing. The services below receive requests only when you use the matching feature, under their own privacy policies:</p>
     <ul>
-      <li><strong>No internet telemetry or accounts.</strong> NexoraOne Kit for Android does not create user accounts, run analytics, or upload your phone data to any server.</li>
-      <li><strong>Nothing leaves your phone unless you share it.</strong> Phone-to-phone transfers run directly over your local Wi-Fi network with end-to-end encryption.</li>
-      <li><strong>Permissions on demand.</strong> Each runtime permission is requested only when you start the feature that needs it. Media access is requested when scanning shared media. Optional Usage access is used only to show app storage sizes; the cleaner cannot clear other apps' caches.</li>
-      <li><strong>App downloads.</strong> When you open or install an app from the catalog, it comes directly from the developer's official source (F-Droid, GitHub releases, or Google Play).</li>
+      <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>: downloads, update checks, this website.</li>
+      <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>: website delivery, the contact form and Turnstile.</li>
+      <li>App sources you choose to install from (winget/Microsoft, Homebrew, Linux distributions, F-Droid, Google Play, app developers).</li>
     </ul>
 
-    <h2>Contact</h2>
-    <p>NexoraOne Solution · <a href="contact.html">Contact form</a> · <a href="mailto:nexorakit-support@nexoraonesolution.com">nexorakit-support@nexoraonesolution.com</a></p>
+    <h2 id="rights">9. Your rights</h2>
+    <p>Depending on where you live (for example under India's Digital Personal Data Protection Act 2023 or the EU/UK GDPR), you can ask to see, correct or delete the personal data we hold about you, withdraw consent, or complain to your data-protection authority. Because the apps keep data on your own device, you can delete it at any time by uninstalling the app. For anything we hold, such as contact-form messages, email us and we will reply within 30 days.</p>
+    <p><strong>Grievance officer:</strong> Aryan Pandya, NexoraOne Solution, <a href="mailto:aryan.pandya@nexoraonesolution.com">aryan.pandya@nexoraonesolution.com</a>.</p>
+
+    <h2 id="children">10. Children</h2>
+    <p>NexoraOne Kit is a general-purpose tool and is not directed at children. We do not knowingly collect data from children under 13 (or the minimum age in your country).</p>
+
+    <h2 id="changes">11. Changes to this policy</h2>
+    <p>If we change this policy, we update the date at the top and record the change in the <a href="https://github.com/NexoraOneSolution/nexorakit/commits/main/docs/privacy.html">public history of this page</a>. If a change affects what the apps send, it is also mentioned in the release notes.</p>
+
+    <h2 id="contact">12. Contact</h2>
+    <p>NexoraOne Solution, Surat, Gujarat, India<br>
+      Privacy and general: <a href="mailto:info@nexoraonesolution.com">info@nexoraonesolution.com</a><br>
+      App support: <a href="mailto:nexorakit-support@nexoraonesolution.com">nexorakit-support@nexoraonesolution.com</a> or the <a href="contact.html">contact form</a></p>
   </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="24" height="24"> NexoraOne Kit</a>
+          <p>Free, open-source tools to set up, fix and look after your PC and phone. No ads, no tracking.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="index.html#downloads">Desktop app</a></li>
+            <li><a href="android.html">Android app</a></li>
+            <li><a href="index.html#it-pros">Command line</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/releases">Release notes</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Help</h4>
+          <ul>
+            <li><a href="index.html#faq">FAQ</a></li>
+            <li><a href="contact.html">Contact &amp; support</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/issues">Report a bug</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/security/policy">Security</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy policy</a></li>
+            <li><a href="terms.html">Terms of use</a></li>
+            <li><a href="code-signing.html">Code signing</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/blob/main/LICENSE">MIT License</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 NexoraOne Solution, Surat, India</span>
+        <span><a href="mailto:info@nexoraonesolution.com">info@nexoraonesolution.com</a> &middot; <a href="https://nexoraonesolution.com">nexoraonesolution.com</a></span>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

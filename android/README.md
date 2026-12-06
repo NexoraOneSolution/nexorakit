@@ -20,13 +20,13 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 
 | Path | What |
 |---|---|
-| `checkup/Checkup.kt` | Quick checkup rules. Plain Kotlin, unit tested in `src/test`. |
-| `device/DeviceReader.kt` | Reads model, Android version, memory, storage, battery and heat. No permissions. |
-| `ui/screens/HomeScreen.kt` | Phone summary, battery and quick checkup. |
-| `ui/screens/DiagnosticsScreen.kt` | Hardware tests: screen colours, touch, vibration, speaker, flashlight. |
-| `ui/storage/StorageCleanerScreen.kt` and `storage/` | Large-file and photo-duplicate scans, selected-folder cleanup, and app storage information without attempting to clear other apps' caches. |
-| `ui/screens/PlannedScreens.kt` | Compatibility entry points for the backup and app catalog screens. |
-| `ui/theme/Theme.kt` | Brand colours (black, white, `#FF3400`). |
+| `checkup/`, `privacy/`, `diagnostics/`, `update/` | Rules in plain Kotlin, unit tested in `src/test` |
+| `device/`, `privacy/PrivacyReader.kt` | Read phone details and settings (read-only) |
+| `backup/`, `transfer/` | Encrypted backup format and phone-to-phone transfer |
+| `apps/` | App catalog (official sources only) and installer |
+| `ui/` | Compose screens: Home, Diagnostics, Backup, Apps and Storage Cleaner; cards for privacy and updates |
+| `ui/storage/`, `storage/` | Large-file and photo-duplicate scans, selected-folder cleanup, and app storage information without attempting to clear other apps' caches |
+| `ui/theme/Theme.kt` | Brand colours (black, white, `#FF3400`) |
 
 ## Rules
 
@@ -37,12 +37,12 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 
 ## Releases
 
-Desktop and Android share a single `vX.Y.Z` release created by release-please. The Android release workflow
-builds the signed APK and adds it, plus its `.apk.sha256` checksum, to that same GitHub release. The Play app
-bundle is retained as a workflow artifact. Do not create new `android-vX.Y.Z` tags; those are legacy Android-only releases.
+Desktop and Android ship together in the same GitHub release. When release-please tags `vX.Y.Z`,
+`.github/workflows/android-release.yml` builds with `-PappVersion=X.Y.Z`, checks the signature against
+[`signing-cert.sha256`](signing-cert.sha256), and adds `NexoraOneKit-android-X.Y.Z.apk` and its `.sha256` to that release
+(the Play app bundle is kept as a workflow artifact). Do not create `android-vX.Y.Z` tags.
 
-- The APK must be signed by the certificate pinned in `android/signing-cert.sha256`, or the workflow stops.
-- Versions 0.x are published as pre-releases.
-- The signing key is made once with `tools/New-AndroidSigningKey.ps1` (owner only) and lives in GitHub secrets
-  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, plus the
-  owner's offline vault. Losing it means installed copies can't be updated, so keep the backup safe.
+Installed apps update themselves (Home > Updates): they check GitHub once a day on Wi-Fi, verify the checksum and the
+signing certificate, and Android asks the user to confirm.
+
+Privacy policy: <https://nexorakit.nexoraonesolution.com/privacy.html>
