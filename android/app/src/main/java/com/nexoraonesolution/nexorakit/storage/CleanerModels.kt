@@ -51,3 +51,8 @@ data class AppStorageInfo(
     val label: String,
     val totalBytes: Long,
 )
+
+data class AppStorageScanResult(
+    val apps: List<AppStorageInfo>,
+    val unavailableApps: List<String>,
+)

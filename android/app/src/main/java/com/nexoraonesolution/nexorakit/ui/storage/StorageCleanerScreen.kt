@@ -71,7 +71,9 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     var unreadablePhotos by remember { mutableIntStateOf(0) }
     var appStorage by remember { mutableStateOf<List<AppStorageInfo>>(emptyList()) }
     var appStorageError by remember { mutableStateOf<String?>(null) }
+    var appStorageNote by remember { mutableStateOf<String?>(null) }
     var loadingApps by remember { mutableStateOf(false) }
+    var selectedTreeCanWrite by remember { mutableStateOf<Boolean?>(null) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var deleteRunning by remember { mutableStateOf(false) }
     var deleteMessage by remember { mutableStateOf<String?>(null) }
@@ -91,6 +93,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 items = result.items + items.filter { it.source == CleanerSource.DOCUMENT_TREE }
                 selectedIds = selectedIds.intersect(items.mapTo(HashSet(), CleanerItem::id))
                 unreadablePhotos = result.unreadablePhotos
+                selectedFilter = null
                 hasScanned = true
                 visibleItemLimit = 100
                 scanNote = "Media types you allowed are scanned on this phone. Nothing is deleted until you select items and confirm."
@@ -120,9 +123,13 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 items = items.filter { it.source == CleanerSource.MEDIA_STORE } + folderItems
                 selectedIds = selectedIds.intersect(items.mapTo(HashSet(), CleanerItem::id))
                 selectedTree = treeUri
+                selectedFilter = null
                 hasScanned = true
                 visibleItemLimit = 100
-                scanNote = "Only the folder you chose was scanned. Choose Downloads to find old downloads and APKs; Android may limit which folders can be selected."
+                scanNote = buildString {
+                    append("Only the folder you chose was scanned. Choose Downloads to find old downloads and APKs; Android may limit which folders can be selected.")
+                    if (selectedTreeCanWrite == false) append(" This folder is read-only, so cleanup may not be allowed.")
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -145,15 +152,23 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
 
     val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        try {
+        val readWriteFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        selectedTreeCanWrite = try {
             context.contentResolver.takePersistableUriPermission(
                 uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                readWriteFlags,
             )
-            startFolderScan(uri)
+            true
         } catch (e: SecurityException) {
-            scanError = e.message ?: "Android did not grant access to that folder."
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                false
+            } catch (readError: SecurityException) {
+                scanError = readError.message ?: e.message ?: "Android did not grant access to that folder."
+                return@rememberLauncherForActivityResult
+            }
         }
+        startFolderScan(uri)
     }
 
     val mediaDeleteLauncher = rememberLauncherForActivityResult(
@@ -330,12 +345,19 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     fun loadAppStorage() {
         loadingApps = true
         appStorageError = null
+        appStorageNote = null
         scope.launch {
             try {
                 val results = withContext(Dispatchers.IO) {
                     StorageCleanerRepository.largestApps(context)
                 }
-                appStorage = results
+                appStorage = results.apps
+                appStorageNote = if (results.unavailableApps.isEmpty()) {
+                    null
+                } else {
+                    val sample = results.unavailableApps.take(3).joinToString()
+                    "Storage sizes were unavailable for ${results.unavailableApps.size} app(s)${if (sample.isBlank()) "" else ": $sample"}. Showing the rest."
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -448,6 +470,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 Text(if (loadingApps) "Checking app sizes..." else "Check biggest apps")
             }
             appStorageError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            appStorageNote?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             appStorage.forEach { app ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),

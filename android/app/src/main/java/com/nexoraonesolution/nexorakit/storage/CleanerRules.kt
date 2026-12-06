@@ -19,6 +19,17 @@ object CleanerRules {
     fun isApkFile(name: String): Boolean =
         name.trim().lowercase(Locale.ROOT).endsWith(".apk")
 
+    fun documentTreeFileCategories(
+        name: String,
+        sizeBytes: Long,
+        modifiedEpochSeconds: Long,
+        nowEpochSeconds: Long,
+    ): Set<CleanerCategory> = buildSet {
+        if (isLargeFile(sizeBytes)) add(CleanerCategory.LARGE_FILE)
+        if (isApkFile(name)) add(CleanerCategory.APK)
+        if (isOldDownload(modifiedEpochSeconds, nowEpochSeconds)) add(CleanerCategory.OLD_DOWNLOAD)
+    }
+
     fun duplicateGroups(
         photos: List<PhotoFingerprint>,
         maxPerceptualDistance: Int = SIMILAR_PHOTO_MAX_DISTANCE,
