@@ -42,24 +42,34 @@
   }
   setOs(detected);
 
+  // [element id, file pattern, name shown when the file is not in this release]
   var downloadAssets = [
-    ['downloadWinExe', /^NexoraKit_.+_x64-setup\.exe$/i],
-    ['downloadWinMsi', /^NexoraKit_.+_x64_en-US\.msi$/i],
-    ['downloadMac', /^NexoraKit_.+_universal\.dmg$/i],
-    ['downloadAppImage', /^NexoraKit_.+_amd64\.AppImage$/i],
-    ['downloadDeb', /^NexoraKit_.+_amd64\.deb$/i],
-    ['downloadRpm', /^NexoraKit-.+\.rpm$/i],
-    ['downloadCliWindows', /^get\.ps1$/i],
-    ['downloadCliUnix', /^get\.sh$/i]
+    ['downloadWinExe', /^NexoraKit_.+_x64-setup\.exe$/i, 'Windows EXE'],
+    ['downloadWinMsi', /^NexoraKit_.+_x64_en-US\.msi$/i, 'Windows MSI'],
+    ['downloadMac', /^NexoraKit_.+_universal\.dmg$/i, 'macOS DMG'],
+    ['downloadAppImage', /^NexoraKit_.+_amd64\.AppImage$/i, 'AppImage'],
+    ['downloadDeb', /^NexoraKit_.+_amd64\.deb$/i, 'DEB'],
+    ['downloadRpm', /^NexoraKit-.+\.rpm$/i, 'RPM'],
+    ['downloadCliWindows', /^get\.ps1$/i, 'get.ps1'],
+    ['downloadCliUnix', /^get\.sh$/i, 'get.sh']
   ];
 
   function updateDownloadLinks() {
-    var missing = 0;
+    var missing = [];
     for (var i = 0; i < downloadAssets.length; i++) {
       var link = document.getElementById(downloadAssets[i][0]);
+      if (!link) continue;
       var asset = findAsset(downloadAssets[i][1]);
       link.href = asset ? asset.browser_download_url : LATEST;
-      if (!asset) missing++;
+      if (!asset) {
+        missing.push(downloadAssets[i][2]);
+        // Say so on the card itself instead of sending people to a page without the file.
+        if (link.classList.contains('download-card')) {
+          link.classList.add('unavailable');
+          var note = link.querySelector('small');
+          if (note) note.textContent = 'Not in ' + (releaseTag || 'this release') + ' yet. Opens all releases.';
+        }
+      }
     }
     return missing;
   }
@@ -76,9 +86,9 @@
       releaseVersion.textContent = releaseTag || 'Latest release';
       releaseNotes.href = rel.html_url || LATEST;
       var missingAssets = updateDownloadLinks();
-      releaseStatus.textContent = missingAssets
-        ? 'Some download formats are not included in this release. Use All releases to check available assets.'
-        : 'Download links are connected to the latest GitHub release.';
+      releaseStatus.textContent = missingAssets.length
+        ? 'Not in ' + releaseTag + ' yet: ' + missingAssets.join(', ') + '. New builds can take a few minutes to appear; earlier versions are under All releases.'
+        : 'Every download links straight to the ' + releaseTag + ' files on GitHub.';
       setOs(detected);
     })
     .catch(function () {

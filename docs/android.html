@@ -21,7 +21,7 @@
     <div class="container nav">
       <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
       <nav class="nav-links" aria-label="Main">
-        <a href="index.html#downloads">Download</a>
+        <a class="nav-cta" href="index.html#downloads">Download</a>
         <a href="index.html#features">Desktop</a>
         <a href="android.html" aria-current="page">Android</a>
         <a href="index.html#faq">Help</a>
@@ -52,8 +52,8 @@
     <section class="container">
       <h2>What it does</h2>
       <div class="features">
-        <div class="feature"><span class="feature-tag">Diagnostics</span><b>Hardware tests</b><p>Screen colours, touch, vibration, speaker and microphone, flashlight, camera, proximity, GPS, Bluetooth, NFC, SIM and signal. Share a report when you sell or buy a phone.</p></div>
-        <div class="feature"><span class="feature-tag">Backup</span><b>Encrypted backup and restore</b><p>Photos, videos, music, contacts, calendar, SMS, call log and your app list, locked with a password you choose and saved where you pick.</p></div>
+        <div class="feature"><span class="feature-tag">Diagnostics</span><b>Hardware tests that run themselves</b><p>Speaker, earpiece, microphone, vibration, flashlight and cameras are checked automatically; then screen, touch and buttons with a guide. Also proximity, GPS, Bluetooth, NFC, SIM and signal. Share a report when you sell or buy a phone.</p></div>
+        <div class="feature"><span class="feature-tag">Backup</span><b>Encrypted backup, on the phone or your PC</b><p>Photos, videos, music, contacts, calendar, SMS, call log and your app list, locked with your password. Save it on the phone or straight to your PC over Wi-Fi or a USB cable.</p></div>
         <div class="feature"><span class="feature-tag">Transfer</span><b>Phone to phone over Wi-Fi</b><p>Scan a QR code and move your data straight to the new phone, encrypted end to end. No cable, no cloud.</p></div>
         <div class="feature"><span class="feature-tag">Apps</span><b>Apps that are not on Google Play</b><p>Termux, F-Droid, NewPipe, Signal, KeePassDX and more, downloaded only from each developer's official source.</p></div>
         <div class="feature"><span class="feature-tag">Updates</span><b>Updates itself, safely</b><p>Checks once a day on Wi-Fi. A new version installs only after you confirm, and only if it is signed by NexoraOne Solution.</p></div>
@@ -61,7 +61,8 @@
       </div>
     </section>
 
-    <section class="container page">
+    <section class="container split band">
+      <div>
       <h2>How to install</h2>
       <ol class="steps">
         <li>Open this page on your phone and tap <strong>Download the APK</strong>.</li>
@@ -74,12 +75,16 @@
       <p><code>apksigner verify --print-certs NexoraOneKit-android-&lt;version&gt;.apk</code></p>
       <p>The SHA-256 certificate digest must be<br><code style="word-break:break-all">add8f350b8e6bbd4f29d25dfc02fbc85cd73984241e55e88b847689b2efc8b9b</code></p>
 
+      </div>
+      <div>
       <h2>Questions</h2>
       <div class="faq">
         <details><summary>Why is it not on Google Play yet?</summary><p>It is published on GitHub first so it can include features Google Play restricts, such as full SMS and call-log backup. A Google Play version is planned.</p></details>
         <details><summary>Does it need root?</summary><p>No. It uses only normal Android permissions and never asks for root.</p></details>
         <details><summary>Which phones are supported?</summary><p>Any phone with Android 8.0 or newer. Tests for parts your phone does not have (for example NFC) are skipped.</p></details>
-        <details><summary>Where are my backups stored?</summary><p>Where you choose: the phone, an SD card, a USB drive or your own cloud folder. They are encrypted with your password; we never receive them and cannot open them.</p></details>
+        <details><summary>Where are my backups stored?</summary><p>Where you choose: the phone, an SD card, a USB drive, your own cloud folder, or your PC running NexoraOne Kit (Wi-Fi or USB cable). They are encrypted with your password; we never receive them and cannot open them.</p></details>
+        <details><summary>What happens if a backup already exists?</summary><p>The app asks whether to replace it or keep both. When you replace it, the old backup is removed only after the new one is completely saved.</p></details>
+      </div>
       </div>
     </section>
   </main>
