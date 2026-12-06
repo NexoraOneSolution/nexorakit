@@ -5,6 +5,13 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.13.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.12.0...v1.13.0) (2026-12-06)
+
+
+### Features
+
+* **android:** add storage cleaner ([#131](https://github.com/NexoraOneSolution/nexorakit/issues/131)) ([5a2d28d](https://github.com/NexoraOneSolution/nexorakit/commit/5a2d28d2fbdeafad1a864642f8bbf773aa5fb13d))
+
 ## [1.12.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.11.0...v1.12.0) (2026-12-06)
 
 
