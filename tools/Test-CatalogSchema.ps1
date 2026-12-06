@@ -150,3 +150,35 @@ foreach ($iso in $isos) {
 }
 
 Write-Host "ISO catalog schema & officialDomain check passed ($($isos.Count) entries)." -ForegroundColor Green
+
+$androidPath = Join-Path $RootPath 'catalog\android-apps.json'
+if (-not (Test-Path -LiteralPath $androidPath -PathType Leaf)) {
+    throw "Android catalog not found: $androidPath"
+}
+$androidApps = Get-Content -LiteralPath $androidPath -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($androidApps.Count -lt 25) {
+    throw "Android catalog must contain at least 25 apps (found $($androidApps.Count))."
+}
+
+$seenAndroid = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($app in $androidApps) {
+    if (-not $seenAndroid.Add($app.id)) {
+        throw "Duplicate Android app ID found: $($app.id)"
+    }
+    if ($app.id -notmatch '^[a-z0-9-]+$') {
+        throw "Invalid Android app ID '$($app.id)'."
+    }
+    foreach ($req in @('id', 'name', 'category', 'description', 'officialApkUrl', 'officialDomain', 'license')) {
+        if ([string]::IsNullOrWhiteSpace($app.$req)) {
+            throw "Android app '$($app.id)' is missing required field '$req'."
+        }
+    }
+    if (-not (Test-OfficialDomainUrl -Url $app.officialApkUrl -OfficialDomain $app.officialDomain)) {
+        throw "Android app '$($app.id)' officialApkUrl '$($app.officialApkUrl)' does not match officialDomain '$($app.officialDomain)' over HTTPS."
+    }
+    if ($app.signingCertSha256 -and $app.signingCertSha256 -notmatch '^[0-9a-fA-F]{64}$') {
+        throw "Android app '$($app.id)' signingCertSha256 must be empty or 64 hex chars."
+    }
+}
+
+Write-Host "Android catalog schema & officialDomain check passed ($($androidApps.Count) apps)." -ForegroundColor Green

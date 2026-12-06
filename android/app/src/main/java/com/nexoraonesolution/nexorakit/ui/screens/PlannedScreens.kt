@@ -24,11 +24,5 @@ fun BackupScreen(modifier: Modifier = Modifier) = com.nexoraonesolution.nexoraki
 
 @Composable
 fun AppsScreen(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BrandHeader("Apps from official sources")
-        SectionCard("Coming soon") {
-            Bullets(listOf("A hand-picked list of useful apps, each from its official source", "Open-source tools such as Termux, from F-Droid or the developer's own releases", "Each download is checked against the developer's signing certificate", "See installed apps and available updates"))
-            Note("You confirm every install. Nothing is installed in the background.")
-        }
-    }
+    com.nexoraonesolution.nexorakit.ui.apps.AppsScreen(modifier)
 }
