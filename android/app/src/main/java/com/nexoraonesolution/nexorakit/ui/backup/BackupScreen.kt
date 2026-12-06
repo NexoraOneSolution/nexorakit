@@ -58,7 +58,7 @@ import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
-private enum class BackupTab { BACKUP, RESTORE }
+private enum class BackupTab { BACKUP, RESTORE, TRANSFER }
 
 @Composable
 fun BackupScreen(modifier: Modifier = Modifier) {
@@ -250,6 +250,11 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 onClick = { if (!backupRunning && !restoreRunning) tab = BackupTab.RESTORE },
                 label = { Text("Restore") },
             )
+            FilterChip(
+                selected = tab == BackupTab.TRANSFER,
+                onClick = { if (!backupRunning && !restoreRunning) tab = BackupTab.TRANSFER },
+                label = { Text("Move to phone") },
+            )
         }
 
         if (tab == BackupTab.BACKUP) {
@@ -384,7 +389,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     )
                 }
             }
-        } else {
+        } else if (tab == BackupTab.RESTORE) {
             SectionCard("1. Open & verify .nkbackup file") {
                 OutlinedButton(
                     enabled = !restoreRunning,
@@ -554,6 +559,8 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     }
                 }
             }
+        } else {
+            TransferPanel()
         }
 
         SectionCard("What Android does not let any app copy") {
