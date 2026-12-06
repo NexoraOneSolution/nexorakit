@@ -817,6 +817,185 @@ object BackupAndroidEngine {
         }
     }
 
+    internal fun exportContactsBytes(cr: ContentResolver): ByteArray =
+        readContactsVCard(cr).toByteArray(Charsets.UTF_8)
+
+    internal fun exportCalendarBytes(cr: ContentResolver): ByteArray =
+        readCalendarIcs(cr).toByteArray(Charsets.UTF_8)
+
+    internal fun exportSmsBytes(cr: ContentResolver, isCancelled: () -> Boolean): ByteArray {
+        val sb = StringBuilder()
+        streamSmsJsonl(cr, { if (isCancelled()) throw CancellationException("Cancelled") }) { line ->
+            sb.append(line).append('\n')
+        }
+        return sb.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    internal fun exportCallLogBytes(cr: ContentResolver, isCancelled: () -> Boolean): ByteArray {
+        val sb = StringBuilder()
+        streamCallLogJsonl(cr, { if (isCancelled()) throw CancellationException("Cancelled") }) { line ->
+            sb.append(line).append('\n')
+        }
+        return sb.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    internal fun exportAppListBytes(pm: PackageManager): ByteArray {
+        val sb = StringBuilder()
+        for (a in readInstalledApps(pm)) {
+            sb.append(BackupSerializers.appToJsonLine(a)).append('\n')
+        }
+        return sb.toString().toByteArray(Charsets.UTF_8)
+    }
+
+    internal fun collectDocumentTransferEntries(
+        cr: ContentResolver,
+        treeUris: List<Uri>,
+        usedPaths: MutableSet<String>,
+        isCancelled: () -> Boolean,
+        out: MutableList<com.nexoraonesolution.nexorakit.transfer.TransferEntrySource>,
+    ) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val downloads = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            val proj = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE)
+            cr.query(downloads, proj, null, null, null)?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+                val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+                while (cursor.moveToNext()) {
+                    if (isCancelled()) throw CancellationException("Cancelled")
+                    val id = cursor.getLong(idCol)
+                    val name = cursor.getString(nameCol) ?: "doc_$id"
+                    val mime = cursor.getString(mimeCol)
+                    val uri = ContentUris.withAppendedId(downloads, id)
+                    val (size, sha) = com.nexoraonesolution.nexorakit.transfer.TransferAndroidEngine.measureUriSha256(cr, uri, isCancelled) ?: continue
+                    val entryPath = uniqueEntryPath("documents/downloads/$name", usedPaths)
+                    out.add(
+                        com.nexoraonesolution.nexorakit.transfer.TransferEntrySource(
+                            partId = BackupPartId.DOCUMENTS.id,
+                            entryPath = entryPath,
+                            sizeBytes = size,
+                            sha256 = sha,
+                            mimeType = mime,
+                            openAtOffset = { off ->
+                                (cr.openInputStream(uri) ?: java.io.ByteArrayInputStream(ByteArray(0))).apply {
+                                    var rem = off
+                                    while (rem > 0) {
+                                        val s = skip(rem)
+                                        if (s <= 0) break
+                                        rem -= s
+                                    }
+                                }
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        for ((idx, treeUri) in treeUris.withIndex()) {
+            val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
+            collectTreeTransferEntries(cr, treeUri, rootDocId, "documents/folder_${idx + 1}", usedPaths, isCancelled, out)
+        }
+    }
+
+    private fun collectTreeTransferEntries(
+        cr: ContentResolver,
+        treeUri: Uri,
+        docId: String,
+        prefix: String,
+        usedPaths: MutableSet<String>,
+        isCancelled: () -> Boolean,
+        out: MutableList<com.nexoraonesolution.nexorakit.transfer.TransferEntrySource>,
+    ) {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+        val proj = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        cr.query(childrenUri, proj, null, null, null)?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+            val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+            while (cursor.moveToNext()) {
+                if (isCancelled()) throw CancellationException("Cancelled")
+                val childId = cursor.getString(idCol)
+                val name = cursor.getString(nameCol) ?: "file"
+                val mime = cursor.getString(mimeCol) ?: "application/octet-stream"
+                if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                    collectTreeTransferEntries(cr, treeUri, childId, "$prefix/$name", usedPaths, isCancelled, out)
+                } else {
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, childId)
+                    val (size, sha) = com.nexoraonesolution.nexorakit.transfer.TransferAndroidEngine.measureUriSha256(cr, uri, isCancelled) ?: continue
+                    val entryPath = uniqueEntryPath("$prefix/$name", usedPaths)
+                    out.add(
+                        com.nexoraonesolution.nexorakit.transfer.TransferEntrySource(
+                            partId = BackupPartId.DOCUMENTS.id,
+                            entryPath = entryPath,
+                            sizeBytes = size,
+                            sha256 = sha,
+                            mimeType = mime,
+                            openAtOffset = { off ->
+                                (cr.openInputStream(uri) ?: java.io.ByteArrayInputStream(ByteArray(0))).apply {
+                                    var rem = off
+                                    while (rem > 0) {
+                                        val s = skip(rem)
+                                        if (s <= 0) break
+                                        rem -= s
+                                    }
+                                }
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    internal fun restoreVerifiedStream(
+        context: Context,
+        part: BackupPartId,
+        meta: BackupEntryMeta,
+        stream: InputStream,
+        checkCancel: () -> Unit,
+    ) {
+        val cr = context.contentResolver
+        when (part) {
+            BackupPartId.PHOTOS -> restoreMediaEntry(cr, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_PICTURES, meta, stream, checkCancel)
+            BackupPartId.VIDEOS -> restoreMediaEntry(cr, MediaStore.Video.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MOVIES, meta, stream, checkCancel)
+            BackupPartId.MUSIC -> restoreMediaEntry(cr, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Environment.DIRECTORY_MUSIC, meta, stream, checkCancel)
+            BackupPartId.DOCUMENTS -> restoreDownloadEntry(context, "NexoraOneKit-Documents", meta, stream, checkCancel)
+            BackupPartId.USER_APKS -> restoreDownloadEntry(context, "NexoraOneKit-APKs", meta, stream, checkCancel)
+            BackupPartId.CONTACTS -> {
+                val contacts = BackupSerializers.parseVCards(stream.bufferedReader(Charsets.UTF_8).readText())
+                for (c in contacts) {
+                    checkCancel()
+                    insertContact(cr, c)
+                }
+            }
+            BackupPartId.CALENDARS -> {
+                val events = BackupSerializers.parseICalendar(stream.bufferedReader(Charsets.UTF_8).readText())
+                val calId = findPrimaryCalendarId(cr) ?: return
+                for (ev in events) {
+                    checkCancel()
+                    insertCalendarEvent(cr, calId, ev)
+                }
+            }
+            BackupPartId.SMS -> {
+                stream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
+                    checkCancel()
+                    if (line.isNotBlank()) insertSms(cr, BackupSerializers.smsFromJsonLine(line))
+                }
+            }
+            BackupPartId.CALL_LOG -> {
+                stream.bufferedReader(Charsets.UTF_8).forEachLine { line ->
+                    checkCancel()
+                    if (line.isNotBlank()) insertCallLog(cr, BackupSerializers.callLogFromJsonLine(line))
+                }
+            }
+            BackupPartId.APP_LIST -> Unit
+        }
+    }
+
     private fun uniqueEntryPath(candidate: String, used: MutableSet<String>): String {
         if (used.add(candidate)) return candidate
         val dot = candidate.lastIndexOf('.')
