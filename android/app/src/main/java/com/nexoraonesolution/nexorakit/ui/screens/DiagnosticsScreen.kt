@@ -52,6 +52,21 @@ import com.nexoraonesolution.nexorakit.checkup.CheckResult
 import com.nexoraonesolution.nexorakit.checkup.Status
 import com.nexoraonesolution.nexorakit.ui.components.ResultRow
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
+import com.nexoraonesolution.nexorakit.ui.diagnostics.BiometricsTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.BluetoothTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.CameraPreviewTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.ChargingTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.DiagnosticsReportCard
+import com.nexoraonesolution.nexorakit.ui.diagnostics.EarpieceTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.GpsTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.HeadphoneJackTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.MicrophoneTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.NfcTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.SensorsTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.SimSignalTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.StorageSpeedTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.VolumeButtonsTest
+import com.nexoraonesolution.nexorakit.ui.diagnostics.WifiTest
 import com.nexoraonesolution.nexorakit.ui.theme.BrandOrange
 import com.nexoraonesolution.nexorakit.ui.theme.StatusFail
 import com.nexoraonesolution.nexorakit.ui.theme.StatusPass
@@ -61,7 +76,22 @@ enum class HardwareTest(val title: String, val description: String, val fullScre
     TOUCH("Touch screen", "Draw across the whole screen with one or more fingers to find dead areas.", true),
     VIBRATION("Vibration", "Runs the vibration motor.", false),
     SPEAKER("Speaker", "Plays a tone through the main speaker.", false),
+    EARPIECE("Earpiece", "Plays a tone through the top earpiece speaker.", false),
+    MICROPHONE("Microphone", "Records 3 seconds of audio and plays it back.", false),
     FLASH("Flashlight", "Turns the camera flash on and off.", false),
+    CAMERA_BACK("Back camera", "Shows a live preview from the rear camera.", false),
+    CAMERA_FRONT("Front camera", "Shows a live preview from the selfie camera.", false),
+    SENSORS("Sensors", "Live readings from accelerometer, gyroscope, proximity, light, compass and barometer.", false),
+    VOLUME_BUTTONS("Volume buttons", "Checks that Volume Up and Volume Down respond.", false),
+    BIOMETRICS("Fingerprint & face", "Checks whether biometric hardware is available.", false),
+    WIFI("Wi-Fi", "Checks your Wi-Fi connection.", false),
+    BLUETOOTH("Bluetooth", "Checks the Bluetooth adapter.", false),
+    GPS("GPS fix", "Checks satellite location fix.", false),
+    NFC("NFC", "Checks NFC contactless hardware.", false),
+    SIM_SIGNAL("SIM & signal", "Checks SIM card and cellular signal.", false),
+    CHARGING("Charging & current", "Shows wired or wireless charger type and current in mA.", false),
+    HEADPHONE_JACK("Headphone jack", "Detects wired or USB headset plug-in.", false),
+    STORAGE_SPEED("Storage speed", "Measures read and write speed with a temporary 8 MB file.", false),
 }
 
 @Composable
@@ -83,7 +113,22 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
             HardwareTest.TOUCH -> TouchTest { s, d -> finish(current, s, d) }
             HardwareTest.VIBRATION -> AskTest(modifier, current, "Did you feel the phone vibrate?", ::vibrate) { s, d -> finish(current, s, d) }
             HardwareTest.SPEAKER -> AskTest(modifier, current, "Did you hear the tones clearly, without crackling?", ::playTones) { s, d -> finish(current, s, d) }
+            HardwareTest.EARPIECE -> EarpieceTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.MICROPHONE -> MicrophoneTest(modifier, current.title) { s, d -> finish(current, s, d) }
             HardwareTest.FLASH -> FlashTest(modifier) { s, d -> finish(current, s, d) }
+            HardwareTest.CAMERA_BACK -> CameraPreviewTest(modifier, current.title, front = false) { s, d -> finish(current, s, d) }
+            HardwareTest.CAMERA_FRONT -> CameraPreviewTest(modifier, current.title, front = true) { s, d -> finish(current, s, d) }
+            HardwareTest.SENSORS -> SensorsTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.VOLUME_BUTTONS -> VolumeButtonsTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.BIOMETRICS -> BiometricsTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.WIFI -> WifiTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.BLUETOOTH -> BluetoothTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.GPS -> GpsTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.NFC -> NfcTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.SIM_SIGNAL -> SimSignalTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.CHARGING -> ChargingTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.HEADPHONE_JACK -> HeadphoneJackTest(modifier, current.title) { s, d -> finish(current, s, d) }
+            HardwareTest.STORAGE_SPEED -> StorageSpeedTest(modifier, current.title) { s, d -> finish(current, s, d) }
         }
         return
     }
@@ -93,6 +138,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BrandHeader("Hardware tests")
+        DiagnosticsReportCard(HardwareTest.entries.mapNotNull { results[it] })
         if (results.isNotEmpty()) {
             SectionCard("Results (${results.values.count { it.status == Status.PASS }} of ${results.size} OK)") {
                 HardwareTest.entries.mapNotNull { results[it] }.forEach { ResultRow(it) }
