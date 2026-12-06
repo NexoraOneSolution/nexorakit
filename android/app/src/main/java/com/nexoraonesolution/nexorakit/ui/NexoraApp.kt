@@ -3,6 +3,7 @@ package com.nexoraonesolution.nexorakit.ui
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -22,12 +23,14 @@ import com.nexoraonesolution.nexorakit.ui.screens.AppsScreen
 import com.nexoraonesolution.nexorakit.ui.screens.BackupScreen
 import com.nexoraonesolution.nexorakit.ui.screens.DiagnosticsScreen
 import com.nexoraonesolution.nexorakit.ui.screens.HomeScreen
+import com.nexoraonesolution.nexorakit.ui.storage.StorageCleanerScreen
 
 enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
     DIAGNOSTICS("Diagnostics", Icons.Filled.Build),
     BACKUP("Backup", Icons.Filled.Lock),
     APPS("Apps", Icons.Filled.ShoppingCart),
+    CLEANER("Clean", Icons.Filled.Delete),
 }
 
 @Composable
@@ -58,6 +61,7 @@ fun NexoraApp() {
             Tab.DIAGNOSTICS -> DiagnosticsScreen(m, onFullScreen = { fullScreenTest = it })
             Tab.BACKUP -> BackupScreen(m)
             Tab.APPS -> AppsScreen(m)
+            Tab.CLEANER -> StorageCleanerScreen(m)
         }
     }
 }

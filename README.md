@@ -26,6 +26,7 @@ Free · No ads · No tracking · Open source · by **NexoraOne Solution**
 | **Windows 10 / 11** | [`NexoraKit_x64-setup.exe`](https://github.com/NexoraOneSolution/nexorakit/releases/latest) (recommended) or `.msi` for managed deployment |
 | **macOS** (Intel + Apple Silicon) | [`NexoraKit_universal.dmg`](https://github.com/NexoraOneSolution/nexorakit/releases/latest) |
 | **Linux** | [`.AppImage`, `.deb` or `.rpm`](https://github.com/NexoraOneSolution/nexorakit/releases/latest) |
+| **Android 8+** | [Signed APK](https://github.com/NexoraOneSolution/nexorakit/releases/latest) |
 
 The app updates itself. Every update is signed by NexoraOne Solution and verified before it installs.
 
@@ -36,6 +37,7 @@ The app updates itself. Every update is signed by NexoraOne Solution and verifie
 - **Updates:** update every installed app at once.
 - **PC health, Debloat & privacy, Performance, Repair & clean:** safe one-click fixes; a restore point first, and every change can be undone.
 - **Backup & restore, USB maker, Licensing:** encrypted Wi-Fi and driver backup, PC-to-PC migration, a bootable Windows USB from Microsoft's ISO, and genuine product-key entry.
+- **Android app:** phone diagnostics, a storage cleaner for large files and duplicate photos, and an app catalog for official app sources.
 - **Your way:** choose the start page, turn off pages you don't need, light or dark theme.
 
 > NexoraOne Kit never includes or downloads activation tools. It only shows activation status and accepts your own genuine key.
