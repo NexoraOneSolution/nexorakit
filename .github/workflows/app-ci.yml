@@ -76,11 +76,23 @@ jobs:
         working-directory: app/ui
         run: npm ci --no-audit --no-fund && npm run build
       - name: Build NSIS installer
+        # Dependabot runs get no Actions secrets, so they build without updater signatures
+        # instead of failing. Every other run must produce a signed updater artifact.
         working-directory: app/src-tauri
+        shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.NEXORAKIT_TAURI_SIGNING_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
-        run: node ../ui/node_modules/@tauri-apps/cli/tauri.js build --bundles nsis
+        run: |
+          $cli = '../ui/node_modules/@tauri-apps/cli/tauri.js'
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            node $cli build --bundles nsis
+          } else {
+            "No updater signing key in this run (Dependabot): building without updater artifacts."
+            '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Path "$env:RUNNER_TEMP/no-updater.json" -Encoding utf8NoBOM
+            node $cli build --bundles nsis --config "$env:RUNNER_TEMP/no-updater.json"
+          }
+          if ($LASTEXITCODE -ne 0) { throw "tauri build failed ($LASTEXITCODE)" }
       - name: Smoke test - the app must start and stay running
         # v1.3.0 compiled and passed every test but crashed on launch (COM apartment clash
         # before the window opened). This launches the real release build to catch that class of bug.
@@ -99,11 +111,13 @@ jobs:
           'App started and kept running for 20 seconds.'
       - name: Check bundled engine and signature
         shell: pwsh
+        env:
+          SIGNED: ${{ secrets.NEXORAKIT_TAURI_SIGNING_KEY != '' }}
         run: |
           $exe = Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
           $sig = Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.sig | Select-Object -First 1
           if (-not $exe) { throw 'No installer produced' }
-          if (-not $sig) { throw 'No updater signature produced' }
+          if (-not $sig -and $env:SIGNED -eq 'true') { throw 'No updater signature produced' }
           foreach ($f in 'engine/src/Main.ps1', 'engine/src/AppBridge.ps1', 'engine/catalog/apps.json') {
             if (-not (Test-Path (Join-Path 'app/src-tauri/target/release' $f))) { throw "Missing bundled resource: $f" }
           }

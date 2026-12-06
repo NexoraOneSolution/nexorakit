@@ -72,6 +72,8 @@ cargo clippy --all-targets -- -D warnings && cargo test --lib
 npm ci && npx vitest run
 # Shell engine
 sh -n get.sh   # and shellcheck -S warning get.sh if installed
+# Android app (from android/, needs JDK 17: set JAVA_HOME to it, Gradle 8.9 fails on newer Java)
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug   # lint must report 0 issues
 ```
 UI preview without Rust: `cd app/ui && npm run dev`, then open
 `http://localhost:5173/?wizard=0&page=dashboard&theme=dark` (dev-only URL options: `page`, `theme`, `wizard`, `pick`).
@@ -111,6 +113,10 @@ UI preview without Rust: `cd app/ui && npm run dev`, then open
   in `styles.css` (`--accent`, `--surface`, …), not hard-coded colours. Avoid class names that clash with global
   ones (`.app` once hid every app card).
 - **Rust:** no `unwrap()` on user/system data in commands; return `Result<_, String>`. Unit tests in the same file.
+- **Android (`android/`):** Kotlin + Jetpack Compose. Keep checks and parsing in plain Kotlin (no Android types) so
+  they are unit tested on the JVM. Ask for a permission only when the feature that needs it starts, and say why.
+  Never claim a feature Android does not allow (see epic #95). Phone data never leaves the phone unless the user
+  sends it.
 - **Text for users:** plain English, short sentences, say what will happen before risky actions.
 - **Brand:** black/white with accent `#FF3400` (logo in `assets/brand/`).
 
@@ -120,5 +126,6 @@ UI preview without Rust: `cd app/ui && npm run dev`, then open
   v1.4 tools, v2.0 accounts, v2.1 cloud console, v2.2 Android.
 - Security audit: `D:\AI\Claude\audits\nexorakit-audit-2026-11-29.md`.
 - Desktop app internals: `app/README.md`.
+- Android app: `android/README.md`, epic #95.
 - Release flow: merge feature PRs → close and reopen the release-please PR (so checks run) → merge it → tags
   `vX.Y.Z` → signed build and installers publish automatically.
