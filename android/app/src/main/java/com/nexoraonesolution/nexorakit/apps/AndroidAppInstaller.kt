@@ -87,7 +87,7 @@ object AndroidAppInstaller {
         verifyAndInstallApkFile(context, temp, expectedCertSha256)
     }
 
-    private fun readApkSigningCertSha256(pm: PackageManager, apkFile: File): String {
+    internal fun readApkSigningCertSha256(pm: PackageManager, apkFile: File): String {
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
         val info = if (Build.VERSION.SDK_INT >= 33) {
             pm.getPackageArchiveInfo(apkFile.absolutePath, PackageManager.PackageInfoFlags.of(flags.toLong()))
@@ -105,7 +105,7 @@ object AndroidAppInstaller {
         return MessageDigest.getInstance("SHA-256").digest(sigBytes).joinToString("") { "%02x".format(it) }
     }
 
-    private fun installViaPackageInstaller(context: Context, apkFile: File) {
+    internal fun installViaPackageInstaller(context: Context, apkFile: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         val sessionId = installer.createSession(params)
