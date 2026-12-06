@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,6 +39,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +52,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nexoraonesolution.nexorakit.checkup.CheckResult
 import com.nexoraonesolution.nexorakit.checkup.Status
+import com.nexoraonesolution.nexorakit.diagnostics.AutoChecks
+import com.nexoraonesolution.nexorakit.diagnostics.AutoProbe
 import com.nexoraonesolution.nexorakit.ui.components.ResultRow
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
 import com.nexoraonesolution.nexorakit.ui.diagnostics.BiometricsTest
@@ -70,6 +74,7 @@ import com.nexoraonesolution.nexorakit.ui.diagnostics.WifiTest
 import com.nexoraonesolution.nexorakit.ui.theme.BrandOrange
 import com.nexoraonesolution.nexorakit.ui.theme.StatusFail
 import com.nexoraonesolution.nexorakit.ui.theme.StatusPass
+import kotlinx.coroutines.launch
 
 enum class HardwareTest(val title: String, val description: String, val fullScreen: Boolean) {
     SCREEN("Screen colours", "Shows solid colours so you can spot dead or stuck pixels and lines.", true),
@@ -98,6 +103,23 @@ enum class HardwareTest(val title: String, val description: String, val fullScre
 fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> Unit) {
     var running by rememberSaveable { mutableStateOf<HardwareTest?>(null) }
     val results = remember { mutableStateMapOf<HardwareTest, CheckResult>() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var autoRunning by remember { mutableStateOf(false) }
+    var autoDone by remember { mutableStateOf(false) }
+
+    fun runAll() {
+        autoRunning = true
+        scope.launch {
+            val found = runCatching { AutoChecks.evaluate(AutoProbe.read(context.applicationContext)) }.getOrDefault(emptyList())
+            found.forEach { r ->
+                val test = HardwareTest.entries.firstOrNull { it.name == r.testName } ?: return@forEach
+                results[test] = CheckResult(test.name, test.title, r.status, r.detail)
+            }
+            autoRunning = false
+            autoDone = true
+        }
+    }
 
     fun finish(test: HardwareTest, status: Status, detail: String) {
         results[test] = CheckResult(test.name, test.title, status, detail)
@@ -138,12 +160,36 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BrandHeader("Hardware tests")
-        DiagnosticsReportCard(HardwareTest.entries.mapNotNull { results[it] })
+        SectionCard("Run all automatic tests") {
+            Text(
+                "Checks storage speed, charging, sensors, Wi-Fi, Bluetooth, GPS, NFC, SIM, cameras, speaker, microphone, " +
+                    "vibration, flashlight and fingerprint in one go. Takes a few seconds and asks for nothing.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (autoRunning) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Button(enabled = !autoRunning, onClick = { runAll() }) {
+                Text(if (autoRunning) "Testing..." else if (autoDone) "Run all again" else "Run all tests")
+            }
+            if (autoDone) {
+                val handsOn = HardwareTest.entries.filter { it.name in AutoChecks.HANDS_ON && !results.containsKey(it) }
+                if (handsOn.isNotEmpty()) {
+                    Text(
+                        "Still needs you: ${handsOn.joinToString(", ") { it.title.lowercase() }}. Tap Start on each below.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         if (results.isNotEmpty()) {
-            SectionCard("Results (${results.values.count { it.status == Status.PASS }} of ${results.size} OK)") {
+            val ok = results.values.count { it.status == Status.PASS }
+            val check = results.values.count { it.status == Status.WARN }
+            val bad = results.values.count { it.status == Status.FAIL }
+            SectionCard("Results: $ok OK · $check to check · $bad problems") {
                 HardwareTest.entries.mapNotNull { results[it] }.forEach { ResultRow(it) }
             }
         }
+        DiagnosticsReportCard(HardwareTest.entries.mapNotNull { results[it] })
         HardwareTest.entries.forEach { t ->
             SectionCard(t.title) {
                 Text(t.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -152,11 +198,6 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
                 }
             }
         }
-        Text(
-            "More tests (cameras, microphone, sensors, buttons, fingerprint, Wi-Fi, Bluetooth, GPS, NFC, SIM, charging) are coming next.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
