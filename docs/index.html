@@ -3,32 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NexoraOne Kit - Set up, speed up and fix your PC, all in one app</title>
-  <meta name="description" content="NexoraOne Kit is a free, open-source desktop toolkit for Windows, macOS and Linux. Install apps from official sources, check system health, maintain Windows PCs and create supported bootable USB drives.">
+  <title>NexoraOne Kit - Set up, speed up and fix your PC and phone</title>
+  <meta name="description" content="NexoraOne Kit is a free, open-source toolkit for Windows, macOS, Linux and Android. Install apps from official sources, check system health, back up and move your phone, with no ads and no tracking.">
+  <link rel="canonical" href="https://nexorakit.nexoraonesolution.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NexoraOne Kit">
+  <meta property="og:title" content="NexoraOne Kit - set up, speed up and fix your PC and phone">
+  <meta property="og:description" content="Free and open source for Windows, macOS, Linux and Android. No ads, no tracking.">
+  <meta property="og:url" content="https://nexorakit.nexoraonesolution.com/">
+  <meta property="og:image" content="https://nexorakit.nexoraonesolution.com/img/app-dashboard.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0b0c">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "NexoraOne Kit",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows 10, Windows 11, macOS, Linux, Android 8.0+",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "license": "https://opensource.org/licenses/MIT",
+    "downloadUrl": "https://github.com/NexoraOneSolution/nexorakit/releases/latest",
+    "url": "https://nexorakit.nexoraonesolution.com/",
+    "publisher": { "@type": "Organization", "name": "NexoraOne Solution", "url": "https://nexoraonesolution.com", "email": "info@nexoraonesolution.com" }
+  }
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header>
     <div class="container nav">
       <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
-      <nav class="nav-links">
-        <a href="#downloads">Downloads</a>
-        <a href="#features">Features</a>
-        <a href="#it-pros">For IT pros</a>
-        <a href="#faq">Help &amp; FAQ</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="index.html#downloads">Download</a>
+        <a href="index.html#features">Desktop</a>
+        <a href="android.html">Android</a>
+        <a href="index.html#faq">Help</a>
         <a href="contact.html">Contact</a>
         <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
       </nav>
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <section class="hero container">
       <div class="hero-text">
-        <span class="eyebrow">Free · No ads · Open source</span>
-        <h1>Set up, speed up and fix your PC, all in one app.</h1>
-        <p>Install apps from official sources and manage everyday PC tasks from one desktop app for Windows, macOS and Linux. Windows-only maintenance tools are clearly identified in the app.</p>
+        <span class="eyebrow">Free · No ads · No tracking · Open source</span>
+        <h1>Set up, speed up and fix your PC and phone.</h1>
+        <p>Install apps from official sources and manage everyday PC tasks from one desktop app for Windows, macOS and Linux, plus a phone app for Android. Windows-only tools are clearly marked.</p>
         <div class="cta">
           <a class="btn big" id="dlPrimary" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
             <span id="dlLabel">Download for Windows</span>
@@ -38,6 +62,7 @@
         <p class="other muted small">Also for
           <a href="#" data-os="mac">macOS</a> ·
           <a href="#" data-os="linux">Linux</a> ·
+          <a href="android.html">Android</a> ·
           <a href="#downloads">all download options</a>
         </p>
       </div>
@@ -50,7 +75,7 @@
       <div class="section-heading">
         <div>
           <h2>Download NexoraOne Kit</h2>
-          <p class="muted">Choose the installer for your system. The links below follow the latest GitHub release.</p>
+          <p class="muted">Choose the installer for your system. Desktop and Android ship together in each release, and the links below always follow the latest one.</p>
         </div>
         <p class="release-badge">Latest: <strong id="releaseVersion">Checking…</strong></p>
       </div>
@@ -73,8 +98,8 @@
         <a class="download-card" id="downloadRpm" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">
           <span>Linux · RPM-based</span><strong>RPM package</strong><small>For Fedora and compatible systems</small>
         </a>
-        <a class="download-card" id="downloadAndroid" href="https://github.com/NexoraOneSolution/nexorakit/releases/tag/android-v0.1.0">
-          <span>Android · 8.0+</span><strong>APK package</strong><small>Signed Android app (diagnostics, backup, transfer &amp; apps)</small>
+        <a class="download-card" id="downloadAndroid" href="android.html">
+          <span>Android · 8.0+</span><strong>APK package</strong><small>Phone checkup, backup, transfer and apps.</small>
         </a>
       </div>
       <div class="cli-downloads">
@@ -107,6 +132,21 @@
       </div>
     </section>
 
+    <section id="android" class="container">
+      <div class="section-heading">
+        <div>
+          <h2>Your phone, too</h2>
+          <p class="muted">NexoraOne Kit for Android checks, backs up and moves your phone. Free, no ads, nothing leaves the phone.</p>
+        </div>
+        <a class="btn secondary" href="android.html">See the Android app</a>
+      </div>
+      <div class="features">
+        <div class="feature"><span class="feature-tag">Android</span><b>Checkup and hardware tests</b><p>Battery, storage and heat at a glance, then screen, touch, speaker, microphone, camera, GPS, Bluetooth, NFC and SIM tests.</p></div>
+        <div class="feature"><span class="feature-tag">Android</span><b>Privacy and security check</b><p>Screen lock, security updates, risky settings, and which apps can use your camera, microphone, location, contacts and SMS.</p></div>
+        <div class="feature"><span class="feature-tag">Android</span><b>Backup, transfer and apps</b><p>Encrypted backups, phone-to-phone transfer over Wi-Fi, and trusted apps that are not on Google Play, from official sources only.</p></div>
+      </div>
+    </section>
+
     <section class="container shots">
       <figure><img src="img/app-install.png" alt="App Store showing search, app categories, setup presets and selected apps" loading="lazy" width="1280" height="820"><figcaption>Browse the app catalog, choose a setup preset or select apps yourself.</figcaption></figure>
       <figure><img src="img/app-health.png" alt="Windows PC health page with a health score, security checks and recommendations" loading="lazy" width="1280" height="820"><figcaption>Windows health checks and recommendations; the results depend on the PC.</figcaption></figure>
@@ -135,14 +175,16 @@
     <section id="faq" class="container">
       <h2>Help &amp; frequently asked questions</h2>
       <div class="faq">
-        <details><summary>Which systems are supported?</summary><p>The desktop app has Windows, macOS and Linux releases. App availability depends on the system. Health, debloat, performance, backup, drivers, USB creation and licensing tools are Windows-only.</p></details>
+        <details><summary>Which systems are supported?</summary><p>The desktop app runs on Windows 10 and 11, macOS and Linux, and the phone app on Android 8.0 or newer. App availability depends on the system. Health, debloat, performance, backup, drivers, USB creation and licensing tools are Windows-only.</p></details>
         <details><summary>How do I choose the right download?</summary><p>Use the EXE installer for most Windows PCs, MSI for managed Windows deployment, the universal DMG for macOS, or the Linux package that matches your distribution. The links above point to the latest release.</p></details>
         <details><summary>Where do app installs and updates come from?</summary><p>NexoraOne Kit uses supported system package managers and official app-vendor sources. The apps available for install or update depend on your operating system and installed package manager.</p></details>
         <details><summary>Why might it ask for administrator rights?</summary><p>Some system maintenance, software installation and Windows settings changes require elevated permission. Review the requested action before approving it.</p></details>
         <details><summary>Does it include activation tools?</summary><p>No, never. It only shows your activation status and lets you enter your own genuine product key.</p></details>
         <details><summary>Can I undo changes?</summary><p>Many Windows changes have an undo option, and supported system changes can create a restore point first. Read the confirmation and the description for each action.</p></details>
         <details><summary>Is USB creation safe?</summary><p>The USB maker lists supported images and shows a confirmation before writing. Creating installation media erases the selected removable drive. Download images only from their official publishers.</p></details>
-        <details><summary>Does the app collect personal data?</summary><p>The app has no usage analytics. It checks GitHub for NexoraOne Kit updates, contacts app vendors when you request an install or update, and connects to the optional fleet service only if an administrator enrolls it. See the <a href="privacy.html">privacy policy</a>.</p></details>
+        <details><summary>Does the app collect personal data?</summary><p>No. There are no analytics, ads or accounts. The apps check GitHub for NexoraOne Kit updates, contact app sources when you install something, and connect to the optional fleet service only if an administrator enrolls the PC. See the <a href="privacy.html">privacy policy</a>.</p></details>
+        <details><summary>How do I install the Android app?</summary><p>Open the <a href="android.html">Android page</a> on your phone, download the APK and open it. It is signed by NexoraOne Solution and updates itself after you confirm.</p></details>
+        <details><summary>How do I know a download is genuine?</summary><p>Windows installers are code-signed, every release has signed checksums, and the apps only install updates signed with our key. See <a href="code-signing.html">code signing</a> and the verification notes in each release.</p></details>
         <details><summary>Business support or a branded version?</summary><p>NexoraOne Solution offers custom presets, branded builds and remote management. <a href="contact.html">Get in touch</a>.</p></details>
       </div>
     </section>
@@ -150,7 +192,43 @@
 
   <footer>
     <div class="container">
-      &copy; 2026 NexoraOne Solution &middot; <a href="contact.html">Contact</a> &middot; <a href="privacy.html">Privacy</a> &middot; <a href="code-signing.html">Code signing</a> &middot; MIT License
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="24" height="24"> NexoraOne Kit</a>
+          <p>Free, open-source tools to set up, fix and look after your PC and phone. No ads, no tracking.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="index.html#downloads">Desktop app</a></li>
+            <li><a href="android.html">Android app</a></li>
+            <li><a href="index.html#it-pros">Command line</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/releases">Release notes</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Help</h4>
+          <ul>
+            <li><a href="index.html#faq">FAQ</a></li>
+            <li><a href="contact.html">Contact &amp; support</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/issues">Report a bug</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/security/policy">Security</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy policy</a></li>
+            <li><a href="terms.html">Terms of use</a></li>
+            <li><a href="code-signing.html">Code signing</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/blob/main/LICENSE">MIT License</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 NexoraOne Solution, Surat, India</span>
+        <span><a href="mailto:info@nexoraonesolution.com">info@nexoraonesolution.com</a> &middot; <a href="https://nexoraonesolution.com">nexoraonesolution.com</a></span>
+      </div>
     </div>
   </footer>
   <script src="app.js"></script>
