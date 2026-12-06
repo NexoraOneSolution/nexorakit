@@ -12,6 +12,8 @@ interface Persisted {
   /** Pages the user switched off (hidden from the sidebar and search). */
   hiddenPages: PageId[];
   lastTask?: { label: string; result: string; at: string };
+  /** Folder for PC backups; empty means the default (user folder / NexoraOne Kit Backups). */
+  backupFolder?: string;
 }
 
 const KEY = 'nexorakit.settings.v1';
@@ -59,6 +61,9 @@ class SettingsStore {
 
   get lastTask() { return this.#data.lastTask; }
   set lastTask(v) { this.#data.lastTask = v; this.#save(); }
+
+  get backupFolder() { return this.#data.backupFolder ?? ''; }
+  set backupFolder(v: string) { this.#data.backupFolder = v; this.#save(); }
 
   #save() {
     try { localStorage.setItem(KEY, JSON.stringify(this.#data)); } catch { /* storage full / disabled */ }

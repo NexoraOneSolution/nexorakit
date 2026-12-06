@@ -32,7 +32,12 @@ object BackupHistory {
 
     /** Deletes an old backup after a new one has been saved in its place. */
     fun delete(context: Context, backup: SavedBackup): Boolean {
-        val ok = runCatching { DocumentsContract.deleteDocument(context.contentResolver, backup.uri) }.getOrDefault(false)
+        val ok = if (DocumentsContract.isDocumentUri(context, backup.uri)) {
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, backup.uri) }.getOrDefault(false)
+        } else {
+            // Saved automatically in Download/NexoraOne Kit (MediaStore).
+            runCatching { context.contentResolver.delete(backup.uri, null, null) > 0 }.getOrDefault(false)
+        }
         save(context, load(context).filter { it.uri != backup.uri })
         return ok
     }

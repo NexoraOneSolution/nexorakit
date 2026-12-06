@@ -26,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import com.nexoraonesolution.nexorakit.backup.BackupAutoSave
 import com.nexoraonesolution.nexorakit.backup.BackupHistory
 import com.nexoraonesolution.nexorakit.backup.SavedBackup
 import com.nexoraonesolution.nexorakit.pcbackup.PcBackupFile
@@ -134,10 +135,8 @@ fun BackupScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    val createDocLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { destUri ->
-        if (destUri == null) return@rememberLauncherForActivityResult
+    /** Runs a backup into [destUri]; [autoSaved] files live in Download/NexoraOne Kit and are removed if it fails. */
+    fun runLocalBackup(destUri: Uri, autoSaved: Boolean) {
         val pw = backupPassword.toCharArray()
         val partsSnapshot = selectedParts
         val treesSnapshot = docTreeUris
@@ -160,11 +159,13 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                         onProgress = { p -> backupProgress = p },
                     )
                 }
+                if (autoSaved) BackupAutoSave.finish(context, destUri)
                 backupSummary = summary
                 backupPassword = ""
                 backupPasswordConfirm = ""
                 val savedName = BackupHistory.displayName(context, destUri) ?: "backup"
                 BackupHistory.record(context, destUri, savedName)
+                pcNote = if (autoSaved) "Saved in ${BackupAutoSave.LOCATION} as $savedName." else null
                 pendingReplace?.let { old ->
                     if (old.uri != destUri) {
                         pcNote = if (BackupHistory.delete(context, old)) "Saved $savedName and removed the old backup ${old.name}."
@@ -172,8 +173,10 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     }
                 }
             } catch (_: CancellationException) {
+                if (autoSaved) BackupAutoSave.discard(context, destUri)
                 backupError = "Backup was cancelled."
             } catch (e: Exception) {
+                if (autoSaved) BackupAutoSave.discard(context, destUri)
                 backupError = e.message ?: "Backup failed."
             } finally {
                 pw.fill('\u0000')
@@ -182,6 +185,19 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 backupProgress = null
             }
         }
+    }
+
+    // Android 8 and 9 only: there is no shared Download folder for apps, so ask once per backup.
+    val createDocLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { destUri ->
+        if (destUri != null) runLocalBackup(destUri, autoSaved = false)
+    }
+
+    /** Saves straight into Download/NexoraOne Kit without asking where. */
+    fun saveLocal(name: String) {
+        val uri = BackupAutoSave.create(context, name)
+        if (uri != null) runLocalBackup(uri, autoSaved = true) else createDocLauncher.launch(name)
     }
 
     fun newLocalName() = "NexoraOneKit-Backup-${SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())}.nkbackup"
@@ -236,7 +252,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 askLocalReplace = previous
             } else {
                 pendingReplace = null
-                createDocLauncher.launch(newLocalName())
+                saveLocal(newLocalName())
             }
             return
         }
@@ -446,7 +462,8 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     PcConnect(target = pcTarget, enabled = !backupRunning) { pcTarget = it }
                 } else {
                     Text(
-                        "Saved as a file you choose (phone storage, SD card or a cloud folder).",
+                        if (BackupAutoSave.supported) "Saved automatically in ${BackupAutoSave.LOCATION} on this phone. Copy it to a PC or cloud drive to keep it safe if the phone is lost."
+                        else "Saved as a file you choose (phone storage, SD card or a cloud folder).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -813,14 +830,14 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 TextButton(onClick = {
                     askLocalReplace = null
                     pendingReplace = old
-                    createDocLauncher.launch(old.name)
+                    saveLocal(newLocalName())
                 }) { Text("Replace it") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     askLocalReplace = null
                     pendingReplace = null
-                    createDocLauncher.launch(newLocalName())
+                    saveLocal(newLocalName())
                 }) { Text("Make new") }
             },
         )

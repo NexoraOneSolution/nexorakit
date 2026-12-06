@@ -91,6 +91,24 @@ pub fn remove(parent: &Path, kind: &str, name: &str) -> Result<(), String> {
     fs::remove_dir_all(&dir).map_err(|e| format!("Could not remove the old backup {}: {e}", dir.display()))
 }
 
+/// Where PC backups go without asking: the folder the user chose in the app, or
+/// `<user folder>/NexoraOne Kit Backups` (outside Documents, Desktop and the other folders a
+/// migration pack copies, so a pack never ends up copying itself). Creates it if needed.
+#[tauri::command]
+pub fn backup_folder(app: tauri::AppHandle, chosen: Option<String>) -> Result<String, String> {
+    use tauri::Manager;
+    let dir = match chosen.map(|c| c.trim().to_string()).filter(|c| !c.is_empty()) {
+        Some(c) => PathBuf::from(c),
+        None => app
+            .path()
+            .home_dir()
+            .map_err(|e| format!("Could not find your user folder: {e}"))?
+            .join("NexoraOne Kit Backups"),
+    };
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub fn find_existing_backups(parent: String, kind: String) -> Result<Vec<ExistingBackup>, String> {
     find(Path::new(&parent), &kind)
