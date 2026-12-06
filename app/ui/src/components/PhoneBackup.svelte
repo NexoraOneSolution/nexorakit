@@ -108,6 +108,10 @@
   </p>
 
   {#if !status?.running}
+    {#if status?.events?.length}
+      <p class="small stopped">{status.events[0].text}</p>
+      <p class="muted small">A phone that was linked before must scan the new QR code: each session uses a new key.</p>
+    {/if}
     <button class="btn primary" disabled={busy} onclick={start}><Icon name="remote" size={15} /> {busy ? 'Starting...' : 'Connect a phone'}</button>
   {:else}
     <div class="pair">
@@ -121,11 +125,14 @@
         </div>
       {/if}
       <div class="steps">
+        <p class="small ready">Ready on {status.wifiIp ?? 'USB cable only'}{status.wifiIp ? `, port ${status.port}` : ''}.</p>
         <p class="small"><b>Wi-Fi:</b> on the phone open NexoraOne Kit › Backup › <i>My PC</i> › <i>Scan the QR code</i>. Phone and PC must be on the same network.
           {#if !qr}<span class="bad">This PC has no network address right now; use the USB cable.</span>{/if}</p>
         <p class="small"><b>USB cable:</b> plug the phone in with USB debugging on, then:</p>
         <button class="btn" disabled={cableBusy} onclick={cable}><Icon name="external" size={15} /> {cableBusy ? 'Connecting...' : 'Connect by USB cable'}</button>
-        <p class="muted small">If Windows asks whether NexoraOne Kit may use the network, allow <i>Private networks</i>. It stops by itself after 30 minutes without a phone.</p>
+        <p class="muted small">Keep this page open until the phone says the backup is saved; it stops by itself after 30 minutes without a phone.
+          If Windows asks whether NexoraOne Kit may use the network, allow it. If the phone says it cannot reach this PC, the router
+          may keep Wi-Fi devices apart (guest Wi-Fi or "AP isolation"): use the USB cable instead.</p>
         <button class="btn ghost" onclick={stop}><Icon name="stop" size={15} /> Stop</button>
       </div>
     </div>
@@ -179,4 +186,6 @@
   .files { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 4px; }
   .files li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .bad { color: var(--danger); }
+  .ready { color: var(--ok, #16a34a); font-weight: 600; }
+  .stopped { margin: 0 0 6px; color: var(--text-2); }
 </style>

@@ -34,6 +34,7 @@ import com.nexoraonesolution.nexorakit.pcbackup.PcLink
 import com.nexoraonesolution.nexorakit.pcbackup.PcLinkInbox
 import com.nexoraonesolution.nexorakit.pcbackup.PcSaveMode
 import com.nexoraonesolution.nexorakit.pcbackup.PcTarget
+import com.nexoraonesolution.nexorakit.pcbackup.PcUnreachableException
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -258,6 +259,11 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 backupRunning = false
                 backupProgress = null
                 backupError = e.message ?: "Could not reach the PC."
+                // A link from an old QR code never works again: drop it so the Scan button comes back.
+                if (e is PcUnreachableException && !t.viaCable) {
+                    pcTarget = null
+                    pcNote = null
+                }
             }
         }
     }
@@ -598,6 +604,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                                     pcRestoreList = link to list
                                 } catch (e: Exception) {
                                     restoreError = e.message ?: "Could not reach the PC."
+                                    if (e is PcUnreachableException && !t.viaCable) pcTarget = null
                                 } finally {
                                     pcRestoreBusy = null
                                 }
