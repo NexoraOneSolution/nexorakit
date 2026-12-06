@@ -20,12 +20,12 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 
 | Path | What |
 |---|---|
-| `checkup/Checkup.kt` | Quick checkup rules. Plain Kotlin, unit tested in `src/test`. |
-| `device/DeviceReader.kt` | Reads model, Android version, memory, storage, battery and heat. No permissions. |
-| `ui/screens/HomeScreen.kt` | Phone summary, battery and quick checkup. |
-| `ui/screens/DiagnosticsScreen.kt` | Hardware tests: screen colours, touch, vibration, speaker, flashlight. |
-| `ui/screens/PlannedScreens.kt` | Backup and Apps tabs (coming next; issues #90, #91, #93). |
-| `ui/theme/Theme.kt` | Brand colours (black, white, `#FF3400`). |
+| `checkup/`, `privacy/`, `diagnostics/`, `update/` | Rules in plain Kotlin, unit tested in `src/test` |
+| `device/`, `privacy/PrivacyReader.kt` | Read phone details and settings (read-only) |
+| `backup/`, `transfer/` | Encrypted backup format and phone-to-phone transfer |
+| `apps/` | App catalog (official sources only) and installer |
+| `ui/` | Compose screens: Home, Diagnostics, Backup, Apps; cards for privacy and updates |
+| `ui/theme/Theme.kt` | Brand colours (black, white, `#FF3400`) |
 
 ## Rules
 
@@ -35,12 +35,12 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 
 ## Releases
 
-Android releases are separate from the desktop app: tag `android-vX.Y.Z` and `.github/workflows/android-release.yml`
-builds, signs and publishes the APK (plus a Play app bundle as a workflow artifact).
+The Android app ships in the same GitHub release as the desktop app. When release-please tags `vX.Y.Z`,
+`.github/workflows/android-release.yml` builds with `-PappVersion=X.Y.Z`, checks the signature against
+[`signing-cert.sha256`](signing-cert.sha256), and adds `NexoraOneKit-android-X.Y.Z.apk` and its `.sha256` to that release
+(the Play app bundle is kept as a workflow artifact). Tags like `android-vX.Y.Z` are only for urgent Android-only fixes.
 
-- The GitHub release is **never marked "latest"**, because the website and the desktop updater read `releases/latest`.
-- The APK must be signed by the certificate pinned in `android/signing-cert.sha256`, or the workflow stops.
-- Versions 0.x are published as pre-releases.
-- The signing key is made once with `tools/New-AndroidSigningKey.ps1` (owner only) and lives in GitHub secrets
-  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, plus the
-  owner's offline vault. Losing it means installed copies can't be updated, so keep the backup safe.
+Installed apps update themselves (Home > Updates): they check GitHub once a day on Wi-Fi, verify the checksum and the
+signing certificate, and Android asks the user to confirm.
+
+Privacy policy: <https://nexorakit.nexoraonesolution.com/privacy.html>

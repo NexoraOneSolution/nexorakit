@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/NexoraOneSolution/nexorakit/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue.
+  - name: Questions and help
+    url: https://nexorakit.nexoraonesolution.com/#faq
+    about: Read the FAQ first.
+  - name: Private support or business request
+    url: https://nexorakit.nexoraonesolution.com/contact.html
+    about: Contact NexoraOne Solution directly.

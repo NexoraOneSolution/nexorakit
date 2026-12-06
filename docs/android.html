@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexoraOne Kit for Android - check, back up and move your phone</title>
+  <meta name="description" content="Free Android app: phone checkup and hardware tests, privacy and security check, encrypted backup, phone-to-phone transfer over Wi-Fi, and an app catalog for trusted apps that are not on Google Play.">
+  <link rel="canonical" href="https://nexorakit.nexoraonesolution.com/android.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NexoraOne Kit for Android">
+  <meta property="og:description" content="Check, back up and move your phone. Free, open source, no ads, no tracking.">
+  <meta property="og:url" content="https://nexorakit.nexoraonesolution.com/android.html">
+  <meta property="og:image" content="https://nexorakit.nexoraonesolution.com/img/logo.png">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="index.html#downloads">Download</a>
+        <a href="index.html#features">Desktop</a>
+        <a href="android.html" aria-current="page">Android</a>
+        <a href="index.html#faq">Help</a>
+        <a href="contact.html">Contact</a>
+        <a href="https://github.com/NexoraOneSolution/nexorakit">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero container">
+      <div class="hero-text">
+        <span class="eyebrow">Android 8.0+ · Free · No ads · Open source</span>
+        <h1>Check, back up and move your phone.</h1>
+        <p>A phone checkup, full hardware tests, a privacy check, encrypted backups, phone-to-phone transfer and trusted apps that are not on Google Play. Everything runs on your phone.</p>
+        <div class="cta">
+          <a class="btn big" id="downloadAndroid" href="https://github.com/NexoraOneSolution/nexorakit/releases/latest">Download the APK</a>
+          <span class="muted small" id="androidMeta">Signed by NexoraOne Solution</span>
+        </div>
+        <p class="other muted small">Need it on your PC too? <a href="index.html#downloads">Get the desktop app</a>.</p>
+      </div>
+      <div class="features">
+        <div class="feature"><span class="feature-tag">Home</span><b>Checkup in a second</b><p>Battery health and cycles, temperature, storage, memory and Android version, with plain advice.</p></div>
+        <div class="feature"><span class="feature-tag">Privacy</span><b>Privacy and security check</b><p>Screen lock, security patch age, risky settings, and which apps can use your camera, microphone, location, contacts and SMS.</p></div>
+      </div>
+    </section>
+
+    <section class="container">
+      <h2>What it does</h2>
+      <div class="features">
+        <div class="feature"><span class="feature-tag">Diagnostics</span><b>Hardware tests</b><p>Screen colours, touch, vibration, speaker and microphone, flashlight, camera, proximity, GPS, Bluetooth, NFC, SIM and signal. Share a report when you sell or buy a phone.</p></div>
+        <div class="feature"><span class="feature-tag">Backup</span><b>Encrypted backup and restore</b><p>Photos, videos, music, contacts, calendar, SMS, call log and your app list, locked with a password you choose and saved where you pick.</p></div>
+        <div class="feature"><span class="feature-tag">Transfer</span><b>Phone to phone over Wi-Fi</b><p>Scan a QR code and move your data straight to the new phone, encrypted end to end. No cable, no cloud.</p></div>
+        <div class="feature"><span class="feature-tag">Apps</span><b>Apps that are not on Google Play</b><p>Termux, F-Droid, NewPipe, Signal, KeePassDX and more, downloaded only from each developer's official source.</p></div>
+        <div class="feature"><span class="feature-tag">Updates</span><b>Updates itself, safely</b><p>Checks once a day on Wi-Fi. A new version installs only after you confirm, and only if it is signed by NexoraOne Solution.</p></div>
+        <div class="feature"><span class="feature-tag">Privacy</span><b>Nothing leaves your phone</b><p>No accounts, analytics or ads. Each permission is asked only when you start the feature that needs it.</p></div>
+      </div>
+    </section>
+
+    <section class="container page">
+      <h2>How to install</h2>
+      <ol class="steps">
+        <li>Open this page on your phone and tap <strong>Download the APK</strong>.</li>
+        <li>Open the downloaded file. If Android asks, allow your browser to install apps.</li>
+        <li>Tap <strong>Install</strong>. From then on the app updates itself from Home &gt; Updates.</li>
+      </ol>
+
+      <h2>Check it is genuine</h2>
+      <p>Every release lists a <code>.apk.sha256</code> checksum and the signing certificate fingerprint in its release notes. On a computer you can check it with:</p>
+      <p><code>apksigner verify --print-certs NexoraOneKit-android-&lt;version&gt;.apk</code></p>
+      <p>The SHA-256 certificate digest must be<br><code style="word-break:break-all">add8f350b8e6bbd4f29d25dfc02fbc85cd73984241e55e88b847689b2efc8b9b</code></p>
+
+      <h2>Questions</h2>
+      <div class="faq">
+        <details><summary>Why is it not on Google Play yet?</summary><p>It is published on GitHub first so it can include features Google Play restricts, such as full SMS and call-log backup. A Google Play version is planned.</p></details>
+        <details><summary>Does it need root?</summary><p>No. It uses only normal Android permissions and never asks for root.</p></details>
+        <details><summary>Which phones are supported?</summary><p>Any phone with Android 8.0 or newer. Tests for parts your phone does not have (for example NFC) are skipped.</p></details>
+        <details><summary>Where are my backups stored?</summary><p>Where you choose: the phone, an SD card, a USB drive or your own cloud folder. They are encrypted with your password; we never receive them and cannot open them.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="24" height="24"> NexoraOne Kit</a>
+          <p>Free, open-source tools to set up, fix and look after your PC and phone. No ads, no tracking.</p>
+        </div>
+        <div>
+          <h4>Product</h4>
+          <ul>
+            <li><a href="index.html#downloads">Desktop app</a></li>
+            <li><a href="android.html">Android app</a></li>
+            <li><a href="index.html#it-pros">Command line</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/releases">Release notes</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Help</h4>
+          <ul>
+            <li><a href="index.html#faq">FAQ</a></li>
+            <li><a href="contact.html">Contact &amp; support</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/issues">Report a bug</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/security/policy">Security</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy policy</a></li>
+            <li><a href="terms.html">Terms of use</a></li>
+            <li><a href="code-signing.html">Code signing</a></li>
+            <li><a href="https://github.com/NexoraOneSolution/nexorakit/blob/main/LICENSE">MIT License</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 NexoraOne Solution, Surat, India</span>
+        <span><a href="mailto:info@nexoraonesolution.com">info@nexoraonesolution.com</a> &middot; <a href="https://nexoraonesolution.com">nexoraonesolution.com</a></span>
+      </div>
+    </div>
+  </footer>
+  <script>
+    // Link the button to the newest release that carries the Android app.
+    fetch('https://api.github.com/repos/NexoraOneSolution/nexorakit/releases?per_page=15', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (list) {
+        if (!Array.isArray(list)) return;
+        for (var i = 0; i < list.length; i++) {
+          var rel = list[i];
+          if (rel.draft || !/^(android-)?v\d/i.test(rel.tag_name || '') || !Array.isArray(rel.assets)) continue;
+          var apk = rel.assets.find(function (a) { return /^NexoraOneKit-android-.+\.apk$/i.test(a.name || ''); });
+          if (apk) {
+            document.getElementById('downloadAndroid').href = apk.browser_download_url;
+            document.getElementById('androidMeta').textContent = 'Version ' + apk.name.replace(/^NexoraOneKit-android-|\.apk$/gi, '') + ' · signed by NexoraOne Solution';
+            return;
+          }
+        }
+      })
+      .catch(function () {});
+  </script>
+</body>
+</html>
