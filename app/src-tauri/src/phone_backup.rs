@@ -34,6 +34,7 @@ const MAX_LINE: u64 = 4096;
 const MAX_CHUNK: usize = 1 << 20;
 const TIME_WINDOW_SECS: i64 = 120;
 const IDLE_STOP: Duration = Duration::from_secs(30 * 60);
+const PREFERRED_PORT: u16 = 47821;
 const MAX_CONNECTIONS: usize = 4;
 const MAX_EVENTS: usize = 30;
 const ANDROID_PACKAGE: &str = "com.nexoraonesolution.nexorakit";
@@ -574,7 +575,7 @@ fn serve(session: Arc<Session>, listener: TcpListener) {
         }
         let idle = session.live.lock().map(|l| l.last_activity.elapsed()).unwrap_or_default();
         if idle > IDLE_STOP && session.connections.load(Ordering::SeqCst) == 0 {
-            session.event("info", "Stopped after 30 minutes without a phone.");
+            session.event("info", "Stopped after 30 minutes without a phone. Press Connect a phone and scan the new QR code.");
             session.stop.store(true, Ordering::SeqCst);
             break;
         }
@@ -704,7 +705,11 @@ pub fn phone_backup_start(app: AppHandle, state: State<'_, PhoneBackup>) -> Resu
     fs::create_dir_all(&root).map_err(|e| format!("Could not create {}: {e}", root.display()))?;
     let mut key = [0u8; 32];
     getrandom::getrandom(&mut key).map_err(|e| format!("Could not create a key: {e}"))?;
-    let listener = TcpListener::bind("0.0.0.0:0").map_err(|e| format!("Could not open a port for phones: {e}"))?;
+    // A fixed port first, so the address in the QR code stays the same between sessions and a
+    // firewall rule for it keeps working; any free port if something else already uses it.
+    let listener = TcpListener::bind(("0.0.0.0", PREFERRED_PORT))
+        .or_else(|_| TcpListener::bind("0.0.0.0:0"))
+        .map_err(|e| format!("Could not open a port for phones: {e}"))?;
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let pc_name = std::env::var("COMPUTERNAME").ok().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "PC".into());

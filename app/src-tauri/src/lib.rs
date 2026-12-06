@@ -68,6 +68,7 @@ pub fn run() {
             phone_backup::phone_backup_stop,
             phone_backup::phone_backup_cable,
             phone_backup::phone_backup_list,
+            existing_backups::backup_folder,
             existing_backups::find_existing_backups,
             existing_backups::remove_old_backup
         ])

@@ -5,7 +5,7 @@
   import { invoke } from '@tauri-apps/api/core';
   import { inTauri } from '../lib/tauri';
   import { engine } from '../lib/engine.svelte';
-  import { pickFolder, pickOpenFile, pickSaveFile, query } from '../lib/tools';
+  import { pickFolder, pickOpenFile, query, revealPath } from '../lib/tools';
   import { settings } from '../lib/settings.svelte';
   import { toasts } from '../lib/toasts.svelte';
 
@@ -16,6 +16,30 @@
     const p = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
   };
+
+  // Backups are saved in one folder without asking each time (the user can change it once).
+  let saveDir = $state('');
+  async function backupDir(): Promise<string | null> {
+    if (!inTauri) { toasts.push('warning', 'Desktop app only', 'Backups run inside the NexoraOne Kit desktop app.'); return null; }
+    try {
+      saveDir = await invoke<string>('backup_folder', { chosen: settings.backupFolder || null });
+      return saveDir;
+    } catch (e) {
+      toasts.push('error', 'Backup folder', String(e));
+      return null;
+    }
+  }
+  $effect(() => { if (inTauri) backupDir(); });
+  async function changeDir() {
+    const folder = await pickFolder('Choose where NexoraOne Kit saves backups');
+    if (!folder) return;
+    settings.backupFolder = folder;
+    await backupDir();
+  }
+  async function resetDir() {
+    settings.backupFolder = '';
+    await backupDir();
+  }
 
   // "Replace it or make a new one?" for backups that go into a folder the user picks.
   type Kind = 'migration' | 'drivers';
@@ -64,8 +88,9 @@
 
   async function wifiGo() {
     if (wifiMode === 'backup') {
-      const file = await pickSaveFile('Save encrypted Wi-Fi backup', `NexoraOne Kit-WiFi-${stamp()}.nkwifi`, 'NexoraOne Kit Wi-Fi backup', ['nkwifi']);
-      if (!file) return;
+      const dir = await backupDir();
+      if (!dir) return;
+      const file = `${dir}\\NexoraOne Kit-WiFi-${stampTime()}.nkwifi`;
       await engine.startTool('wifi.backup', { file, password: wifiPw }, 'Backing up Wi-Fi networks');
     } else {
       const file = await pickOpenFile('Choose a Wi-Fi backup', 'NexoraOne Kit Wi-Fi backup', ['nkwifi']);
@@ -77,7 +102,7 @@
 
   // Drivers
   async function driversBackup() {
-    const folder = await pickFolder('Choose where to save the driver backup');
+    const folder = await backupDir();
     if (!folder) return;
     await askThenRun('drivers', folder, (replace) =>
       runWithReplace('drivers', folder, replace, () =>
@@ -138,7 +163,7 @@
       toasts.push('error', 'Wi-Fi password must be at least 8 characters (or leave blank to skip Wi-Fi).');
       return;
     }
-    const parent = await pickFolder('Choose where to save your .nkprofile folder');
+    const parent = await backupDir();
     if (!parent) return;
     const cleanName = (profName.trim() || `NexoraOne-Profile-${stamp()}`).replace(/\.nkprofile$/i, '');
     const folder = `${parent}\\${cleanName}.nkprofile`;
@@ -204,8 +229,15 @@
   }
   async function migCreate() {
     if (migWifi && migWifi.length < 8) { toasts.push('warning', 'Wi-Fi password too short', 'Use at least 8 characters, or leave it empty to skip Wi-Fi.'); return; }
-    const folder = await pickFolder('Choose a USB drive or folder for the migration pack');
+    let folder = await backupDir();
     if (!folder) return;
+    // A pack saved inside a folder it copies (for example Documents) would copy itself.
+    const lower = folder.toLowerCase();
+    if (folders.some((f) => lower.includes(`\\${f.toLowerCase()}\\`) || lower.endsWith(`\\${f.toLowerCase()}`))) {
+      toasts.push('warning', 'Pick another place for this pack', 'The backup folder is inside a folder the pack copies. Choose a USB drive or another folder.');
+      folder = await pickFolder('Choose a USB drive or folder for the migration pack');
+      if (!folder) return;
+    }
     const args = { folder: `${folder}\\NexoraOne Kit-Migration-${stampTime()}`, folders, ...incl, wifiPassword: migWifi || null };
     migWifi = '';
     await askThenRun('migration', folder, (replace) =>
@@ -228,6 +260,18 @@
       <p class="muted">Keep drivers, Wi-Fi networks and your files safe, and move everything to a new PC.</p>
     </div>
   </header>
+
+  {#if saveDir}
+    <div class="savebar card small">
+      <Icon name="save" size={15} />
+      <span>New backups are saved in <b>{saveDir}</b> without asking.</span>
+      <span class="sb-actions">
+        <button class="btn ghost" onclick={() => revealPath(saveDir)}>Open</button>
+        <button class="btn ghost" onclick={changeDir}>Change</button>
+        {#if settings.backupFolder}<button class="btn ghost" onclick={resetDir}>Use default</button>{/if}
+      </span>
+    </div>
+  {/if}
 
   <PhoneBackup />
 
@@ -253,7 +297,7 @@
       <label class="field">Wi-Fi networks (optional): set a password to include them, encrypted
         <input type="password" bind:value={migWifi} placeholder="At least 8 characters, or leave empty" autocomplete="new-password" />
       </label>
-      <button class="btn primary" disabled={engine.running || folders.length === 0} onclick={migCreate}><Icon name="download" size={15} /> Choose destination & create</button>
+      <button class="btn primary" disabled={engine.running || folders.length === 0} onclick={migCreate}><Icon name="download" size={15} /> Create migration pack</button>
     {:else}
       <p class="muted small hint">Restores files and settings from a migration pack, and can reinstall the same apps through NexoraOne Kit.</p>
       <div class="opts">
@@ -279,7 +323,7 @@
         <label class="field">Profile name<input type="text" bind:value={profName} placeholder="NexoraOne-Profile" /></label>
         <label class="field">Wi-Fi password (optional)<input type="password" bind:value={profPw} autocomplete="new-password" placeholder="Leave blank to skip Wi-Fi, or 8+ chars" /></label>
         {#if profPw && profPw.length < 8}<span class="bad small">Wi-Fi password must be at least 8 characters</span>{/if}
-        <button class="btn" disabled={engine.running || !profExportPwOk} onclick={profileExport}><Icon name="download" size={15} /> Choose folder &amp; export</button>
+        <button class="btn" disabled={engine.running || !profExportPwOk} onclick={profileExport}><Icon name="download" size={15} /> Export profile</button>
       {:else}
         <p class="muted small hint">Inspects <code>manifest.json</code>, verifies every file’s SHA-256 hash, and lets you choose which parts to apply.</p>
         <button class="btn ghost" disabled={engine.running || profInspecting} onclick={profileInspectPick}>
@@ -321,7 +365,7 @@
       <label class="field">Password<input type="password" bind:value={wifiPw} autocomplete={wifiMode === 'backup' ? 'new-password' : 'off'} placeholder={wifiMode === 'backup' ? 'At least 8 characters' : ''} /></label>
       {#if wifiMode === 'backup'}<label class="field">Repeat password<input type="password" bind:value={wifiPw2} autocomplete="new-password" /></label>
         {#if wifiPw2 && wifiPw !== wifiPw2}<span class="bad small">Passwords don’t match</span>{/if}{/if}
-      <button class="btn" disabled={engine.running || !wifiPwOk} onclick={wifiGo}>{wifiMode === 'backup' ? 'Choose file & back up' : 'Choose backup & restore'}</button>
+      <button class="btn" disabled={engine.running || !wifiPwOk} onclick={wifiGo}>{wifiMode === 'backup' ? 'Back up Wi-Fi' : 'Choose backup & restore'}</button>
     </section>
 
     <section class="card">
@@ -372,6 +416,9 @@
 </ConfirmDialog>
 
 <style>
+  .savebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; }
+  .savebar b { word-break: break-all; }
+  .sb-actions { display: flex; gap: 6px; margin-left: auto; }
   h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; }
   .hint { margin: 8px 0 10px; line-height: 1.45; }
   .seg { display: inline-flex; padding: 3px; border-radius: var(--r-md); background: var(--surface-2); gap: 2px; }

@@ -14,6 +14,9 @@ import java.util.Locale
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
+/** The PC did not answer at any address in the link: the link is stale or the network keeps the two apart. */
+class PcUnreachableException(message: String, cause: Throwable?) : IOException(message, cause)
+
 /**
  * A NexoraOne Kit PC that is ready to receive phone backups. It arrives as an `nxkpc://` link,
  * either from the QR code on the PC screen (Wi-Fi) or from the PC itself over a USB cable (adb).
@@ -109,10 +112,17 @@ class PcLink(private val target: PcTarget, private val clock: () -> Long = { Sys
                 last = e
             }
         }
-        throw IOException(
-            "Could not reach ${target.pcName}. Keep NexoraOne Kit open on the PC" +
-                (if (target.viaCable) " and the cable plugged in." else ", and make sure both are on the same Wi-Fi.") +
-                (last?.message?.let { " ($it)" } ?: ""),
+        throw PcUnreachableException(
+            if (target.viaCable) {
+                "Could not reach ${target.pcName} over the USB cable. Keep the cable plugged in, then press " +
+                    "Connect by USB cable on the PC again."
+            } else {
+                "Could not reach ${target.pcName}. On the PC open Backup › Back up a phone to this PC and press " +
+                    "Connect a phone (it stops after 30 minutes without a phone), then scan the new QR code. " +
+                    "Both must be on the same Wi-Fi; if it still fails, the router may keep devices apart " +
+                    "(guest Wi-Fi or AP isolation), so use a USB cable instead."
+            },
+            last,
         )
     }
 
