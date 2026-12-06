@@ -55,6 +55,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     dependenciesInfo {
         // F-Droid cannot verify the encrypted dependency block Google adds; it is not needed outside Play.

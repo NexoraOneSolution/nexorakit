@@ -35,6 +35,7 @@ import com.nexoraonesolution.nexorakit.ui.components.InfoRow
 import com.nexoraonesolution.nexorakit.ui.components.ResultRow
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
 import com.nexoraonesolution.nexorakit.ui.theme.BrandOrange
+import com.nexoraonesolution.nexorakit.ui.update.UpdateCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -129,5 +130,7 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenDiagnostics: () -> Unit) {
             b.technology?.let { InfoRow("Type", it) }
             InfoRow("Charge cycles", b.cycles?.toString() ?: "Shown on Android 14 and later")
         }
+
+        UpdateCard()
     }
 }
