@@ -66,6 +66,7 @@
     <ul>
       <li><strong>No accounts, analytics or ads.</strong> The Android app does not upload your phone's data to any server.</li>
       <li><strong>Checks and tests run on the phone.</strong> Results stay on the phone unless you choose to share a report.</li>
+      <li><strong>Storage cleaner.</strong> Media scans and scans of folders you choose run on the phone. Optional Usage access is used only to show app storage sizes; the cleaner cannot clear other apps' caches.</li>
       <li><strong>Backups are encrypted</strong> with a password you choose and saved only where you pick. We never receive them.</li>
       <li><strong>Phone-to-phone transfer</strong> goes directly between your two devices over your local Wi-Fi, encrypted end to end. It does not pass through our servers or the internet.</li>
       <li><strong>Update check.</strong> If automatic updates are on (you can turn them off in Home &gt; Updates), the app asks GitHub once a day, on Wi-Fi by default, whether a newer version exists. GitHub sees your IP address and a user-agent with the app version. Updates are only installed after you confirm, and only if they are signed with our key.</li>
@@ -78,7 +79,9 @@
     <table>
       <thead><tr><th>Permission</th><th>Used for</th></tr></thead>
       <tbody>
-        <tr><td>Photos, videos, music</td><td>Backing up and restoring your media</td></tr>
+        <tr><td>Photos, videos, music</td><td>Backing up and restoring media, and scanning shared media for large files and duplicate photos</td></tr>
+        <tr><td>Folder access (system picker)</td><td>Scanning only the folder you choose for old downloads, APK files and empty folders</td></tr>
+        <tr><td>Usage access (optional)</td><td>Showing app storage sizes; the cleaner cannot clear another app's cache</td></tr>
         <tr><td>Contacts, calendar, SMS, call log</td><td>Backing up and restoring them, only if you select them</td></tr>
         <tr><td>List of installed apps</td><td>Apps tab, backup of your app list, privacy check</td></tr>
         <tr><td>Camera</td><td>Scanning the pairing QR code for transfer, and the camera test</td></tr>
