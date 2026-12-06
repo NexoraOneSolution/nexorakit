@@ -31,6 +31,8 @@ import com.nexoraonesolution.nexorakit.checkup.Checkup
 import com.nexoraonesolution.nexorakit.checkup.Status
 import com.nexoraonesolution.nexorakit.device.DeviceInfo
 import com.nexoraonesolution.nexorakit.device.DeviceReader
+import com.nexoraonesolution.nexorakit.integrity.BuildTrust
+import com.nexoraonesolution.nexorakit.integrity.OfficialBuild
 import com.nexoraonesolution.nexorakit.ui.components.InfoRow
 import com.nexoraonesolution.nexorakit.ui.components.ResultRow
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
@@ -71,6 +73,17 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenDiagnostics: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BrandHeader("Check, back up and look after your phone")
+
+        val trust = remember { OfficialBuild.check(context.applicationContext) }
+        if (trust == BuildTrust.MODIFIED) {
+            SectionCard("Warning: modified copy") {
+                Text(
+                    "This copy of NexoraOne Kit is not signed by NexoraOne Solution. It may have been changed by someone else. " +
+                        "Uninstall it and download the official app from nexorakit.nexoraonesolution.com.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
 
         val i = info
         if (i == null) {

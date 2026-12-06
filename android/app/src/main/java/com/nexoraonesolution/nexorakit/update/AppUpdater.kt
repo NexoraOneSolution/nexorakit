@@ -1,12 +1,11 @@
 package com.nexoraonesolution.nexorakit.update
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import android.os.Build
 import com.nexoraonesolution.nexorakit.BuildConfig
 import com.nexoraonesolution.nexorakit.apps.AndroidAppInstaller
+import com.nexoraonesolution.nexorakit.integrity.OfficialBuild
 import org.json.JSONArray
 import java.io.File
 import java.io.FileOutputStream
@@ -77,26 +76,16 @@ object AppUpdater {
         }
 
         val pm = context.packageManager
-        val apkCert = AndroidAppInstaller.readApkSigningCertSha256(pm, apk)
-        val ownCert = ownSigningCertSha256(context)
-        if (apkCert.isEmpty() || apkCert != ownCert) {
+        val apkCert = OfficialBuild.normalize(AndroidAppInstaller.readApkSigningCertSha256(pm, apk))
+        val ownCert = OfficialBuild.ownSigningCertSha256(context)
+        // Must be signed by NexoraOne Solution's pinned release key AND match this installed app.
+        if (apkCert.isEmpty() || apkCert != OfficialBuild.normalize(BuildConfig.OFFICIAL_CERT_SHA256) || apkCert != ownCert) {
             apk.delete()
             throw SecurityException("The update is not signed by NexoraOne Solution's key. It was not installed.")
         }
         AndroidAppInstaller.installViaPackageInstaller(context, apk)
     }
 
-    private fun ownSigningCertSha256(context: Context): String {
-        val pm = context.packageManager
-        val bytes = if (Build.VERSION.SDK_INT >= 28) {
-            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures?.firstOrNull()?.toByteArray()
-        } ?: return ""
-        return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-    }
 
     private fun parseReleases(json: String): List<ReleaseInfo> {
         val arr = JSONArray(json)
@@ -117,7 +106,7 @@ object AppUpdater {
     }
 
     private fun open(url: String): HttpURLConnection {
-        require(url.startsWith("https://")) { "Only HTTPS is allowed" }
+        require(UpdateRules.isTrustedUrl(url)) { "Only HTTPS links to GitHub are allowed" }
         return (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
@@ -131,7 +120,7 @@ object AppUpdater {
         val c = open(url)
         try {
             if (c.responseCode !in 200..299) throw IllegalStateException("GitHub answered HTTP ${c.responseCode}")
-            if (c.url.protocol != "https") throw SecurityException("Redirected away from HTTPS")
+            if (!UpdateRules.isTrustedUrl(c.url.toString())) throw SecurityException("Redirected away from GitHub over HTTPS")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             c.disconnect()
@@ -143,7 +132,7 @@ object AppUpdater {
         val c = open(url)
         try {
             if (c.responseCode !in 200..299) throw IllegalStateException("Download failed (HTTP ${c.responseCode})")
-            if (c.url.protocol != "https") throw SecurityException("Redirected away from HTTPS")
+            if (!UpdateRules.isTrustedUrl(c.url.toString())) throw SecurityException("Redirected away from GitHub over HTTPS")
             val total = c.contentLengthLong
             if (total > MAX_APK_BYTES) throw IllegalStateException("Update file is unexpectedly large")
             val md = MessageDigest.getInstance("SHA-256")

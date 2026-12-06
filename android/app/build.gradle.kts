@@ -10,6 +10,14 @@ val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (major, mino
     major * 10_000 + minor * 100 + patch
 }
 
+// The official release certificate (SHA-256). Compiled in so the app can tell whether it is the
+// official build and only accept updates signed with this key.
+val officialCertSha256: String = rootProject.file("signing-cert.sha256").readLines()
+    .map { it.trim() }
+    .first { it.isNotEmpty() && !it.startsWith("#") }
+    .replace(":", "").lowercase()
+    .also { require(Regex("^[0-9a-f]{64}$").matches(it)) { "signing-cert.sha256 has no valid SHA-256 pin" } }
+
 // Release signing: only from environment variables set by CI (never committed).
 val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
 
@@ -23,6 +31,7 @@ android {
         targetSdk = 35
         versionCode = appVersionCode
         versionName = appVersion
+        buildConfigField("String", "OFFICIAL_CERT_SHA256", "\"$officialCertSha256\"")
     }
 
     signingConfigs {

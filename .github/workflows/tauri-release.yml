@@ -59,6 +59,15 @@ jobs:
         working-directory: app/ui
         run: npm ci --no-audit --no-fund && npm run build
 
+      # release-please (and the engine workflow) create the release with its notes first. Upload into
+      # that release by id so tauri-action only adds files and never rewrites the name or the notes.
+      - name: Find the existing release
+        id: rel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "id=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json databaseId -q .databaseId 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
       - name: Build Tauri Bundle & Updater Artifacts
         uses: tauri-apps/tauri-action@v1
         env:
@@ -72,8 +81,10 @@ jobs:
         with:
           projectPath: app/src-tauri
           args: ${{ matrix.args }}
-          tagName: ${{ env.TAG }}
-          releaseName: 'NexoraKit ${{ env.TAG }}'
+          releaseId: ${{ steps.rel.outputs.id }}
+          # Only used when no release exists yet (for example a tag pushed by hand).
+          tagName: ${{ steps.rel.outputs.id == '' && env.TAG || '' }}
+          releaseName: ${{ steps.rel.outputs.id == '' && format('NexoraKit {0}', env.TAG) || '' }}
           releaseDraft: false
           prerelease: false
 

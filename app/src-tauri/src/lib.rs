@@ -1,4 +1,5 @@
 mod engine;
+mod integrity;
 mod sysmon;
 
 pub use engine::{is_allowed_action, is_valid_engine_arg};
@@ -48,6 +49,7 @@ pub fn run() {
         .manage(sysmon::SysMon::default())
         .invoke_handler(tauri::generate_handler![
             engine::get_platform_info,
+            engine::official_build_status,
             engine::get_catalog,
             engine::is_engine_running,
             engine::run_engine_action,
