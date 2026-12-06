@@ -60,6 +60,7 @@ Both apps update themselves. Every update is signed by NexoraOne Solution and ve
 - **Checkup:** battery health and cycles, temperature, storage, memory and Android version.
 - **Privacy and security check:** screen lock, security patch age, risky settings, and which apps can use your camera, microphone, location, contacts and SMS.
 - **Hardware tests:** screen, touch, vibration, speaker, microphone, flashlight, camera, proximity, GPS, Bluetooth, NFC, SIM, with a shareable report.
+- **Storage cleaner:** find large media and duplicate photos, scan a folder you choose for old downloads, APKs and empty folders, and review app sizes. Android does not allow clearing another app's cache.
 - **Encrypted backup and restore:** media, contacts, calendar, SMS, call log and the app list.
 - **Phone-to-phone transfer** over local Wi-Fi with a QR code, encrypted end to end.
 - **Apps not on Google Play:** Termux, F-Droid apps, NewPipe and more, from official sources only.

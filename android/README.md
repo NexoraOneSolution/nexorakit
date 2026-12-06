@@ -1,6 +1,6 @@
 # NexoraOne Kit for Android
 
-Phone diagnostics, backup, phone-to-phone transfer and an app store with official sources.
+Phone diagnostics and storage cleanup, plus backup, phone-to-phone transfer and an app catalog with official sources.
 Plan and limits: epic #95. Kotlin + Jetpack Compose, minSdk 26 (Android 8).
 
 ## Build
@@ -24,21 +24,23 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 | `device/`, `privacy/PrivacyReader.kt` | Read phone details and settings (read-only) |
 | `backup/`, `transfer/` | Encrypted backup format and phone-to-phone transfer |
 | `apps/` | App catalog (official sources only) and installer |
-| `ui/` | Compose screens: Home, Diagnostics, Backup, Apps; cards for privacy and updates |
+| `ui/` | Compose screens: Home, Diagnostics, Backup, Apps and Storage Cleaner; cards for privacy and updates |
+| `ui/storage/`, `storage/` | Large-file and photo-duplicate scans, selected-folder cleanup, and app storage information without attempting to clear other apps' caches |
 | `ui/theme/Theme.kt` | Brand colours (black, white, `#FF3400`) |
 
 ## Rules
 
 - Nothing leaves the phone unless the user sends it. No accounts, no analytics.
 - Ask for each permission only when the feature that needs it starts.
+- Media access is requested when scanning shared media. Optional Usage access is needed only to show app storage sizes; it does not clear other apps' caches.
 - Be honest about Android's limits: no app can copy other apps' private data or saved Wi-Fi passwords.
 
 ## Releases
 
-The Android app ships in the same GitHub release as the desktop app. When release-please tags `vX.Y.Z`,
+Desktop and Android ship together in the same GitHub release. When release-please tags `vX.Y.Z`,
 `.github/workflows/android-release.yml` builds with `-PappVersion=X.Y.Z`, checks the signature against
 [`signing-cert.sha256`](signing-cert.sha256), and adds `NexoraOneKit-android-X.Y.Z.apk` and its `.sha256` to that release
-(the Play app bundle is kept as a workflow artifact). Tags like `android-vX.Y.Z` are only for urgent Android-only fixes.
+(the Play app bundle is kept as a workflow artifact). Do not create `android-vX.Y.Z` tags.
 
 Installed apps update themselves (Home > Updates): they check GitHub once a day on Wi-Fi, verify the checksum and the
 signing certificate, and Android asks the user to confirm.
