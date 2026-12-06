@@ -161,6 +161,8 @@ if ($androidApps.Count -lt 25) {
 }
 
 $seenAndroid = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+$seenAndroidPackageIds = @{}
+$reasonedAndroidApps = 0
 foreach ($app in $androidApps) {
     if (-not $seenAndroid.Add($app.id)) {
         throw "Duplicate Android app ID found: $($app.id)"
@@ -173,12 +175,51 @@ foreach ($app in $androidApps) {
             throw "Android app '$($app.id)' is missing required field '$req'."
         }
     }
+    if (-not $app.playId -and -not $app.fdroidId -and -not $app.packageName) {
+        throw "Android app '$($app.id)' must include a playId, fdroidId or packageName package ID."
+    }
     if (-not (Test-OfficialDomainUrl -Url $app.officialApkUrl -OfficialDomain $app.officialDomain)) {
         throw "Android app '$($app.id)' officialApkUrl '$($app.officialApkUrl)' does not match officialDomain '$($app.officialDomain)' over HTTPS."
+    }
+    if (@('github', 'fdroid', 'direct', 'page') -notcontains $app.source) {
+        throw "Android app '$($app.id)' has invalid source '$($app.source)' (github, fdroid, direct or page)."
+    }
+    if ($app.source -eq 'github' -and ($app.githubRepo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or -not $app.githubAsset)) {
+        throw "Android app '$($app.id)' uses source 'github' but lacks a valid githubRepo and githubAsset."
+    }
+    if ($app.source -eq 'fdroid' -and -not $app.fdroidId) {
+        throw "Android app '$($app.id)' uses source 'fdroid' but has no fdroidId."
     }
     if ($app.signingCertSha256 -and $app.signingCertSha256 -notmatch '^[0-9a-fA-F]{64}$') {
         throw "Android app '$($app.id)' signingCertSha256 must be empty or 64 hex chars."
     }
+    foreach ($packageField in @('playId', 'fdroidId', 'packageName')) {
+        $packageId = [string]$app.$packageField
+        if ($packageId) {
+            if ($packageId -notmatch '^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$') {
+                throw "Android app '$($app.id)' has an invalid $packageField package ID '$packageId'."
+            }
+            if ($seenAndroidPackageIds.ContainsKey($packageId) -and $seenAndroidPackageIds[$packageId] -ne $app.id) {
+                throw "Duplicate Android package ID '$packageId' found in '$($seenAndroidPackageIds[$packageId])' and '$($app.id)'."
+            }
+            $seenAndroidPackageIds[$packageId] = $app.id
+        }
+    }
+    if ($app.PSObject.Properties['whyHere']) {
+        $reasonedAndroidApps++
+        if (@('notOnPlay', 'playVersionOutdated') -notcontains $app.whyHere) {
+            throw "Android app '$($app.id)' has invalid whyHere '$($app.whyHere)'."
+        }
+        if ($app.whyHere -eq 'notOnPlay' -and $app.playId) {
+            throw "Android app '$($app.id)' is marked notOnPlay but has playId '$($app.playId)'."
+        }
+        if ($app.whyHere -eq 'playVersionOutdated' -and -not $app.playId) {
+            throw "Android app '$($app.id)' is marked playVersionOutdated but has no playId."
+        }
+    }
+}
+if ($reasonedAndroidApps -lt 20) {
+    throw "Android catalog must have at least 20 apps with a verified whyHere reason (found $reasonedAndroidApps)."
 }
 
 Write-Host "Android catalog schema & officialDomain check passed ($($androidApps.Count) apps)." -ForegroundColor Green

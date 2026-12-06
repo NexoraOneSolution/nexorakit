@@ -1,11 +1,14 @@
 package com.nexoraonesolution.nexorakit.ui.apps
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,77 +16,118 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.nexoraonesolution.nexorakit.apps.AndroidAppCatalog
 import com.nexoraonesolution.nexorakit.apps.AndroidAppInstaller
 import com.nexoraonesolution.nexorakit.apps.AndroidCatalogApp
-import com.nexoraonesolution.nexorakit.ui.components.SectionCard
+import com.nexoraonesolution.nexorakit.apps.InstallSource
+import com.nexoraonesolution.nexorakit.apps.InstalledPkgInfo
+import com.nexoraonesolution.nexorakit.apps.StoreException
 import com.nexoraonesolution.nexorakit.ui.components.rememberInstallPermissionGate
 import com.nexoraonesolution.nexorakit.ui.screens.BrandHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class AppsTab { ALL, NOT_ON_PLAY, INSTALLED }
+private enum class AppsTab(val label: String) { ALL("All"), NOT_ON_PLAY("Not on Play"), INSTALLED("Installed") }
+
+/** Per-app state of an install in progress or just finished. */
+private data class AppJob(val progress: Float? = null, val running: Boolean = true, val message: String? = null, val error: Boolean = false)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     val catalog = remember { runCatching { AndroidAppInstaller.loadCatalog(context) }.getOrDefault(emptyList()) }
-    var installedMap by remember { mutableStateOf(AndroidAppInstaller.getInstalledMap(context.packageManager)) }
-    val categories = remember(catalog) { catalog.map { it.category }.distinct().sorted() }
+    var installedMap by remember { mutableStateOf<Map<String, InstalledPkgInfo>>(emptyMap()) }
+    val categories = remember(catalog) { catalog.map { it.category }.distinct() }
 
-    var tab by remember { mutableStateOf(AppsTab.NOT_ON_PLAY) }
+    var tab by remember { mutableStateOf(AppsTab.ALL) }
     var search by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
-    var busyAppId by remember { mutableStateOf<String?>(null) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var pendingVerifyApp by remember { mutableStateOf<AndroidCatalogApp?>(null) }
+    val jobs = remember { mutableStateMapOf<String, AppJob>() }
+    var pendingPickApp by remember { mutableStateOf<AndroidCatalogApp?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
     val installGate = rememberInstallPermissionGate()
-    val installDenied = { statusMessage = "NexoraOne Kit needs \"Install unknown apps\" turned on to install apps. Nothing was installed." }
+    val installDenied = { notice = "NexoraOne Kit needs \"Install unknown apps\" turned on to install apps. Nothing was installed." }
 
-    val apkPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val app = pendingVerifyApp ?: return@rememberLauncherForActivityResult
-        pendingVerifyApp = null
-        if (uri == null) return@rememberLauncherForActivityResult
-        busyAppId = app.id
-        errorMessage = null
-        statusMessage = "Checking signing certificate for ${app.name}..."
+    // Refresh "installed" whenever the user comes back (after Android's install prompt or an uninstall).
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            installedMap = withContext(Dispatchers.IO) { AndroidAppInstaller.getInstalledMap(context.packageManager) }
+        }
+    }
+
+    fun installedOf(app: AndroidCatalogApp): InstalledPkgInfo? = app.packageIds.firstNotNullOfOrNull { installedMap[it] }
+
+    fun runJob(app: AndroidCatalogApp, work: suspend ((Float?) -> Unit) -> Unit) {
+        jobs[app.id] = AppJob(message = "Finding the latest official version...")
         scope.launch {
             try {
-                withContext(Dispatchers.IO) {
-                    AndroidAppInstaller.copyUriToTempApkAndInstall(context, uri, app.signingCertSha256)
-                }
-                statusMessage = "Confirm the Android system prompt to install ${app.name}."
-                installedMap = AndroidAppInstaller.getInstalledMap(context.packageManager)
+                work { p -> jobs[app.id] = AppJob(progress = p, message = "Downloading from ${app.sourceLabel}...") }
+                jobs[app.id] = AppJob(running = false, message = "Verified. Confirm Android's prompt to finish installing.")
+            } catch (e: StoreException) {
+                jobs[app.id] = AppJob(running = false, message = e.message, error = true)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                errorMessage = e.message ?: "Could not install APK."
-                statusMessage = null
-            } finally {
-                busyAppId = null
+                jobs[app.id] = AppJob(running = false, message = "Could not install: ${e.message ?: "network error"}. Check your connection and try again.", error = true)
             }
+        }
+    }
+
+    val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val app = pendingPickApp ?: return@rememberLauncherForActivityResult
+        pendingPickApp = null
+        if (uri == null) return@rememberLauncherForActivityResult
+        runJob(app) { withContext(Dispatchers.IO) { AndroidAppInstaller.copyUriToTempApkAndInstall(context, app, uri) } }
+    }
+
+    fun install(app: AndroidCatalogApp) = installGate.run(onDenied = installDenied) {
+        runJob(app) { progress ->
+            withContext(Dispatchers.IO) { AndroidAppInstaller.installFromOfficialSource(context, app, progress) }
+        }
+    }
+
+    fun openUrl(url: String) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: ActivityNotFoundException) {
+            notice = "No browser is available to open $url"
         }
     }
 
@@ -97,171 +141,224 @@ fun AppsScreen(modifier: Modifier = Modifier) {
             installedOnly = tab == AppsTab.INSTALLED,
         )
     }
+    val installedCount = remember(catalog, installedMap) { catalog.count { app -> app.packageIds.any { it in installedMap } } }
+    val oneTapCount = remember(catalog) { catalog.count(AndroidCatalogApp::canInstallInApp) }
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BrandHeader("Apps from official sources")
+        BrandHeader("App store")
 
-        Text(
-            "Open-source and non-Play Store apps (F-Droid, Termux, Obtainium, NewPipe, and more) directly from their official developer releases. You confirm every install.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "${catalog.size} trusted apps, $oneTapCount install in one tap",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    "Every app comes straight from its developer's own releases or F-Droid, never a mirror. Each download is checked before Android asks you to install it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = tab == AppsTab.NOT_ON_PLAY,
-                onClick = { tab = AppsTab.NOT_ON_PLAY },
-                label = { Text("Not on Play Store") },
-            )
-            FilterChip(
-                selected = tab == AppsTab.ALL,
-                onClick = { tab = AppsTab.ALL },
-                label = { Text("All (${catalog.size})") },
-            )
-            FilterChip(
-                selected = tab == AppsTab.INSTALLED,
-                onClick = {
-                    installedMap = AndroidAppInstaller.getInstalledMap(context.packageManager)
-                    tab = AppsTab.INSTALLED
-                },
-                label = { Text("Installed") },
-            )
+            AppsTab.entries.forEach { t ->
+                FilterChip(
+                    selected = tab == t,
+                    onClick = { tab = t },
+                    label = {
+                        Text(
+                            when (t) {
+                                AppsTab.ALL -> "All (${catalog.size})"
+                                AppsTab.NOT_ON_PLAY -> "Not on Play (${catalog.count { it.isNotOnPlayStore }})"
+                                AppsTab.INSTALLED -> "Installed ($installedCount)"
+                            },
+                        )
+                    },
+                )
+            }
         }
 
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
-            label = { Text("Search apps (e.g. Termux, F-Droid, VPN)") },
+            label = { Text("Search apps, e.g. browser, VPN, music") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            FilterChip(
-                selected = selectedCategory == null,
-                onClick = { selectedCategory = null },
-                label = { Text("All categories") },
-            )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = selectedCategory == null, onClick = { selectedCategory = null }, label = { Text("All categories") })
             categories.forEach { cat ->
                 FilterChip(
                     selected = selectedCategory == cat,
                     onClick = { selectedCategory = if (selectedCategory == cat) null else cat },
-                    label = { Text(cat) },
+                    label = { Text("$cat (${catalog.count { it.category == cat }})") },
                 )
             }
         }
 
-        if (statusMessage != null) {
-            Text(statusMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-        }
-        if (errorMessage != null) {
-            Text(errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
+        notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
 
         if (filtered.isEmpty()) {
-            SectionCard("No matching apps") {
-                Text("Try clearing your search or switching tabs.", style = MaterialTheme.typography.bodySmall)
-            }
-        } else {
-            filtered.forEach { app ->
-                val installed = installedMap[app.fdroidId] ?: installedMap[app.playId]
-                SectionCard(app.name) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        AssistChip(onClick = {}, label = { Text(app.category) })
-                        AssistChip(onClick = {}, label = { Text(app.license) })
-                        if (app.isNotOnPlayStore) {
-                            AssistChip(onClick = {}, label = { Text("Not on Play Store") })
-                        }
-                        if (installed != null) {
-                            AssistChip(
-                                onClick = {},
-                                label = { Text("Installed ${installed.versionName}".trim()) },
-                            )
-                        }
-                    }
+            Text(
+                if (tab == AppsTab.INSTALLED) "None of the store's apps are installed yet." else "No apps match. Try another word or category.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-                    Text(app.description, style = MaterialTheme.typography.bodyMedium)
+        filtered.forEach { app ->
+            AppCard(
+                app = app,
+                installed = installedOf(app),
+                job = jobs[app.id],
+                busy = jobs.values.any { it.running },
+                onInstall = { install(app) },
+                onPickApk = {
+                    installGate.run(onDenied = installDenied) {
+                        pendingPickApp = app
+                        apkPicker.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
+                    }
+                },
+                onOpen = {
+                    val launch = app.packageIds.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
+                    if (launch != null) context.startActivity(launch) else notice = "${app.name} has no screen to open."
+                },
+                onUninstall = {
+                    val pkg = app.packageIds.first { it in installedMap }
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")))
+                    } catch (_: ActivityNotFoundException) {
+                        notice = "Android could not open the uninstall screen."
+                    }
+                },
+                onOpenUrl = ::openUrl,
+            )
+        }
+
+        Text(
+            "Apps are made by their own developers, not by NexoraOne. Licenses are shown on each card.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppCard(
+    app: AndroidCatalogApp,
+    installed: InstalledPkgInfo?,
+    job: AppJob?,
+    busy: Boolean,
+    onInstall: () -> Unit,
+    onPickApk: () -> Unit,
+    onOpen: () -> Unit,
+    onUninstall: () -> Unit,
+    onOpenUrl: (String) -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
-                        "Official source: ${app.officialDomain}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        app.name.take(1).uppercase(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(app.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        listOfNotNull(
+                            app.category,
+                            app.license,
+                            if (app.isNotOnPlayStore) "Not on Play" else null,
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (installed != null) {
+                    Text(
+                        "Installed" + installed.versionName.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(0.6f, fill = false),
+                    )
+                }
+            }
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (AndroidAppCatalog.isDirectApkUrl(app.officialApkUrl)) {
-                            Button(
-                                enabled = busyAppId == null,
-                                onClick = { installGate.run(onDenied = installDenied) {
-                                    busyAppId = app.id
-                                    errorMessage = null
-                                    statusMessage = "Downloading ${app.name} from ${app.officialDomain}..."
-                                    scope.launch {
-                                        try {
-                                            withContext(Dispatchers.IO) {
-                                                val file = AndroidAppInstaller.downloadDirectApk(context, app)
-                                                AndroidAppInstaller.verifyAndInstallApkFile(context, file, app.signingCertSha256)
-                                            }
-                                            statusMessage = "Confirm the Android system prompt to install ${app.name}."
-                                        } catch (e: Exception) {
-                                            errorMessage = e.message ?: "Install failed."
-                                            statusMessage = null
-                                        } finally {
-                                            busyAppId = null
-                                        }
-                                    }
-                                } },
-                            ) {
-                                Text(if (busyAppId == app.id) "Downloading..." else "Install APK")
-                            }
-                        } else {
-                            Button(onClick = {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.officialApkUrl)))
-                            }) {
-                                Text("Official releases")
-                            }
-                            OutlinedButton(
-                                enabled = busyAppId == null,
-                                onClick = { installGate.run(onDenied = installDenied) {
-                                    pendingVerifyApp = app
-                                    apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
-                                } },
-                            ) {
-                                Text("Install downloaded .apk")
-                            }
-                        }
+            Text(app.description, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "From: ${app.sourceLabel}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-                        if (app.fdroidId.isNotBlank()) {
-                            OutlinedButton(onClick = {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/packages/${app.fdroidId}/")),
-                                )
-                            }) {
-                                Text("F-Droid")
-                            }
-                        }
-                        if (app.playId.isNotBlank()) {
-                            OutlinedButton(onClick = {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${app.playId}")),
-                                )
-                            }) {
-                                Text("Play Store")
-                            }
-                        }
+            if (job != null) {
+                if (job.running) {
+                    val p = job.progress
+                    if (p != null) {
+                        LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
+                }
+                job.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (job.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (app.canInstallInApp) {
+                    Button(onClick = onInstall, enabled = !busy) {
+                        Text(
+                            when {
+                                job?.running == true -> "Working..."
+                                installed != null -> "Update"
+                                else -> "Install"
+                            },
+                        )
+                    }
+                } else {
+                    Button(onClick = { onOpenUrl(app.officialApkUrl) }) { Text("Get from official site") }
+                    OutlinedButton(onClick = onPickApk, enabled = !busy) { Text("Install downloaded APK") }
+                }
+                if (installed != null) {
+                    OutlinedButton(onClick = onOpen) { Text("Open") }
+                    TextButton(onClick = onUninstall) { Text("Uninstall") }
+                }
+                if (app.canInstallInApp) {
+                    TextButton(onClick = {
+                        onOpenUrl(
+                            if (app.installSource == InstallSource.GITHUB) "https://github.com/${app.githubRepo}/releases" else app.officialApkUrl,
+                        )
+                    }) { Text("Releases") }
+                }
+                if (app.fdroidId.isNotBlank() && app.installSource != InstallSource.FDROID) {
+                    TextButton(onClick = { onOpenUrl("https://f-droid.org/packages/${app.fdroidId}/") }) { Text("F-Droid") }
+                }
+                if (app.playId.isNotBlank()) {
+                    TextButton(onClick = { onOpenUrl("https://play.google.com/store/apps/details?id=${app.playId}") }) { Text("Play Store") }
                 }
             }
         }

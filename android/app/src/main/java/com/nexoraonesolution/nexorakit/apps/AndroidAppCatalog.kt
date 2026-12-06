@@ -14,10 +14,42 @@ data class AndroidCatalogApp(
     val signingCertSha256: String,
     val officialDomain: String,
     val license: String,
+    /** Package name when it differs from both store IDs (GitHub-only apps). */
+    val packageName: String = "",
+    /** How the app installs: github, fdroid, direct or page (open the official page only). */
+    val source: String = "page",
+    val githubRepo: String = "",
+    /** Regex for the release asset to install; {abi} is replaced with the phone's CPU type. */
+    val githubAsset: String = "",
 ) {
     val isNotOnPlayStore: Boolean get() = playId.isBlank()
-    val packageId: String get() = fdroidId.ifBlank { playId }
+    val packageId: String get() = packageName.ifBlank { fdroidId.ifBlank { playId } }
+
+    /** Every package name this app may be installed under (Play and F-Droid builds can differ). */
+    val packageIds: Set<String> get() = setOf(packageName, fdroidId, playId).filterTo(LinkedHashSet()) { it.isNotBlank() }
+
+    val installSource: InstallSource get() = when {
+        source == "github" && githubRepo.isNotBlank() && githubAsset.isNotBlank() -> InstallSource.GITHUB
+        source == "fdroid" && fdroidId.isNotBlank() -> InstallSource.FDROID
+        source == "direct" && AndroidAppCatalog.isDirectApkUrl(officialApkUrl) -> InstallSource.DIRECT
+        else -> InstallSource.PAGE
+    }
+
+    val canInstallInApp: Boolean get() = installSource != InstallSource.PAGE
+
+    /** Short "where it comes from" label for the store card. */
+    val sourceLabel: String get() = when (installSource) {
+        InstallSource.GITHUB -> "Developer's GitHub releases ($githubRepo)"
+        InstallSource.FDROID -> "F-Droid (f-droid.org)"
+        InstallSource.DIRECT -> "Official site ($officialDomain)"
+        InstallSource.PAGE -> "Official site ($officialDomain)"
+    }
 }
+
+enum class InstallSource { GITHUB, FDROID, DIRECT, PAGE }
+
+/** Outcome of checking a downloaded APK before it is handed to Android's installer. */
+enum class ApkVerdict { OK, WRONG_PACKAGE, WRONG_SIGNER, SIGNER_DIFFERS_FROM_INSTALLED, ALREADY_NEWER, SAME_VERSION }
 
 object AndroidAppCatalog {
 
@@ -41,6 +73,10 @@ object AndroidAppCatalog {
                 signingCertSha256 = m["signingCertSha256"] as? String ?: "",
                 officialDomain = m["officialDomain"] as? String ?: "",
                 license = m["license"] as? String ?: "",
+                packageName = m["packageName"] as? String ?: "",
+                source = m["source"] as? String ?: "page",
+                githubRepo = m["githubRepo"] as? String ?: "",
+                githubAsset = m["githubAsset"] as? String ?: "",
             )
         }
     }
@@ -56,7 +92,7 @@ object AndroidAppCatalog {
         val q = query.trim().lowercase(Locale.US)
         return apps.filter { app ->
             if (notOnPlayOnly && !app.isNotOnPlayStore) return@filter false
-            if (installedOnly && app.playId !in installedPackages && app.fdroidId !in installedPackages) return@filter false
+            if (installedOnly && app.packageIds.none { it in installedPackages }) return@filter false
             if (category != null && app.category != category) return@filter false
             if (q.isNotEmpty()) {
                 val hay = "${app.name} ${app.description} ${app.category} ${app.fdroidId} ${app.playId}".lowercase(Locale.US)
@@ -71,6 +107,76 @@ object AndroidAppCatalog {
         if (expected.isEmpty()) return true
         val actual = actualHex.trim().lowercase(Locale.US)
         return actual.length == 64 && actual == expected
+    }
+
+    /** Hosts an APK or its metadata may come from, besides the app's own official domain. */
+    val TRUSTED_HOSTS = setOf(
+        "api.github.com",
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "f-droid.org",
+    )
+
+    private val ABI_ALIASES = mapOf(
+        "arm64-v8a" to "(arm64-v8a|arm64v8|arm64)",
+        "armeabi-v7a" to "(armeabi-v7a|arm32v7|armv7|arm)",
+        "x86_64" to "(x86_64|x64)",
+        "x86" to "(x86)",
+    )
+
+    /** HTTPS only, and only GitHub, F-Droid or the app's own official domain (and its subdomains). */
+    fun isTrustedDownloadUrl(url: String, officialDomain: String): Boolean {
+        val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+        if (!uri.scheme.equals("https", ignoreCase = true) || uri.userInfo != null) return false
+        val host = uri.host?.lowercase(Locale.US) ?: return false
+        val domain = officialDomain.trim().lowercase(Locale.US)
+        return host in TRUSTED_HOSTS || (domain.isNotEmpty() && (host == domain || host.endsWith(".$domain")))
+    }
+
+    /**
+     * Picks the release asset to install. Patterns with {abi} are tried for each CPU type the
+     * phone supports, best first; the first pattern that matches exactly one asset wins.
+     */
+    fun pickGithubAsset(assetNames: List<String>, pattern: String, supportedAbis: List<String>): String? {
+        val patterns = if ("{abi}" in pattern) {
+            supportedAbis.mapNotNull { abi -> ABI_ALIASES[abi]?.let { pattern.replace("{abi}", it) } }
+        } else {
+            listOf(pattern)
+        }
+        for (p in patterns) {
+            val regex = runCatching { Regex(p) }.getOrNull() ?: continue
+            val matches = assetNames.filter { regex.containsMatchIn(it) }
+            if (matches.size == 1) return matches.single()
+        }
+        return null
+    }
+
+    fun fdroidApkUrl(packageName: String, versionCode: Long): String =
+        "https://f-droid.org/repo/${packageName}_$versionCode.apk"
+
+    /**
+     * Checks a downloaded APK. [installedSigners] is empty when the app is not installed yet;
+     * otherwise Android only accepts an update signed by the same key, so a mismatch is caught
+     * here with a clear message instead of Android's generic "App not installed".
+     */
+    fun verdict(
+        app: AndroidCatalogApp,
+        apkPackage: String,
+        apkVersionCode: Long,
+        apkSignerSha256: String,
+        installedVersionCode: Long?,
+        installedSigners: Set<String>,
+    ): ApkVerdict {
+        if (apkPackage !in app.packageIds) return ApkVerdict.WRONG_PACKAGE
+        if (!verifySigningCertSha256(apkSignerSha256, app.signingCertSha256)) return ApkVerdict.WRONG_SIGNER
+        if (installedVersionCode != null) {
+            val signer = apkSignerSha256.trim().lowercase(Locale.US)
+            if (installedSigners.isNotEmpty() && signer.isNotEmpty() && signer !in installedSigners) return ApkVerdict.SIGNER_DIFFERS_FROM_INSTALLED
+            if (apkVersionCode < installedVersionCode) return ApkVerdict.ALREADY_NEWER
+            if (apkVersionCode == installedVersionCode) return ApkVerdict.SAME_VERSION
+        }
+        return ApkVerdict.OK
     }
 
     fun isDirectApkUrl(url: String): Boolean =
