@@ -90,4 +90,31 @@ class CleanerRulesTest {
         assertEquals(1, groups.size)
         assertEquals(listOf("a", "b"), groups.single().photos.map(PhotoFingerprint::id))
     }
+
+    @Test
+    fun downloadsPathDetection() {
+        assertTrue(CleanerRules.isInDownloads("Download/"))
+        assertTrue(CleanerRules.isInDownloads("Download/WhatsApp/"))
+        assertTrue(CleanerRules.isInDownloads("/downloads/x/"))
+        assertFalse(CleanerRules.isInDownloads("DCIM/Camera/"))
+        assertFalse(CleanerRules.isInDownloads(null))
+    }
+
+    @Test
+    fun onlySharedSizesAreHashed() {
+        assertEquals(setOf(10L), CleanerRules.sizesWorthHashing(listOf(10L, 10L, 20L, 0L, 0L, 30L)))
+    }
+
+    @Test
+    fun keeperIsBiggestThenOldest() {
+        val keeper = CleanerRules.pickKeeper(
+            listOf(
+                KeeperCandidate("content://media/9", 100L, 500L),
+                KeeperCandidate("content://media/10", 200L, 900L),
+                KeeperCandidate("content://media/11", 200L, 300L),
+            ),
+        )
+        assertEquals("content://media/11", keeper)
+        assertEquals(null, CleanerRules.pickKeeper(emptyList()))
+    }
 }
