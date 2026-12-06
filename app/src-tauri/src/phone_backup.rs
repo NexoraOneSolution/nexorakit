@@ -609,7 +609,7 @@ fn lan_ip() -> Option<String> {
 // ---------------------------------------------------------------------------------------------
 // USB cable (adb).
 
-fn find_adb() -> Option<PathBuf> {
+pub(crate) fn find_adb() -> Option<PathBuf> {
     let exe = format!("adb{}", std::env::consts::EXE_SUFFIX);
     let mut candidates: Vec<PathBuf> = Vec::new();
     for var in ["ANDROID_HOME", "ANDROID_SDK_ROOT"] {
@@ -627,7 +627,7 @@ fn find_adb() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
-fn run_adb(adb: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn run_adb(adb: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new(adb);
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]

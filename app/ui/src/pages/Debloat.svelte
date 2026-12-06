@@ -2,6 +2,7 @@
   import Icon from '../components/Icon.svelte';
   import TweakList from '../components/TweakList.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import PhoneDebloat from '../components/PhoneDebloat.svelte';
   import { engine } from '../lib/engine.svelte';
   import { useQuery } from '../lib/loader.svelte';
   import type { TweakItem } from '../lib/types';
@@ -13,7 +14,7 @@
   const bloat = useQuery<Bloat[]>('bloat.list');
   $effect(() => { engine.finishedCount; tweaks.load(); bloat.load(); });
 
-  let tab = $state<'tweaks' | 'apps'>('tweaks');
+  let tab = $state<'tweaks' | 'apps' | 'phone'>('tweaks');
   let desired = $state<Record<string, boolean>>({});
   let pickApps = $state<string[]>([]);
   let confirmApps = $state(false);
@@ -59,6 +60,7 @@
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected={tab === 'tweaks'} class:on={tab === 'tweaks'} onclick={() => (tab = 'tweaks')}><Icon name="settings" size={15} /> Windows settings</button>
     <button role="tab" aria-selected={tab === 'apps'} class:on={tab === 'apps'} onclick={() => (tab = 'apps')}><Icon name="trash" size={15} /> Preinstalled apps {#if bloat.data}<span class="count">{bloat.data.length}</span>{/if}</button>
+    <button role="tab" aria-selected={tab === 'phone'} class:on={tab === 'phone'} onclick={() => (tab = 'phone')}><Icon name="remote" size={15} /> Android phone</button>
   </div>
 
   {#if tab === 'tweaks'}
@@ -77,6 +79,8 @@
         <button class="btn" disabled={engine.running} onclick={() => (confirmUndoAll = true)}><Icon name="refresh" size={15} /> Undo all changes</button>
       </section>
     {/if}
+  {:else if tab === 'phone'}
+    <PhoneDebloat />
   {:else}
     {#if bloat.error}<div class="card err"><Icon name="alert" size={18} /> {bloat.error}</div>
     {:else if !bloat.data}<div class="card"><div class="sk"></div><div class="sk"></div></div>

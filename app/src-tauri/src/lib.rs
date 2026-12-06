@@ -2,6 +2,7 @@ mod engine;
 mod existing_backups;
 mod integrity;
 mod phone_backup;
+mod phone_debloat;
 mod sysmon;
 
 pub use engine::{is_allowed_action, is_valid_engine_arg};
@@ -69,6 +70,9 @@ pub fn run() {
             phone_backup::phone_backup_cable,
             phone_backup::phone_backup_list,
             existing_backups::backup_folder,
+            phone_debloat::phone_debloat_scan,
+            phone_debloat::phone_debloat_remove,
+            phone_debloat::phone_debloat_restore,
             existing_backups::find_existing_backups,
             existing_backups::remove_old_backup
         ])
