@@ -35,8 +35,11 @@ data class UpdateOffer(
 )
 
 object UpdateRules {
-    /** Only Android tags; desktop releases (vX.Y.Z) share the repository and are never offered. */
-    private val ANDROID_TAG = Regex("""^android-v(\d{1,4}\.\d{1,4}\.\d{1,4})$""")
+    /**
+     * Shared desktop + Android releases (vX.Y.Z) and legacy Android-only ones (android-vX.Y.Z).
+     * A release is only offered when it actually carries the APK and its checksum file.
+     */
+    private val RELEASE_TAG = Regex("""^(?:android-)?v(\d{1,4}\.\d{1,4}\.\d{1,4})$""")
 
     /** Downloads must come from this repository's release files on GitHub, over HTTPS. */
     const val DOWNLOAD_PREFIX = "https://github.com/NexoraOneSolution/nexorakit/releases/download/"
@@ -44,7 +47,7 @@ object UpdateRules {
     fun apkName(v: AppVersion) = "NexoraOneKit-android-$v.apk"
 
     /**
-     * Picks the newest Android release newer than [current].
+     * Picks the newest release with an Android APK newer than [current].
      * Pre-releases are offered on the beta channel, and always while the app itself is 0.x
      * (every 0.x release is a pre-release).
      */
@@ -53,7 +56,7 @@ object UpdateRules {
             .filter { !it.draft }
             .filter { !it.prerelease || beta || current.major == 0 }
             .mapNotNull { r ->
-                val v = ANDROID_TAG.matchEntire(r.tag)?.groupValues?.get(1)?.let(AppVersion::parse) ?: return@mapNotNull null
+                val v = RELEASE_TAG.matchEntire(r.tag)?.groupValues?.get(1)?.let(AppVersion::parse) ?: return@mapNotNull null
                 val apk = r.assets[apkName(v)] ?: return@mapNotNull null
                 val sha = r.assets["${apkName(v)}.sha256"] ?: return@mapNotNull null
                 if (!apk.startsWith(DOWNLOAD_PREFIX) || !sha.startsWith(DOWNLOAD_PREFIX)) return@mapNotNull null

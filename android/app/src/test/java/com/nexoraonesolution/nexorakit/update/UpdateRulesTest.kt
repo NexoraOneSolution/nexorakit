@@ -10,7 +10,7 @@ class UpdateRulesTest {
     private val base = UpdateRules.DOWNLOAD_PREFIX
 
     private fun release(tag: String, prerelease: Boolean = false, draft: Boolean = false, withAssets: Boolean = true): ReleaseInfo {
-        val v = tag.removePrefix("android-v")
+        val v = tag.substringAfter("v")
         val apk = "NexoraOneKit-android-$v.apk"
         val assets = if (withAssets) mapOf(apk to "$base$tag/$apk", "$apk.sha256" to "$base$tag/$apk.sha256") else emptyMap()
         return ReleaseInfo(tag, draft, prerelease, assets, "https://github.com/x/releases/tag/$tag")
@@ -27,14 +27,23 @@ class UpdateRulesTest {
     }
 
     @Test
-    fun picksNewestAndroidReleaseOnly() {
+    fun picksNewestReleaseThatCarriesTheApk() {
         val releases = listOf(
-            release("v1.11.0"), // desktop release in the same repository: never offered
+            release("v1.11.0", withAssets = false), // desktop-only release: nothing to install
             release("android-v1.2.0"),
             release("android-v1.3.0"),
             release("android-v1.1.0"),
-        ).map { if (it.tag == "v1.11.0") it.copy(assets = mapOf("NexoraOneKit-android-1.11.0.apk" to base + "x")) else it }
+        )
         assertEquals(v("1.3.0"), UpdateRules.pickUpdate(releases, v("1.0.0"), beta = false)?.version)
+    }
+
+    @Test
+    fun sharedDesktopAndAndroidReleasesAreOffered() {
+        val releases = listOf(release("android-v0.2.0", prerelease = true), release("v1.12.0"), release("v1.11.0", withAssets = false))
+        val offer = UpdateRules.pickUpdate(releases, v("0.2.0"), beta = false)
+        assertEquals(v("1.12.0"), offer?.version)
+        assertEquals("v1.12.0", offer?.tag)
+        assertNull(UpdateRules.pickUpdate(listOf(release("x1.12.0"), release("v1.12")), v("0.2.0"), beta = true))
     }
 
     @Test

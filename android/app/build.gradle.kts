@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Release version comes from the tag (android-v1.2.3 -> -PappVersion=1.2.3) in android-release.yml.
+// Release version comes from the tag (v1.2.3 or android-v1.2.3 -> -PappVersion=1.2.3) in android-release.yml.
 val appVersion = (findProperty("appVersion") as String?) ?: "0.1.0"
 val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) ->
     major * 10_000 + minor * 100 + patch

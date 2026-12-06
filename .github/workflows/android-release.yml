@@ -1,8 +1,10 @@
 name: Android Release
 
-# Builds, signs and publishes NexoraOne Kit for Android when a tag like android-v0.1.0 is pushed.
-# The GitHub release is never marked "latest": the website download button and the desktop
-# auto-updater read releases/latest, which must stay on the desktop app.
+# Builds and signs NexoraOne Kit for Android.
+# - vX.Y.Z (dispatched by release-please.yml): the APK is added to the same release as the
+#   desktop app, so one release page carries both. The release's "latest" flag is not touched.
+# - android-vX.Y.Z (legacy, Android-only fix releases): its own release, never marked "latest",
+#   because the website and the desktop auto-updater read releases/latest.
 
 on:
   push:
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g. android-v0.1.0)'
+        description: 'Tag to build (v1.12.0 = shared release, android-v0.3.0 = Android-only)'
         required: true
 
 permissions:
@@ -29,10 +31,11 @@ jobs:
           HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
           HAS_PASSWORDS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
         run: |
-          [[ "$TAG" =~ ^android-v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::Tag must look like android-v1.2.3, got '$TAG'"; exit 1; }
+          [[ "$TAG" =~ ^(android-)?v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::Tag must look like v1.2.3 or android-v1.2.3, got '$TAG'"; exit 1; }
           [ "$HAS_KEYSTORE" = true ] && [ "$HAS_PASSWORDS" = true ] || { echo "::error::Android signing secrets are missing (see tools/New-AndroidSigningKey.ps1)"; exit 1; }
-          echo "VERSION=${TAG#android-v}" >> "$GITHUB_ENV"
-          echo "PRERELEASE=$([ "${BASH_REMATCH[1]}" = 0 ] && echo true || echo false)" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#*v}" >> "$GITHUB_ENV"
+          echo "PRERELEASE=$([ "${BASH_REMATCH[2]}" = 0 ] && echo true || echo false)" >> "$GITHUB_ENV"
+          echo "SHARED=$([ -z "${BASH_REMATCH[1]}" ] && echo true || echo false)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         with:
@@ -96,7 +99,27 @@ jobs:
           path: dist/*.aab
           retention-days: 30
 
-      - name: Publish the GitHub release (never "latest")
+      - name: Add the APK to the shared desktop + Android release
+        if: env.SHARED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json tagName > /dev/null || { echo "::error::Release $TAG does not exist yet"; exit 1; }
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
+            "dist/NexoraOneKit-android-$VERSION.apk" "dist/NexoraOneKit-android-$VERSION.apk.sha256"
+          # Add a short Android section to the notes once (the flags "latest"/pre-release are left alone).
+          BODY=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body)
+          if ! grep -q '<!-- android -->' <<< "$BODY"; then
+            {
+              printf '%s\n\n<!-- android -->\n## Android\n\n' "$BODY"
+              printf 'Phone app: download `NexoraOneKit-android-%s.apk` on your phone and open it (allow installs from your browser when Android asks). Installed copies update themselves from Home > Updates.\n\n' "$VERSION"
+              printf 'Check it is genuine: the APK signing certificate SHA-256 must be\n`%s`\n(`apksigner verify --print-certs NexoraOneKit-android-%s.apk`).\n' "$PIN" "$VERSION"
+            } > notes.md
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+          fi
+
+      - name: Publish the Android-only release (never "latest")
+        if: env.SHARED != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
