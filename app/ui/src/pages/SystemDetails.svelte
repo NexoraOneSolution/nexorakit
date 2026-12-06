@@ -62,7 +62,7 @@
       <p class="muted">A local, read-only inventory of hardware, Windows, storage, network and drivers.</p>
     </div>
     <div class="actions">
-      <button class="btn" disabled={inventory.loading || engine.running} onclick={() => inventory.load()}><Icon name="refresh" size={15} /> Refresh</button>
+      <button class="btn" disabled={inventory.loading || engine.running} onclick={() => inventory.load(true)}><Icon name="refresh" size={15} /> Refresh</button>
       <button class="btn primary" disabled={!inventory.data || inventory.loading || engine.running} onclick={chooseExport}><Icon name="download" size={15} /> Export redacted report</button>
     </div>
   </header>
@@ -75,7 +75,7 @@
   {#if inventory.loading && !inventory.data}
     <section class="card muted">Reading system information…</section>
   {:else if inventory.error}
-    <section class="card error"><b>Could not read system information</b><span class="muted small">{inventory.error}</span><button class="btn sm" onclick={() => inventory.load()}>Try again</button></section>
+    <section class="card error"><b>Could not read system information</b><span class="muted small">{inventory.error}</span><button class="btn sm" onclick={() => inventory.load(true)}>Try again</button></section>
   {:else if inventory.data}
     <p class="muted small summary">Updated {new Date(inventory.data.generatedAt).toLocaleString()} · {availableSections} available · {partialSections} partial · {unavailableSections} unavailable</p>
     <div class="sections">

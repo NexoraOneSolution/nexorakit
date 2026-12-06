@@ -68,7 +68,7 @@
   {#if problems.loading}
     <section class="card"><p class="muted">Checking devices…</p></section>
   {:else if problems.error}
-    <section class="card error"><b>Could not check device status</b><span class="muted small">{problems.error}</span><button class="btn sm" onclick={() => problems.load()}>Retry</button></section>
+    <section class="card error"><b>Could not check device status</b><span class="muted small">{problems.error}</span><button class="btn sm" onclick={() => problems.load(true)}>Retry</button></section>
   {:else if problems.data?.length}
     <section class="problem-card">
       <div class="section-title"><Icon name="alert" size={18} /><div><h2>Devices that need attention</h2><p class="muted small">Windows reports {problems.data.length} device issue{problems.data.length === 1 ? '' : 's'}.</p></div></div>
@@ -116,7 +116,7 @@
       </div>
     </div>
     {#if inventory.loading}<p class="muted small">Loading drivers…</p>
-    {:else if inventory.error}<div class="error"><span class="muted small">{inventory.error}</span><button class="btn sm" onclick={() => inventory.load()}>Retry</button></div>
+    {:else if inventory.error}<div class="error"><span class="muted small">{inventory.error}</span><button class="btn sm" onclick={() => inventory.load(true)}>Retry</button></div>
     {:else if !inventory.data?.length}<p class="muted small">Windows did not return any driver records.</p>
     {:else}
       <div class="table-wrap"><table>

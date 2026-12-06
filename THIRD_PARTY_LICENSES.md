@@ -1,6 +1,28 @@
 # Third-Party Licenses & Redistribution Notice
 
-**NexoraKit** itself is licensed under the [MIT License](LICENSE) (Copyright © 2026 NexoraOne Solution).
+**NexoraOne Kit** itself is licensed under the [MIT License](LICENSE) (Copyright © 2026 NexoraOne Solution).
+The names and logo are covered by the [trademark policy](TRADEMARKS.md), not by the MIT License.
+
+## Open-source components built into the apps
+
+The apps include these libraries, each under its own licence (full texts ship with the packages):
+
+| Component | Used in | Licence |
+|---|---|---|
+| Tauri, tauri-plugin-* | Desktop app shell | MIT or Apache-2.0 |
+| Svelte, Vite | Desktop user interface | MIT |
+| qrcode-generator (Kazuhiko Arase) | QR code for phone backup on the desktop | MIT |
+| sysinfo, starship-battery | Desktop system monitor | MIT / ISC |
+| serde, serde_json, sha2, getrandom | Desktop app (data, checksums, keys) | MIT or Apache-2.0 |
+| AndroidX, Jetpack Compose, Material 3, Biometric | Android app | Apache-2.0 |
+| Kotlin standard library | Android app | Apache-2.0 |
+| CameraX, ZXing core | Android QR scanner | Apache-2.0 |
+
+## Apps installed from the catalogs
+
+Apps in the desktop and Android catalogs are not part of NexoraOne Kit. They are downloaded from their
+official source when you choose them, unmodified, and remain under their own licences and trademarks
+(for example NectarLink is GPL-3.0-or-later and made by the NectarLink contributors).
 
 ## Online (Lite) Mode
 

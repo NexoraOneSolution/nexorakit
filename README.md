@@ -54,14 +54,17 @@ Both apps update themselves. Every update is signed by NexoraOne Solution and ve
 - **Updates:** update every installed app at once.
 - **PC health, debloat & privacy, performance, repair & clean** (Windows): safe fixes with a restore point first; every change can be undone.
 - **Backup & restore, USB maker, licensing** (Windows): encrypted Wi-Fi and driver backup, PC-to-PC migration, a bootable USB from official images, and genuine product-key entry.
+- **Phone backup to this PC** (Windows): back up an Android phone straight onto the PC over Wi-Fi (scan a QR code) or a USB cable, and restore it later. The backup is encrypted on the phone first.
+- **Replace or keep both:** when a backup already exists, the app asks; the old one is removed only after the new one is complete.
+- **Opens instantly:** pages show the last results at once and refresh quietly in the background.
 
 ### Android
 
 - **Checkup:** battery health and cycles, temperature, storage, memory and Android version.
 - **Privacy and security check:** screen lock, security patch age, risky settings, and which apps can use your camera, microphone, location, contacts and SMS.
 - **Hardware tests:** screen, touch, vibration, speaker, microphone, flashlight, camera, proximity, GPS, Bluetooth, NFC, SIM, with a shareable report.
-- **Storage cleaner:** find large media and duplicate photos, scan a folder you choose for old downloads, APKs and empty folders, and review app sizes. Android does not allow clearing another app's cache.
-- **Encrypted backup and restore:** media, contacts, calendar, SMS, call log and the app list.
+- **Storage cleaner:** find large media and duplicate photos, scan a folder you choose for old downloads, APKs and empty folders, and review app sizes. Scans keep running when you switch tabs and the last results show at once. Android does not allow clearing another app's cache.
+- **Encrypted backup and restore:** media, contacts, calendar, SMS, call log and the app list, saved on the phone or straight to your PC (Wi-Fi or USB cable). If a backup already exists, you choose to replace it or keep both.
 - **Phone-to-phone transfer** over local Wi-Fi with a QR code, encrypted end to end.
 - **Apps not on Google Play:** Termux, F-Droid apps, NewPipe and more, from official sources only.
 
@@ -175,6 +178,6 @@ You can also try it in Windows Sandbox with `tests\sandbox\NexoraKit.wsb`.
 
 ## License
 
-[MIT](LICENSE) © 2026 NexoraOne Solution. Third-party licences: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Use of the apps and website: [terms](https://nexorakit.nexoraonesolution.com/terms.html) and [privacy policy](https://nexorakit.nexoraonesolution.com/privacy.html).
+[MIT](LICENSE) © 2026 NexoraOne Solution. Third-party licences: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Names and logo: [TRADEMARKS.md](TRADEMARKS.md). Use of the apps and website: [terms](https://nexorakit.nexoraonesolution.com/terms.html) and [privacy policy](https://nexorakit.nexoraonesolution.com/privacy.html).
 
 Provided **as is**, without warranty. Third-party software is downloaded from its official vendors under their own licences. "NexoraOne" and the logo are names of NexoraOne Solution; please rename modified versions you publish.

@@ -36,6 +36,10 @@ enum class Tab(val label: String, val icon: ImageVector) {
 @Composable
 fun NexoraApp() {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    // The PC linked itself over a USB cable: go to the backup page.
+    androidx.compose.runtime.LaunchedEffect(com.nexoraonesolution.nexorakit.pcbackup.PcLinkInbox.pending) {
+        if (com.nexoraonesolution.nexorakit.pcbackup.PcLinkInbox.pending != null) tab = Tab.BACKUP
+    }
     // A full-screen hardware test hides the navigation bar while it runs.
     var fullScreenTest by rememberSaveable { mutableStateOf(false) }
 

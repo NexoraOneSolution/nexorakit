@@ -60,10 +60,17 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.NexoraOneKit">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The PC opens the backup page over a USB cable (adb). The user still confirms on the phone. -->
+            <intent-filter>
+                <action android:name="com.nexoraonesolution.nexorakit.action.BACKUP_WITH_PC" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="nxkpc" />
             </intent-filter>
         </activity>
         <receiver

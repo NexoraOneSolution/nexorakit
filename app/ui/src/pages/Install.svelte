@@ -65,7 +65,7 @@
     <AppPicker bind:selected onInspect={(app) => (inspected = app)} />
   {:else if tab === 'installed'}
     {#if installed.loading}<p class="muted">Loading installed apps…</p>
-    {:else if installed.error}<div class="empty card"><p>Could not load installed apps.</p><p class="muted small">{installed.error}</p><button class="btn sm" onclick={() => installed.load()}>Retry</button></div>
+    {:else if installed.error}<div class="empty card"><p>Could not load installed apps.</p><p class="muted small">{installed.error}</p><button class="btn sm" onclick={() => installed.load(true)}>Retry</button></div>
     {:else if !installed.data?.length}<div class="empty card"><p>No installed apps were found.</p></div>
     {:else}<div class="app-list">
       {#each installed.data as app (app.wingetId ?? app.name)}
@@ -82,7 +82,7 @@
       <button class="btn" disabled={engine.running || updates.loading || !updates.data?.length} onclick={() => engine.startTool('apps.updateAll', {}, 'Updating all apps')}><Icon name="refresh" size={15} /> Update all</button>
     </div>
     {#if updates.loading}<p class="muted">Checking for app updates…</p>
-    {:else if updates.error}<div class="empty card"><p>Could not check for updates.</p><p class="muted small">{updates.error}</p><button class="btn sm" onclick={() => updates.load()}>Retry</button></div>
+    {:else if updates.error}<div class="empty card"><p>Could not check for updates.</p><p class="muted small">{updates.error}</p><button class="btn sm" onclick={() => updates.load(true)}>Retry</button></div>
     {:else if !updates.data?.length}<div class="empty card"><Icon name="check" size={22} /><p>Your apps are up to date.</p></div>
     {:else}<div class="app-list">
       {#each updates.data as app (app.wingetId ?? app.name)}

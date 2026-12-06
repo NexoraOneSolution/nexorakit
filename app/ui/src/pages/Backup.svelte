@@ -1,12 +1,60 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
   import ConfirmDialog from '../components/ConfirmDialog.svelte';
+  import PhoneBackup from '../components/PhoneBackup.svelte';
+  import { invoke } from '@tauri-apps/api/core';
+  import { inTauri } from '../lib/tauri';
   import { engine } from '../lib/engine.svelte';
   import { pickFolder, pickOpenFile, pickSaveFile, query } from '../lib/tools';
   import { settings } from '../lib/settings.svelte';
   import { toasts } from '../lib/toasts.svelte';
 
   const stamp = () => new Date().toISOString().slice(0, 10);
+  // Folder names for new backups carry the time too, so "Make new" never writes into an older backup.
+  const stampTime = () => {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+  };
+
+  // "Replace it or make a new one?" for backups that go into a folder the user picks.
+  type Kind = 'migration' | 'drivers';
+  interface Existing { name: string; path: string; modified: number }
+  let replaceAsk = $state<{ kind: Kind; latest: Existing; count: number; run: (replace: Existing | null) => void } | null>(null);
+
+  async function findExisting(kind: Kind, parent: string): Promise<Existing[]> {
+    if (!inTauri) return [];
+    try { return await invoke<Existing[]>('find_existing_backups', { parent, kind }); } catch { return []; }
+  }
+
+  function waitForEngine(): Promise<void> {
+    return new Promise((resolve) => {
+      const t = setInterval(() => { if (!engine.running) { clearInterval(t); resolve(); } }, 500);
+    });
+  }
+
+  /** Starts a backup tool; with `replace`, the old backup is removed only after the new one finished without errors. */
+  async function runWithReplace(kind: Kind, parent: string, replace: Existing | null, start: () => Promise<boolean | undefined>) {
+    const started = await start();
+    if (!started || !replace) return;
+    await waitForEngine();
+    if (engine.result !== 'ok') {
+      toasts.push('warning', 'Old backup kept', 'The new backup did not finish cleanly, so the older one was not removed.');
+      return;
+    }
+    try {
+      await invoke('remove_old_backup', { parent, kind, name: replace.name });
+      toasts.push('success', 'Old backup replaced', `${replace.name} was removed after the new backup finished.`);
+    } catch (e) {
+      toasts.push('warning', 'Old backup kept', String(e));
+    }
+  }
+
+  async function askThenRun(kind: Kind, parent: string, run: (replace: Existing | null) => void) {
+    const existing = await findExisting(kind, parent);
+    if (existing.length === 0) { run(null); return; }
+    replaceAsk = { kind, latest: existing[0], count: existing.length, run };
+  }
 
   // Wi-Fi
   let wifiMode = $state<'backup' | 'restore'>('backup');
@@ -30,7 +78,10 @@
   // Drivers
   async function driversBackup() {
     const folder = await pickFolder('Choose where to save the driver backup');
-    if (folder) engine.startTool('drivers.backup', { folder: `${folder}\\NexoraOne Kit-Drivers-${stamp()}` }, 'Backing up drivers');
+    if (!folder) return;
+    await askThenRun('drivers', folder, (replace) =>
+      runWithReplace('drivers', folder, replace, () =>
+        engine.startTool('drivers.backup', { folder: `${folder}\\NexoraOne Kit-Drivers-${stampTime()}` }, 'Backing up drivers')));
   }
   let driverRestoreFolder = $state('');
   let confirmDrivers = $state(false);
@@ -155,8 +206,10 @@
     if (migWifi && migWifi.length < 8) { toasts.push('warning', 'Wi-Fi password too short', 'Use at least 8 characters, or leave it empty to skip Wi-Fi.'); return; }
     const folder = await pickFolder('Choose a USB drive or folder for the migration pack');
     if (!folder) return;
-    engine.startTool('migration.create', { folder: `${folder}\\NexoraOne Kit-Migration-${stamp()}`, folders, ...incl, wifiPassword: migWifi || null }, 'Creating migration pack');
+    const args = { folder: `${folder}\\NexoraOne Kit-Migration-${stampTime()}`, folders, ...incl, wifiPassword: migWifi || null };
     migWifi = '';
+    await askThenRun('migration', folder, (replace) =>
+      runWithReplace('migration', folder, replace, () => engine.startTool('migration.create', args, 'Creating migration pack')));
   }
   async function migRestorePick() {
     const folder = await pickFolder('Choose a NexoraOne Kit migration pack folder');
@@ -175,6 +228,8 @@
       <p class="muted">Keep drivers, Wi-Fi networks and your files safe, and move everything to a new PC.</p>
     </div>
   </header>
+
+  <PhoneBackup />
 
   <section class="card">
     <h3><Icon name="package" size={16} /> Move to a new PC</h3>
@@ -281,6 +336,23 @@
   </div>
 </div>
 
+{#if replaceAsk}
+  {@const a = replaceAsk}
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div class="scrim" onclick={() => (replaceAsk = null)}>
+    <div class="dlg card" role="alertdialog" aria-modal="true" aria-labelledby="ra-title" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+      <h3 id="ra-title">This folder already has a {a.kind === 'migration' ? 'migration pack' : 'driver backup'}</h3>
+      <p class="small">Latest: <code>{a.latest.name}</code> ({new Date(a.latest.modified * 1000).toLocaleString()}){a.count > 1 ? `, plus ${a.count - 1} older` : ''}.</p>
+      <p class="small"><b>Replace it:</b> the new backup is made first; the old one is deleted only if the new one finishes without errors.<br /><b>Make new:</b> keep both.</p>
+      <div class="dlg-actions">
+        <button class="btn ghost" onclick={() => (replaceAsk = null)}>Cancel</button>
+        <button class="btn" onclick={() => { const r = a; replaceAsk = null; r.run(null); }}>Make new</button>
+        <button class="btn primary" onclick={() => { const r = a; replaceAsk = null; r.run(r.latest); }}>Replace it</button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <ConfirmDialog bind:open={confirmDrivers} title="Restore drivers?" confirmLabel="Restore" onConfirm={() => engine.startTool('drivers.restore', { folder: driverRestoreFolder }, 'Restoring drivers')}>
   <p>Installs every driver found in:</p><p><code>{driverRestoreFolder}</code></p><p>Only use backups you made yourself with NexoraOne Kit.</p>
 </ConfirmDialog>
@@ -322,5 +394,8 @@
   .ok { color: var(--ok, #16a34a); font-weight: 600; }
   .prof-meta { margin: 10px 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   code { font-family: var(--mono); font-size: 12px; word-break: break-all; }
+  .scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; z-index: 50; }
+  .dlg { max-width: 480px; width: calc(100% - 40px); margin: 0; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   input[type='checkbox'] { accent-color: var(--accent); width: 16px; height: 16px; }
 </style>
