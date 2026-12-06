@@ -21,7 +21,7 @@
 
   // Scroll reveal: sections and cards fade up as they enter the screen
   var targets = document.querySelectorAll(
-    'main section > h2, .section-heading, .feature, .download-card, .cli-downloads, .shots figure, .faq details, .steps li, .page h2, .toc, .callout, .footer-cta, .footer-grid > *'
+    'main section > h2, .section-heading, .feature, .platform, .trust-grid > div, .cli-downloads, .shots figure, .faq details, .steps li, .page h2, .toc, .callout, .footer-cta, .footer-grid > *'
   );
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
@@ -41,7 +41,7 @@
   }
 
   // Spotlight that follows the pointer on cards
-  var cards = document.querySelectorAll('.feature, .download-card, .footer-cta, .contact-card');
+  var cards = document.querySelectorAll('.feature, .download-card, .platform, .footer-cta, .contact-card');
   for (var c = 0; c < cards.length; c++) {
     cards[c].addEventListener('pointermove', function (ev) {
       var r = this.getBoundingClientRect();

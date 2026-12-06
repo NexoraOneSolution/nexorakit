@@ -15,7 +15,7 @@
     <div class="container nav">
       <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
       <nav class="nav-links" aria-label="Main">
-        <a href="index.html#downloads">Download</a>
+        <a class="nav-cta" href="index.html#downloads">Download</a>
         <a href="index.html#features">Desktop</a>
         <a href="android.html">Android</a>
         <a href="index.html#faq">Help</a>
@@ -25,10 +25,12 @@
     </div>
   </header>
 
-  <main id="main" class="container page">
+  <main id="main" class="container contact-page">
     <h1>Contact NexoraOne Solution</h1>
-    <p style="color:var(--muted);">Request a business quote, custom preset, branded build, or report a bug.</p>
+    <p class="lead muted">Request a business quote, custom preset or branded build, ask for an app, or report a bug.</p>
 
+    <div class="contact-layout">
+    <div class="form-card">
     <form id="contactForm">
       <!-- Honeypot trap -->
       <div class="hidden"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
@@ -47,18 +49,24 @@
         </select>
       </div>
 
-      <div class="form-group"><label for="name">Your Name *</label><input id="name" name="name" required></div>
-      <div class="form-group"><label for="email">Email Address *</label><input id="email" name="email" type="email" required></div>
-      <div class="form-group"><label for="phone">Phone / WhatsApp</label><input id="phone" name="phone"></div>
-      <div class="form-group"><label for="company">Company Name</label><input id="company" name="company"></div>
+      <div class="form-row">
+        <div class="form-group"><label for="name">Your Name *</label><input id="name" name="name" required></div>
+        <div class="form-group"><label for="email">Email Address *</label><input id="email" name="email" type="email" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label for="phone">Phone / WhatsApp</label><input id="phone" name="phone"></div>
+        <div class="form-group"><label for="company">Company Name</label><input id="company" name="company"></div>
+      </div>
 
       <div class="form-group hidden" id="pcCountGroup">
         <label for="pc_count">Number of PCs</label>
         <input id="pc_count" name="pc_count" type="number" min="1">
       </div>
 
-      <div class="form-group"><label for="os">Operating System</label><input id="os" name="os" placeholder="e.g. Windows 11 Pro"></div>
-      <div class="form-group"><label for="app_version">App version</label><input id="app_version" name="app_version" placeholder="e.g. 1.0.0"></div>
+      <div class="form-row">
+        <div class="form-group"><label for="os">Operating System</label><input id="os" name="os" placeholder="e.g. Windows 11 Pro or Android 14"></div>
+        <div class="form-group"><label for="app_version">App version</label><input id="app_version" name="app_version" placeholder="e.g. 1.15.0"></div>
+      </div>
       <div class="form-group"><label for="message">Message *</label><textarea id="message" name="message" rows="5" required></textarea></div>
       <div class="form-group"><label for="attachment">Optional Screenshot or Log File (max 5 MB: png, jpg, txt, log, zip)</label><input id="attachment" name="attachment" type="file" accept=".png,.jpg,.jpeg,.txt,.log,.zip"></div>
 
@@ -72,6 +80,31 @@
     </form>
 
     <div id="statusBox" class="status-box hidden"></div>
+    </div>
+
+    <aside class="contact-aside">
+      <div class="contact-card">
+        <h3>Other ways to reach us</h3>
+        <div class="contact-item"><small>Email</small><a href="mailto:info@nexoraonesolution.com">info@nexoraonesolution.com</a></div>
+        <div class="contact-item"><small>App support</small><a href="mailto:nexorakit-support@nexoraonesolution.com">nexorakit-support@nexoraonesolution.com</a></div>
+        <div class="contact-item"><small>Call / WhatsApp</small><a href="tel:+917383615778">+91 73836 15778</a></div>
+        <div class="contact-item"><small>Office</small><span>348 Ramnager Rander Road, Surat 395005, India</span></div>
+      </div>
+      <div class="aside-box">
+        <h3>Reporting a bug?</h3>
+        <ul>
+          <li>Add the app version: desktop <b>About</b> page, or Android <b>Home</b>.</li>
+          <li>Say what you clicked and what you expected to happen.</li>
+          <li>A screenshot or the log file helps most. Remove anything private first.</li>
+          <li>Prefer public tracking? <a href="https://github.com/NexoraOneSolution/nexorakit/issues">Open a GitHub issue</a>.</li>
+        </ul>
+      </div>
+      <div class="aside-box">
+        <h3>Security issue?</h3>
+        <p>Please do not post it publicly. Follow our <a href="https://github.com/NexoraOneSolution/nexorakit/security/policy">security policy</a> to report it privately.</p>
+      </div>
+    </aside>
+    </div>
   </main>
 
   <footer>
