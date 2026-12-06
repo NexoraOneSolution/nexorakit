@@ -4,6 +4,15 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release version comes from the tag (android-v1.2.3 -> -PappVersion=1.2.3) in android-release.yml.
+val appVersion = (findProperty("appVersion") as String?) ?: "0.1.0"
+val appVersionCode = appVersion.split(".").map { it.toInt() }.let { (major, minor, patch) ->
+    major * 10_000 + minor * 100 + patch
+}
+
+// Release signing: only from environment variables set by CI (never committed).
+val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+
 android {
     namespace = "com.nexoraonesolution.nexorakit"
     compileSdk = 35
@@ -12,8 +21,19 @@ android {
         applicationId = "com.nexoraonesolution.nexorakit"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
+    }
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -21,6 +41,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Unsigned when no key is configured (local builds); CI refuses to publish unsigned files.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -33,6 +55,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    dependenciesInfo {
+        // F-Droid cannot verify the encrypted dependency block Google adds; it is not needed outside Play.
+        includeInApk = false
+        includeInBundle = true
     }
     lint {
         abortOnError = true
