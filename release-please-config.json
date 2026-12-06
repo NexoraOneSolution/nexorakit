@@ -6,7 +6,10 @@
       "package-name": "nexorakit",
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
-      "version-file": "VERSION"
+      "version-file": "VERSION",
+      "exclude-paths": [
+        "android"
+      ]
     }
   }
 }
