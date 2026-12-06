@@ -21,6 +21,8 @@ data class AndroidCatalogApp(
     val githubRepo: String = "",
     /** Regex for the release asset to install; {abi} is replaced with the phone's CPU type. */
     val githubAsset: String = "",
+    /** Shown on the store card before installing, e.g. a known Play Protect block. */
+    val installNote: String = "",
 ) {
     val isNotOnPlayStore: Boolean get() = playId.isBlank()
     val packageId: String get() = packageName.ifBlank { fdroidId.ifBlank { playId } }
@@ -77,6 +79,7 @@ object AndroidAppCatalog {
                 source = m["source"] as? String ?: "page",
                 githubRepo = m["githubRepo"] as? String ?: "",
                 githubAsset = m["githubAsset"] as? String ?: "",
+                installNote = m["installNote"] as? String ?: "",
             )
         }
     }
