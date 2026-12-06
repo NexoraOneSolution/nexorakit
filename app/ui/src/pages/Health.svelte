@@ -24,7 +24,7 @@
       <h1>PC health</h1>
       <p class="muted">A quick check-up of storage, security and startup load, with safe one-click fixes.</p>
     </div>
-    <button class="btn ghost" onclick={() => q.load()} disabled={q.loading}><Icon name="refresh" size={16} /> Re-check</button>
+    <button class="btn ghost" onclick={() => q.load(true)} disabled={q.loading}><Icon name="refresh" size={16} /> Re-check</button>
   </header>
 
   {#if q.error}

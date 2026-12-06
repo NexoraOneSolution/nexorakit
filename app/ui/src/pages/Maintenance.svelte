@@ -45,7 +45,7 @@
   }
   async function runPrinterAction(tool: string, name: string, label: string) {
     await engine.startTool(tool, { name }, label);
-    printersQ.load();
+    printersQ.load(true);
   }
   async function togglePrinterDiagnostics(name: string) {
     if (diagnosticsPrinter === name) {
@@ -53,7 +53,7 @@
       return;
     }
     diagnosticsPrinter = name;
-    await printerDiagnosticsQ.load();
+    await printerDiagnosticsQ.load(true);
   }
 
   const printerMaintenanceOptions = [
@@ -158,7 +158,7 @@
           <button class="btn ghost sm" disabled={engine.running} onclick={() => engine.startTool('repair.run', { ids: ['spooler'] }, 'Restarting print spooler')}>
             <Icon name="refresh" size={14} /> Restart spooler
           </button>
-          <button class="btn ghost sm" disabled={printersQ.loading} onclick={() => printersQ.load()}>
+          <button class="btn ghost sm" disabled={printersQ.loading} onclick={() => printersQ.load(true)}>
             Refresh
           </button>
         </div>

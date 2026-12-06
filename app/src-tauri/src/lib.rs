@@ -1,5 +1,7 @@
 mod engine;
+mod existing_backups;
 mod integrity;
+mod phone_backup;
 mod sysmon;
 
 pub use engine::{is_allowed_action, is_valid_engine_arg};
@@ -47,6 +49,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(engine::EngineState::default())
         .manage(sysmon::SysMon::default())
+        .manage(phone_backup::PhoneBackup::default())
         .invoke_handler(tauri::generate_handler![
             engine::get_platform_info,
             engine::official_build_status,
@@ -59,7 +62,14 @@ pub fn run() {
             sysmon::system_snapshot,
             sysmon::battery_info,
             sysmon::toggle_mini_monitor,
-            sysmon::is_mini_monitor_open
+            sysmon::is_mini_monitor_open,
+            phone_backup::phone_backup_start,
+            phone_backup::phone_backup_status,
+            phone_backup::phone_backup_stop,
+            phone_backup::phone_backup_cable,
+            phone_backup::phone_backup_list,
+            existing_backups::find_existing_backups,
+            existing_backups::remove_old_backup
         ])
         .run(tauri::generate_context!())
         .expect("error while running NexoraKit");

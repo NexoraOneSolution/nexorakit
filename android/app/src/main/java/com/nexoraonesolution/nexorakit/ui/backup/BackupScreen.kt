@@ -22,7 +22,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import com.nexoraonesolution.nexorakit.backup.BackupHistory
+import com.nexoraonesolution.nexorakit.backup.SavedBackup
+import com.nexoraonesolution.nexorakit.pcbackup.PcBackupFile
+import com.nexoraonesolution.nexorakit.pcbackup.PcBackupNames
+import com.nexoraonesolution.nexorakit.pcbackup.PcLink
+import com.nexoraonesolution.nexorakit.pcbackup.PcLinkInbox
+import com.nexoraonesolution.nexorakit.pcbackup.PcSaveMode
+import com.nexoraonesolution.nexorakit.pcbackup.PcTarget
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -93,6 +104,29 @@ fun BackupScreen(modifier: Modifier = Modifier) {
     var restoreRunning by remember { mutableStateOf(false) }
     val restoreCancelFlag = remember { AtomicBoolean(false) }
 
+    // Backup with a PC (Wi-Fi or USB cable) and "replace or make new" prompts
+    var saveToPc by remember { mutableStateOf(false) }
+    var pcTarget by remember { mutableStateOf<PcTarget?>(null) }
+    var pcNote by remember { mutableStateOf<String?>(null) }
+    var pcBytes by remember { mutableStateOf(0L) }
+    var askLocalReplace by remember { mutableStateOf<SavedBackup?>(null) }
+    var pendingReplace by remember { mutableStateOf<SavedBackup?>(null) }
+    var askPcReplace by remember { mutableStateOf<Pair<PcLink, List<PcBackupFile>>?>(null) }
+    var pcRestoreList by remember { mutableStateOf<Pair<PcLink, List<PcBackupFile>>?>(null) }
+    var pcRestoreBusy by remember { mutableStateOf<String?>(null) }
+    val deviceFolder = remember { PcBackupNames.deviceFolder("${Build.MANUFACTURER} ${Build.MODEL}") }
+
+    // The PC opened the app over a USB cable: link to it and show the backup page.
+    LaunchedEffect(PcLinkInbox.pending) {
+        val incoming = PcLinkInbox.pending ?: return@LaunchedEffect
+        PcLinkInbox.pending = null
+        pcTarget = incoming
+        saveToPc = true
+        tab = BackupTab.BACKUP
+        pcNote = "Connected to ${incoming.pcName}" + (if (incoming.viaCable) " by USB cable" else "") +
+            ". Choose what to back up, set a password, then tap Back up to ${incoming.pcName}."
+    }
+
     val treePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null && uri !in docTreeUris) {
             docTreeUris = docTreeUris + uri
@@ -128,14 +162,102 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 backupSummary = summary
                 backupPassword = ""
                 backupPasswordConfirm = ""
+                val savedName = BackupHistory.displayName(context, destUri) ?: "backup"
+                BackupHistory.record(context, destUri, savedName)
+                pendingReplace?.let { old ->
+                    if (old.uri != destUri) {
+                        pcNote = if (BackupHistory.delete(context, old)) "Saved $savedName and removed the old backup ${old.name}."
+                        else "Saved $savedName. The old backup ${old.name} could not be removed; delete it yourself if you want."
+                    }
+                }
             } catch (_: CancellationException) {
                 backupError = "Backup was cancelled."
             } catch (e: Exception) {
                 backupError = e.message ?: "Backup failed."
             } finally {
                 pw.fill('\u0000')
+                pendingReplace = null
                 backupRunning = false
                 backupProgress = null
+            }
+        }
+    }
+
+    fun newLocalName() = "NexoraOneKit-Backup-${SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())}.nkbackup"
+
+    fun startPcUpload(link: PcLink, pcName: String, mode: PcSaveMode, replaceName: String?) {
+        val pw = backupPassword.toCharArray()
+        val partsSnapshot = selectedParts
+        val treesSnapshot = docTreeUris
+        backupCancelFlag.set(false)
+        backupRunning = true
+        backupError = null
+        backupSummary = null
+        pcBytes = 0L
+        backupProgress = BackupProgress("Starting", "Sending to $pcName...", 0L, 0L, 0)
+        scope.launch {
+            try {
+                var summary: BackupSummary? = null
+                val saved = withContext(Dispatchers.IO) {
+                    link.upload(deviceFolder, mode, replaceName, PcLink.stampNow(), onBytes = { pcBytes = it }) { out ->
+                        summary = BackupAndroidEngine.runBackupToStream(
+                            context = context,
+                            outStream = out,
+                            password = pw,
+                            parts = partsSnapshot,
+                            documentTreeUris = treesSnapshot,
+                            isCancelled = { backupCancelFlag.get() },
+                            onProgress = { p -> backupProgress = p },
+                        )
+                    }
+                }
+                backupSummary = summary
+                backupPassword = ""
+                backupPasswordConfirm = ""
+                pcNote = "Saved on $pcName as $saved" + if (mode == PcSaveMode.REPLACE) " (the old backup was replaced)." else "."
+            } catch (_: CancellationException) {
+                backupError = "Backup was cancelled. Nothing was kept on the PC."
+            } catch (e: Exception) {
+                backupError = e.message ?: "Backup to the PC failed."
+            } finally {
+                pw.fill('\u0000')
+                backupRunning = false
+                backupProgress = null
+            }
+        }
+    }
+
+    /** After permissions: checks for an earlier backup and asks "replace or make new" if there is one. */
+    fun beginBackup() {
+        if (!saveToPc) {
+            val previous = BackupHistory.latestExisting(context)
+            if (previous != null) {
+                askLocalReplace = previous
+            } else {
+                pendingReplace = null
+                createDocLauncher.launch(newLocalName())
+            }
+            return
+        }
+        val t = pcTarget ?: run {
+            backupError = "Link a PC first: scan the QR code shown on the PC."
+            return
+        }
+        backupRunning = true
+        backupError = null
+        backupSummary = null
+        backupProgress = BackupProgress("Connecting", "Connecting to ${t.pcName}...", 0L, 0L, 0)
+        scope.launch {
+            try {
+                val link = PcLink(t)
+                val (pcName, existing) = withContext(Dispatchers.IO) { link.connect(deviceFolder) }
+                backupRunning = false
+                backupProgress = null
+                if (existing.isEmpty()) startPcUpload(link, pcName, PcSaveMode.NEW, null) else askPcReplace = link to existing
+            } catch (e: Exception) {
+                backupRunning = false
+                backupProgress = null
+                backupError = e.message ?: "Could not reach the PC."
             }
         }
     }
@@ -149,8 +271,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
         )
         if (stillMissing.isEmpty()) {
             backupPermissionNote = null
-            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-            createDocLauncher.launch("NexoraOneKit-Backup-$stamp.nkbackup")
+            beginBackup()
         } else {
             backupError = "Permission denied for one or more selected parts."
         }
@@ -310,7 +431,24 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 }
             }
 
-            SectionCard("2. Lock with your password") {
+            SectionCard("2. Where to save it") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !saveToPc, enabled = !backupRunning, onClick = { saveToPc = false }, label = { Text("This phone") })
+                    FilterChip(selected = saveToPc, enabled = !backupRunning, onClick = { saveToPc = true }, label = { Text("My PC (Wi-Fi or USB)") })
+                }
+                if (saveToPc) {
+                    PcConnect(target = pcTarget, enabled = !backupRunning) { pcTarget = it }
+                } else {
+                    Text(
+                        "Saved as a file you choose (phone storage, SD card or a cloud folder).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                pcNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            }
+
+            SectionCard("3. Lock with your password") {
                 Text(
                     "Encrypted on this phone with AES-256-GCM (PBKDF2 600,000 iterations). Without your password, the .nkbackup file cannot be opened.",
                     style = MaterialTheme.typography.bodySmall,
@@ -357,19 +495,19 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                             backupPermissionNote = BackupPermissions.explainPermissions(selectedParts, isRestore = false)
                             backupPermLauncher.launch(missing.toTypedArray())
                         } else {
-                            val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                            createDocLauncher.launch("NexoraOneKit-Backup-$stamp.nkbackup")
+                            beginBackup()
                         }
                     },
                 ) {
-                    Text("Create .nkbackup file")
+                    Text(if (saveToPc) "Back up to ${pcTarget?.pcName ?: "PC"}" else "Create .nkbackup file on this phone")
                 }
 
                 if (backupRunning && backupProgress != null) {
                     val p = backupProgress!!
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(
-                        "${p.currentPart}: ${p.currentItem} (${p.itemsDone} items · ${formatMb(p.bytesProcessed)})",
+                        "${p.currentPart}: ${p.currentItem} (${p.itemsDone} items · ${formatMb(p.bytesProcessed)})" +
+                            if (saveToPc && pcBytes > 0) " · ${formatMb(pcBytes)} sent to PC" else "",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedButton(onClick = { backupCancelFlag.set(true) }) {
@@ -441,6 +579,76 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     ) {
                         Text("Verify & inspect")
                     }
+                }
+            }
+
+            SectionCard("Or restore a backup from your PC") {
+                PcConnect(target = pcTarget, enabled = !restoreRunning && pcRestoreBusy == null) { pcTarget = it; pcRestoreList = null }
+                val t = pcTarget
+                if (t != null) {
+                    OutlinedButton(
+                        enabled = !restoreRunning && pcRestoreBusy == null,
+                        onClick = {
+                            pcRestoreBusy = "Connecting to ${t.pcName}..."
+                            restoreError = null
+                            scope.launch {
+                                try {
+                                    val link = PcLink(t)
+                                    val (_, list) = withContext(Dispatchers.IO) { link.connect(deviceFolder) }
+                                    pcRestoreList = link to list
+                                } catch (e: Exception) {
+                                    restoreError = e.message ?: "Could not reach the PC."
+                                } finally {
+                                    pcRestoreBusy = null
+                                }
+                            }
+                        },
+                    ) { Text("Show this phone's backups on ${t.pcName}") }
+                }
+                pcRestoreList?.let { (link, list) ->
+                    if (list.isEmpty()) {
+                        Text("No backups of this phone on the PC yet.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    list.forEach { f ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(f.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "${formatMb(f.sizeBytes)} · " + SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(f.modifiedEpochSeconds * 1000)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            TextButton(
+                                enabled = !restoreRunning && pcRestoreBusy == null,
+                                onClick = {
+                                    pcRestoreBusy = "Downloading ${f.name}..."
+                                    restoreError = null
+                                    scope.launch {
+                                        try {
+                                            val dest = java.io.File(context.cacheDir, "pc-restore.nkbackup")
+                                            withContext(Dispatchers.IO) {
+                                                link.download(deviceFolder, f.name, dest) { done, total ->
+                                                    pcRestoreBusy = "Downloading ${f.name}: ${formatMb(done)}" + if (total > 0) " of ${formatMb(total)}" else ""
+                                                }
+                                            }
+                                            restoreUri = Uri.fromFile(dest)
+                                            inspectedManifest = null
+                                            restoreOutcome = null
+                                        } catch (e: Exception) {
+                                            restoreError = e.message ?: "Download from the PC failed."
+                                        } finally {
+                                            pcRestoreBusy = null
+                                        }
+                                    }
+                                },
+                            ) { Text("Use") }
+                        }
+                    }
+                }
+                pcRestoreBusy?.let {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Text(it, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -582,6 +790,62 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    askLocalReplace?.let { old ->
+        AlertDialog(
+            onDismissRequest = { askLocalReplace = null },
+            title = { Text("You already have a backup") },
+            text = {
+                Text(
+                    "${old.name} from " + SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(old.createdAtMillis)) +
+                        ".\n\nReplace it: the new backup is saved first, then the old one is deleted.\nMake new: keep both.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askLocalReplace = null
+                    pendingReplace = old
+                    createDocLauncher.launch(old.name)
+                }) { Text("Replace it") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    askLocalReplace = null
+                    pendingReplace = null
+                    createDocLauncher.launch(newLocalName())
+                }) { Text("Make new") }
+            },
+        )
+    }
+
+    askPcReplace?.let { (link, existing) ->
+        val latest = existing.first()
+        val pcName = pcTarget?.pcName ?: "the PC"
+        AlertDialog(
+            onDismissRequest = { askPcReplace = null },
+            title = { Text("$pcName already has a backup of this phone") },
+            text = {
+                Text(
+                    "Latest: ${latest.name} (${formatMb(latest.sizeBytes)}, " +
+                        SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(latest.modifiedEpochSeconds * 1000)) + ")" +
+                        (if (existing.size > 1) ", plus ${existing.size - 1} older." else ".") +
+                        "\n\nReplace it: the old one is removed only after the new one is fully saved.\nMake new: keep both.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askPcReplace = null
+                    startPcUpload(link, pcName, PcSaveMode.REPLACE, latest.name)
+                }) { Text("Replace it") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    askPcReplace = null
+                    startPcUpload(link, pcName, PcSaveMode.NEW, null)
+                }) { Text("Make new") }
+            },
+        )
     }
 }
 

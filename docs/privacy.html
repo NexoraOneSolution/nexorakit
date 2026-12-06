@@ -59,7 +59,8 @@
       <li><strong>Local data stays local.</strong> System information, health results, logs and the undo history are stored only on your computer (on Windows in <code>C:\ProgramData\NexoraKit</code>) and are never uploaded.</li>
       <li><strong>Updates.</strong> The app contacts GitHub to check for and download NexoraOne Kit updates. Every update is signed by NexoraOne Solution and verified before it installs.</li>
       <li><strong>Installing apps.</strong> When you install or update an app, it is downloaded from that app's official source (winget, Homebrew, your Linux package manager, or the developer's own website). Those services see a normal download request.</li>
-      <li><strong>Backups</strong> (Wi-Fi profiles, drivers, files) are written only where you choose. Wi-Fi backups are encrypted with a password you set.</li>
+      <li><strong>Backups</strong> (Wi-Fi profiles, drivers, files) are written only where you choose. Wi-Fi backups are encrypted with a password you set. If a folder already has a backup, the app asks whether to replace it or keep both; an old backup is deleted only after the new one finished.</li>
+      <li><strong>Phone backups to this PC.</strong> When you click "Connect a phone", the app listens on your local network, or on a USB cable through Android's adb tool, until you stop it or 30 minutes pass without a phone. The QR code holds a one-time key; only a phone that scanned it can talk to the PC. Phone backups arrive already encrypted with the password set on the phone, and are saved in <code>Documents\NexoraOne Kit\Phone backups</code>. Nothing goes over the internet.</li>
     </ul>
 
     <h2 id="android">3. Android app</h2>
@@ -67,7 +68,8 @@
       <li><strong>No accounts, analytics or ads.</strong> The Android app does not upload your phone's data to any server.</li>
       <li><strong>Checks and tests run on the phone.</strong> Results stay on the phone unless you choose to share a report.</li>
       <li><strong>Storage cleaner.</strong> Media scans and scans of folders you choose run on the phone. Optional Usage access is used only to show app storage sizes; the cleaner cannot clear other apps' caches.</li>
-      <li><strong>Backups are encrypted</strong> with a password you choose and saved only where you pick. We never receive them.</li>
+      <li><strong>Backups are encrypted</strong> with a password you choose and saved only where you pick: on the phone, or straight onto your own PC running NexoraOne Kit (over your Wi-Fi or a USB cable). The PC only receives the locked file. We never receive them.</li>
+      <li><strong>Remembered scan results.</strong> The storage cleaner keeps its last list of large and duplicate files in the app's private storage, so it can show them at once next time. Clearing the app's data removes it.</li>
       <li><strong>Phone-to-phone transfer</strong> goes directly between your two devices over your local Wi-Fi, encrypted end to end. It does not pass through our servers or the internet.</li>
       <li><strong>Update check.</strong> If automatic updates are on (you can turn them off in Home &gt; Updates), the app asks GitHub once a day, on Wi-Fi by default, whether a newer version exists. GitHub sees your IP address and a user-agent with the app version. Updates are only installed after you confirm, and only if they are signed with our key.</li>
       <li><strong>App catalog.</strong> Apps in the Apps tab are downloaded from their official source (for example F-Droid, the developer's GitHub releases or website, or Google Play).</li>
@@ -84,9 +86,9 @@
         <tr><td>Usage access (optional)</td><td>Showing app storage sizes; the cleaner cannot clear another app's cache</td></tr>
         <tr><td>Contacts, calendar, SMS, call log</td><td>Backing up and restoring them, only if you select them</td></tr>
         <tr><td>List of installed apps</td><td>Apps tab, backup of your app list, privacy check</td></tr>
-        <tr><td>Camera</td><td>Scanning the pairing QR code for transfer, and the camera test</td></tr>
+        <tr><td>Camera</td><td>Scanning the QR code for phone-to-phone transfer or for backing up to your PC, and the camera test</td></tr>
         <tr><td>Microphone, location, Bluetooth, NFC, phone state</td><td>The matching hardware tests in Diagnostics</td></tr>
-        <tr><td>Internet, Wi-Fi and network state</td><td>Local Wi-Fi transfer, update check and app downloads</td></tr>
+        <tr><td>Internet, Wi-Fi and network state</td><td>Local Wi-Fi transfer, backup to your PC, update check and app downloads</td></tr>
         <tr><td>Install apps</td><td>Installing apps you pick, and NexoraOne Kit updates, after you confirm</td></tr>
         <tr><td>Vibration</td><td>The vibration test</td></tr>
       </tbody>

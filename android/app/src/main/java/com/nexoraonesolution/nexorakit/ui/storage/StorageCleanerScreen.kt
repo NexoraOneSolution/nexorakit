@@ -48,6 +48,7 @@ import com.nexoraonesolution.nexorakit.storage.CleanerSource
 import com.nexoraonesolution.nexorakit.storage.AppStorageInfo
 import com.nexoraonesolution.nexorakit.storage.MediaDeleteAttempt
 import com.nexoraonesolution.nexorakit.storage.StorageCleanerRepository
+import com.nexoraonesolution.nexorakit.storage.CleanerSession
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
 import com.nexoraonesolution.nexorakit.ui.screens.BrandHeader
 import kotlinx.coroutines.CompletableDeferred
@@ -62,28 +63,30 @@ import java.util.Date
 fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var items by remember { mutableStateOf<List<CleanerItem>>(emptyList()) }
-    var selectedIds by remember { mutableStateOf(emptySet<String>()) }
-    var selectedFilter by remember { mutableStateOf<CleanerCategory?>(null) }
+    val appContext = context.applicationContext
+    // Scan state lives in CleanerSession, so switching tabs neither stops a scan nor loses results.
+    var items by CleanerSession::items
+    var selectedIds by CleanerSession::selectedIds
+    var selectedFilter by CleanerSession::selectedFilter
     var visibleItemLimit by remember { mutableIntStateOf(100) }
-    var selectedTree by remember { mutableStateOf<Uri?>(null) }
-    var scanRunning by remember { mutableStateOf(false) }
-    var hasScanned by remember { mutableStateOf(false) }
-    var scanError by remember { mutableStateOf<String?>(null) }
-    var scanNote by remember { mutableStateOf<String?>(null) }
-    var unreadablePhotos by remember { mutableIntStateOf(0) }
-    var appStorage by remember { mutableStateOf<List<AppStorageInfo>>(emptyList()) }
-    var appStorageError by remember { mutableStateOf<String?>(null) }
-    var appStorageNote by remember { mutableStateOf<String?>(null) }
-    var loadingApps by remember { mutableStateOf(false) }
-    var selectedTreeCanWrite by remember { mutableStateOf<Boolean?>(null) }
+    var selectedTree by CleanerSession::selectedTree
+    var scanRunning by CleanerSession::scanRunning
+    var hasScanned by CleanerSession::hasScanned
+    var scanError by CleanerSession::scanError
+    var scanNote by CleanerSession::scanNote
+    var unreadablePhotos by CleanerSession::unreadablePhotos
+    var appStorage by CleanerSession::appStorage
+    var appStorageError by CleanerSession::appStorageError
+    var appStorageNote by CleanerSession::appStorageNote
+    var loadingApps by CleanerSession::loadingApps
+    var selectedTreeCanWrite by CleanerSession::selectedTreeCanWrite
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var deleteRunning by remember { mutableStateOf(false) }
     var deleteMessage by remember { mutableStateOf<String?>(null) }
     var deleteTargets by remember { mutableStateOf<List<CleanerItem>>(emptyList()) }
     var pendingWritePermission by remember { mutableStateOf<List<CleanerItem>>(emptyList()) }
     var pendingLegacyConsent by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
-    var scanProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var scanProgress by CleanerSession::scanProgress
     var space by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var cacheMessage by remember { mutableStateOf<String?>(null) }
 
@@ -92,18 +95,20 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { refreshSpace() } }
 
-    fun startMediaScan() {
+    fun startMediaScan(quiet: Boolean = false) {
+        if (scanRunning) return
         scanRunning = true
         scanError = null
-        scanNote = null
-        scope.launch {
+        if (!quiet) scanNote = null
+        CleanerSession.scope.launch {
             try {
                 scanProgress = null
                 val result = withContext(Dispatchers.IO) {
-                    StorageCleanerRepository.scanMedia(context, System.currentTimeMillis() / 1000L) { done, total ->
+                    StorageCleanerRepository.scanMedia(appContext, System.currentTimeMillis() / 1000L) { done, total ->
                         scanProgress = done to total
                     }
                 }
+                CleanerSession.lastMediaScanAt = System.currentTimeMillis()
                 items = result.items + items.filter { it.source == CleanerSource.DOCUMENT_TREE }
                 selectedIds = selectedIds.intersect(items.mapTo(HashSet(), CleanerItem::id))
                 unreadablePhotos = result.unreadablePhotos
@@ -115,6 +120,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 } else {
                     "Found ${result.items.size} item(s). Nothing is deleted until you select items and confirm."
                 }
+                withContext(Dispatchers.IO) { CleanerSession.save(appContext) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -127,14 +133,15 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     }
 
     fun startFolderScan(treeUri: Uri) {
+        if (scanRunning) return
         scanRunning = true
         scanError = null
         scanNote = null
-        scope.launch {
+        CleanerSession.scope.launch {
             try {
                 val folderItems = withContext(Dispatchers.IO) {
                     StorageCleanerRepository.scanSelectedFolder(
-                        context,
+                        appContext,
                         treeUri,
                         System.currentTimeMillis() / 1000L,
                     )
@@ -206,6 +213,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 val deletedIds = targets.filter { it.source == CleanerSource.MEDIA_STORE }
                     .mapTo(treeResult.deletedIds.toMutableSet(), CleanerItem::id)
                 items = items.filterNot { it.id in deletedIds }
+                withContext(Dispatchers.IO) { CleanerSession.save(appContext) }
                 selectedIds = selectedIds - deletedIds
                 deleteMessage = buildDeleteMessage(deletedIds.size, treeResult.failures)
                 deleteRunning = false
@@ -233,6 +241,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
 
     fun finishLegacyDelete(deletedIds: Set<String>, failures: List<String>) {
         items = items.filterNot { it.id in deletedIds }
+        CleanerSession.scope.launch(Dispatchers.IO) { CleanerSession.save(appContext) }
         selectedIds = selectedIds - deletedIds
         deleteMessage = buildDeleteMessage(deletedIds.size, failures)
         deleteRunning = false
@@ -333,6 +342,17 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
         scope.launch { deleteLegacyAndTree(targets) }
     }
 
+    LaunchedEffect(Unit) {
+        val restored = withContext(Dispatchers.IO) { CleanerSession.restoreOnce(appContext) }
+        if (restored && CleanerSession.lastMediaScanAt > 0) {
+            scanNote = "Showing your last scan from " +
+                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(CleanerSession.lastMediaScanAt)) + "."
+        }
+        if (hasScanned && CleanerSession.isStale() && !scanRunning && StorageCleanerRepository.hasMediaAccess(appContext)) {
+            startMediaScan(quiet = true)
+        }
+    }
+
     val selectedItems = items.filter { it.id in selectedIds }
     val selectedBytes = selectedItems.sumOf(CleanerItem::sizeBytes)
     val visibleItems = items.filter { selectedFilter == null || selectedFilter in it.categories }
@@ -364,13 +384,14 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     }
 
     fun loadAppStorage() {
+        if (loadingApps) return
         loadingApps = true
         appStorageError = null
         appStorageNote = null
-        scope.launch {
+        CleanerSession.scope.launch {
             try {
                 val results = withContext(Dispatchers.IO) {
-                    StorageCleanerRepository.largestApps(context)
+                    StorageCleanerRepository.largestApps(appContext)
                 }
                 appStorage = results.apps
                 appStorageNote = if (results.unavailableApps.isEmpty()) {

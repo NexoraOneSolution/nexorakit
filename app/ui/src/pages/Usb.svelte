@@ -191,7 +191,7 @@
             {#if tooSmall}<p class="bad small">This drive is too small. {selectedIso?.name ?? 'This image'} needs at least {minGB} GB.</p>{/if}
           {/if}
         </div>
-        <button class="btn ghost" onclick={() => disks.load()} disabled={disks.loading}><Icon name="refresh" size={15} /> Refresh</button>
+        <button class="btn ghost" onclick={() => disks.load(true)} disabled={disks.loading}><Icon name="refresh" size={15} /> Refresh</button>
       </li>
     {/if}
   </ol>

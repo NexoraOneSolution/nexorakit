@@ -43,6 +43,22 @@ object BackupAndroidEngine {
         isCancelled: () -> Boolean,
         onProgress: (BackupProgress) -> Unit,
     ): BackupSummary {
+        // "wt": truncate, so a shorter backup written over an old file leaves no old bytes behind.
+        val out = context.contentResolver.openOutputStream(destUri, "wt")
+            ?: throw IllegalStateException("Could not open destination file for writing")
+        return runBackupToStream(context, out, password, parts, documentTreeUris, isCancelled, onProgress)
+    }
+
+    /** Writes the encrypted backup to any stream: a file on this phone, or straight to a PC. Closes [outStream]. */
+    fun runBackupToStream(
+        context: Context,
+        outStream: java.io.OutputStream,
+        password: CharArray,
+        parts: Set<BackupPartId>,
+        documentTreeUris: List<Uri>,
+        isCancelled: () -> Boolean,
+        onProgress: (BackupProgress) -> Unit,
+    ): BackupSummary {
         val checkCancel = { if (isCancelled()) throw CancellationException("Backup cancelled by user") }
         val cr = context.contentResolver
         val nowIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
@@ -52,9 +68,6 @@ object BackupAndroidEngine {
         var bytesDone = 0L
         var itemsDone = 0
         var skipped = 0
-
-        val outStream = cr.openOutputStream(destUri)
-            ?: throw IllegalStateException("Could not open destination file for writing")
 
         val manifest: BackupManifest
         outStream.use { rawOut ->
