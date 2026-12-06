@@ -20,24 +20,25 @@ pub struct SysMon {
 
 struct SysMonInner {
     sys: System,
-    networks: Networks,
-    disks: Disks,
-    components: Components,
+    // sysinfo 0.40 can report a part as unsupported; the monitor then just leaves it out.
+    networks: Option<Networks>,
+    disks: Option<Disks>,
+    components: Option<Components>,
     last_net: Instant,
 }
 
 impl SysMonInner {
-    fn new() -> Self {
-        let mut sys = System::new();
+    fn new() -> Result<Self, String> {
+        let mut sys = System::new().map_err(|e| format!("System monitor is not available: {e}"))?;
         sys.refresh_cpu_usage();
         sys.refresh_memory();
-        Self {
+        Ok(Self {
             sys,
-            networks: Networks::new_with_refreshed_list(),
-            disks: Disks::new_with_refreshed_list(),
-            components: Components::new_with_refreshed_list(),
+            networks: Networks::new_with_refreshed_list().ok(),
+            disks: Disks::new_with_refreshed_list().ok(),
+            components: Components::new_with_refreshed_list().ok(),
             last_net: Instant::now(),
-        }
+        })
     }
 }
 
@@ -83,7 +84,12 @@ pub async fn system_snapshot(state: State<'_, SysMon>, light: Option<bool>) -> R
     let light = light.unwrap_or(false);
     tauri::async_runtime::spawn_blocking(move || {
         let mut guard = inner.lock().map_err(|e| e.to_string())?;
-        let m = guard.get_or_insert_with(SysMonInner::new);
+        if guard.is_none() {
+            *guard = Some(SysMonInner::new()?);
+        }
+        let Some(m) = guard.as_mut() else {
+            return Err("System monitor is not available".to_string());
+        };
         Ok(take_snapshot(m, light))
     })
     .await
@@ -95,29 +101,34 @@ fn take_snapshot(m: &mut SysMonInner, light: bool) -> Snapshot {
     m.sys.refresh_memory();
 
     let elapsed = m.last_net.elapsed().as_secs_f64().max(0.001);
-    m.networks.refresh();
     m.last_net = Instant::now();
-    let (rx, tx) = m
-        .networks
-        .iter()
-        .fold((0u64, 0u64), |(r, t), (_, d)| (r + d.received(), t + d.transmitted()));
+    let (rx, tx) = match m.networks.as_mut() {
+        Some(n) => {
+            n.refresh(true);
+            n.iter().fold((0u64, 0u64), |(r, t), (_, d)| (r + d.received(), t + d.transmitted()))
+        }
+        None => (0, 0),
+    };
 
-    m.components.refresh();
+    if let Some(c) = m.components.as_mut() {
+        c.refresh(true);
+    }
     let temp_c = m
         .components
         .iter()
+        .flat_map(|cs| cs.iter())
         .filter(|c| {
             let l = c.label().to_lowercase();
             l.contains("cpu") || l.contains("package") || l.contains("tctl") || l.contains("core")
         })
-        .map(|c| c.temperature())
+        .filter_map(|c| c.temperature())
         .filter(|t| t.is_finite() && *t > 0.0 && *t < 125.0)
         .fold(None, |acc: Option<f32>, t| Some(acc.map_or(t, |a| a.max(t))));
 
     let cpus = m.sys.cpus();
     let mut snap = Snapshot {
         cpu: m.sys.global_cpu_usage(),
-        cores: cpus.iter().map(|c| c.cpu_usage()).collect(),
+        cores: cpus.iter().map(|c| c.usage()).collect(),
         cpu_name: cpus.first().map(|c| c.brand().trim().to_string()).unwrap_or_default(),
         cpu_mhz: cpus.first().map(|c| c.frequency()).unwrap_or(0),
         mem_total: m.sys.total_memory(),
@@ -127,15 +138,18 @@ fn take_snapshot(m: &mut SysMonInner, light: bool) -> Snapshot {
         net_rx_per_sec: (rx as f64 / elapsed) as u64,
         net_tx_per_sec: (tx as f64 / elapsed) as u64,
         temp_c,
-        uptime_secs: System::uptime(),
+        uptime_secs: System::uptime().unwrap_or(0),
         ..Default::default()
     };
 
     if !light {
-        m.disks.refresh();
+        if let Some(d) = m.disks.as_mut() {
+            d.refresh(true);
+        }
         snap.disks = m
             .disks
             .iter()
+            .flat_map(|ds| ds.iter())
             .map(|d| DiskInfo {
                 name: d.name().to_string_lossy().to_string(),
                 mount: d.mount_point().to_string_lossy().to_string(),
