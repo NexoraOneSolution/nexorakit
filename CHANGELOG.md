@@ -5,6 +5,21 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.14.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.13.0...v1.14.0) (2026-12-06)
+
+
+### Features
+
+* **android:** proper app store with one-tap installs from official sources ([#143](https://github.com/NexoraOneSolution/nexorakit/issues/143)) ([605404a](https://github.com/NexoraOneSolution/nexorakit/commit/605404a008e5cba0889db30faebe2d03792cbdd4))
+* **android:** run all automatic tests at once; auto-open install permission ([#137](https://github.com/NexoraOneSolution/nexorakit/issues/137)) ([5cfe67c](https://github.com/NexoraOneSolution/nexorakit/commit/5cfe67ced746a8f75333b023e79e388eebe79c12))
+* **security:** official-build checks and stricter update downloads ([#135](https://github.com/NexoraOneSolution/nexorakit/issues/135)) ([f1cbb5c](https://github.com/NexoraOneSolution/nexorakit/commit/f1cbb5c515d0e78a988391d51658aab324ae1068))
+
+
+### Bug Fixes
+
+* **android:** make storage cleaner scans more reliable ([#140](https://github.com/NexoraOneSolution/nexorakit/issues/140)) ([ed61eb1](https://github.com/NexoraOneSolution/nexorakit/commit/ed61eb16491ca256a6829093c1b425132ad3f9ba))
+* **android:** make the storage cleaner work properly ([#139](https://github.com/NexoraOneSolution/nexorakit/issues/139)) ([272b51a](https://github.com/NexoraOneSolution/nexorakit/commit/272b51ab96b8e9509ab6dc5b3128eacce2f6ee66))
+
 ## [1.13.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.12.0...v1.13.0) (2026-12-06)
 
 
