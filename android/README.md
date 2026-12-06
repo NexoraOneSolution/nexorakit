@@ -32,3 +32,15 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 - Nothing leaves the phone unless the user sends it. No accounts, no analytics.
 - Ask for each permission only when the feature that needs it starts.
 - Be honest about Android's limits: no app can copy other apps' private data or saved Wi-Fi passwords.
+
+## Releases
+
+Android releases are separate from the desktop app: tag `android-vX.Y.Z` and `.github/workflows/android-release.yml`
+builds, signs and publishes the APK (plus a Play app bundle as a workflow artifact).
+
+- The GitHub release is **never marked "latest"**, because the website and the desktop updater read `releases/latest`.
+- The APK must be signed by the certificate pinned in `android/signing-cert.sha256`, or the workflow stops.
+- Versions 0.x are published as pre-releases.
+- The signing key is made once with `tools/New-AndroidSigningKey.ps1` (owner only) and lives in GitHub secrets
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`, plus the
+  owner's offline vault. Losing it means installed copies can't be updated, so keep the backup safe.
