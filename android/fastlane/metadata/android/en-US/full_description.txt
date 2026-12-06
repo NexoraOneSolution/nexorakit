@@ -1,0 +1,15 @@
+NexoraOne Kit by NexoraOne Solution helps you check your Android phone, back up your files safely, move data to a new phone over local Wi-Fi, and find apps from official open-source releases.
+
+What it does:
+- Phone summary: view device model, Android version, memory, storage, battery health, and temperature.
+- Quick checkup & hardware tests: test screen colours, touch, vibration, speaker, and flashlight.
+- Encrypted backup (.nkbackup): back up photos, videos, music, documents, contacts, calendars, SMS, call log, app list, and user-installed APKs into one AES-256-GCM encrypted file locked with your password (PBKDF2-HMAC-SHA256, 600,000 iterations) and SHA-256 verification.
+- Phone-to-phone Wi-Fi transfer: pair with a one-time QR code over your local Wi-Fi network with end-to-end encryption and resume support. No internet or servers used.
+- Official app catalog: browse open-source and non-Play Store apps such as F-Droid and Termux from their official developer releases.
+
+Privacy & limits:
+- No accounts, no analytics, and no ads. Nothing leaves your phone unless you share it.
+- Permissions are requested only when you start the feature that needs them.
+- Android does not allow any third-party app to copy other apps' private data (such as WhatsApp chats or game saves) or saved Wi-Fi passwords.
+
+Contact: info@nexoraonesolution.com
