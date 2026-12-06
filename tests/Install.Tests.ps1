@@ -62,6 +62,22 @@ Describe 'Install Engine Module' {
         }
     }
 
+    It 'Select-GithubReleaseAsset picks one installer and its SHA-256 from the release sums' {
+        $assets = @(
+            [PSCustomObject]@{ name = 'Nectarlink-0.1.6-x64-setup.exe'; browser_download_url = 'https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe' },
+            [PSCustomObject]@{ name = 'Nectarlink-0.1.6-arm64-setup.exe'; browser_download_url = 'https://github.com/thtbee/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-arm64-setup.exe' },
+            [PSCustomObject]@{ name = 'Nectarlink-0.1.6-windows-x64-symbols.zip'; browser_download_url = 'https://github.com/x' }
+        )
+        $sums = "200ea01e5707f167d621ee0e35111c622c1f538918223bd9ce1cbe3bae8a39ce  Nectarlink-0.1.6-arm64-setup.exe`n9251b13534eaae1cbc1b8e8bf900e786be587f334f52fb42518932bc1366a81b  Nectarlink-0.1.6-x64-setup.exe`n"
+        $pick = Select-GithubReleaseAsset -Assets $assets -Pattern '^Nectarlink-[0-9.]+-x64-setup\.exe$' -SumsText $sums
+        $pick.Ok | Should Be $true
+        $pick.Name | Should Be 'Nectarlink-0.1.6-x64-setup.exe'
+        $pick.Sha256 | Should Be '9251B13534EAAE1CBC1B8E8BF900E786BE587F334F52FB42518932BC1366A81B'
+
+        (Select-GithubReleaseAsset -Assets $assets -Pattern 'setup\.exe$' -SumsText $sums).Ok | Should Be $false
+        (Select-GithubReleaseAsset -Assets $assets -Pattern '^Nectarlink-[0-9.]+-x64-setup\.exe$' -SumsText '').Ok | Should Be $false
+    }
+
     It 'Returns mocked install queue results safely in Windows PowerShell 5.1' {
         Mock Install-WingetIfMissing -ModuleName Install { return $true }
         Mock Install-SingleApp -ModuleName Install {

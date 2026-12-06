@@ -837,6 +837,24 @@
     "githubAsset": "^app-release-universal\\.apk$"
   },
   {
+    "id": "nectarlink",
+    "name": "NectarLink",
+    "category": "Files & Sync",
+    "description": "Your phone and PC working as one: notifications, messages, calls, clipboard, files and screen mirroring. Also install it on your PC from NexoraOne Kit's desktop app store.",
+    "playId": "",
+    "fdroidId": "",
+    "officialApkUrl": "https://github.com/thtbee/nectarlink/releases",
+    "signingCertSha256": "",
+    "officialDomain": "github.com",
+    "license": "GPL-3.0",
+    "packageName": "app.nectarlink",
+    "source": "github",
+    "githubRepo": "thtbee/nectarlink",
+    "githubAsset": "^Nectarlink-[0-9.]+-android\\.apk$",
+    "whyHere": "notOnPlay",
+    "installNote": "In India and some other countries, Google Play Protect may block this app. If it does, open Play Store > profile > Play Protect > Settings, pause \"Scan apps with Play Protect\" while installing, then turn it back on."
+  },
+  {
     "id": "nextcloud",
     "name": "Nextcloud",
     "category": "Files & Sync",

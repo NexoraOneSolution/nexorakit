@@ -1995,5 +1995,27 @@
     ],
     "winget": "WinDirStat.WinDirStat",
     "choco": "windirstat"
+  },
+  {
+    "id": "nectarlink",
+    "name": "NectarLink",
+    "category": "Utilities",
+    "description": "Phone and PC as one: notifications, messages, calls, clipboard, files and screen mirroring. Local, end-to-end encrypted, no account.",
+    "homepage": "https://github.com/thtbee/nectarlink",
+    "officialDomain": "github.com",
+    "publisher": "The NectarLink contributors",
+    "license": "GPL-3.0-or-later",
+    "redistributable": true,
+    "os": [
+      "windows"
+    ],
+    "githubRelease": {
+      "repo": "thtbee/nectarlink",
+      "asset": "^Nectarlink-[0-9.]+-x64-setup\\.exe$",
+      "assetArm64": "^Nectarlink-[0-9.]+-arm64-setup\\.exe$",
+      "sums": "SHA256SUMS.txt",
+      "silentArgs": "/S /RUN",
+      "displayName": "NectarLink"
+    }
   }
 ]
