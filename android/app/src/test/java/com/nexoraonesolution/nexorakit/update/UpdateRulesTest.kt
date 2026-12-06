@@ -94,4 +94,16 @@ class UpdateRulesTest {
         assertFalse(UpdateRules.isCheckDue(day, day + 1000))
         assertTrue(UpdateRules.isCheckDue(5 * day, day)) // clock moved back
     }
+
+    @Test
+    fun onlyHttpsGithubHostsAreTrusted() {
+        assertTrue(UpdateRules.isTrustedUrl("https://api.github.com/repos/x/y/releases"))
+        assertTrue(UpdateRules.isTrustedUrl("https://github.com/NexoraOneSolution/nexorakit/releases/download/v1.12.0/a.apk"))
+        assertTrue(UpdateRules.isTrustedUrl("https://release-assets.githubusercontent.com/abc?sig=1"))
+        assertFalse(UpdateRules.isTrustedUrl("http://github.com/x"))
+        assertFalse(UpdateRules.isTrustedUrl("https://github.com.evil.example/x"))
+        assertFalse(UpdateRules.isTrustedUrl("https://evil.example/github.com"))
+        assertFalse(UpdateRules.isTrustedUrl("https://github.com@evil.example/x"))
+        assertFalse(UpdateRules.isTrustedUrl("https://github.com:8443/x"))
+    }
 }

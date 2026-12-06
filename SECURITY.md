@@ -27,6 +27,12 @@ Machine-readable contact: <https://nexorakit.nexoraonesolution.com/.well-known/s
   (also in [`android/signing-cert.sha256`](android/signing-cert.sha256)). The release workflow refuses to publish an APK signed with any other key, and the app only installs updates signed with the same key.
 - All release files are built by GitHub Actions from this public repository. Nothing built on a personal computer is published.
 
+## How the apps check they are the official build
+
+- **Desktop:** the SHA-256 of every bundled engine script and catalog file is compiled into the signed app at build time. Before every task the app compares the files on disk with that list and refuses to run if any file was changed, removed or added. On Windows, Settings > About also shows whether the app's own executable has a valid code signature and who signed it.
+- **Android:** the release certificate fingerprint is compiled into the app. The app compares its own signature with it and shows a warning on the Home screen if it was re-signed (modified). Updates are installed only if they match the published SHA-256 and are signed with that same pinned key.
+- **No man-in-the-middle:** all downloads use HTTPS. The Android app refuses plain HTTP, trusts only the phone's built-in certificate authorities (not user-added ones), and only follows update links to GitHub's own hosts. Even if a connection were intercepted, a changed file would fail the signature and checksum checks above.
+
 ## Security principles
 
 - **No obfuscation:** all scripts are plain, readable PowerShell, shell, Rust, TypeScript and Kotlin.
