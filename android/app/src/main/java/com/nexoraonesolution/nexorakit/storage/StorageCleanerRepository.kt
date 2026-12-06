@@ -189,12 +189,12 @@ object StorageCleanerRepository {
                     pending.addLast(PendingFolder(child.documentId, child.name, folder.depth + 1))
                     continue
                 }
-                val categories = linkedSetOf<CleanerCategory>()
-                if (CleanerRules.isLargeFile(child.sizeBytes)) categories.add(CleanerCategory.LARGE_FILE)
-                if (CleanerRules.isApkFile(child.name)) categories.add(CleanerCategory.APK)
-                if (CleanerRules.isOldDownload(child.modifiedEpochSeconds, nowEpochSeconds)) {
-                    categories.add(CleanerCategory.OLD_DOWNLOAD)
-                }
+                val categories = CleanerRules.documentTreeFileCategories(
+                    child.name,
+                    child.sizeBytes,
+                    child.modifiedEpochSeconds,
+                    nowEpochSeconds,
+                )
                 if (categories.isNotEmpty()) {
                     items[childUri.toString()] = MutableCleanerItem(
                         uri = childUri,
@@ -220,7 +220,7 @@ object StorageCleanerRepository {
         ) == AppOpsManager.MODE_ALLOWED
     }
 
-    fun largestApps(context: Context, limit: Int = 10): List<AppStorageInfo> {
+    fun largestApps(context: Context, limit: Int = 10): AppStorageScanResult {
         require(limit > 0) { "Limit must be greater than zero." }
         if (!hasUsageAccess(context)) throw SecurityException("Allow Usage access to view app storage sizes.")
 
@@ -228,18 +228,35 @@ object StorageCleanerRepository {
         val applications = installedApplications(packageManager)
         val statsManager = context.getSystemService(StorageStatsManager::class.java)
             ?: throw IllegalStateException("App storage statistics are unavailable on this phone.")
-        return applications.map { app ->
-            val stats = statsManager.queryStatsForPackage(
-                StorageManager.UUID_DEFAULT,
-                app.packageName,
-                UserHandle.getUserHandleForUid(app.uid),
-            )
-            AppStorageInfo(
-                packageName = app.packageName,
-                label = packageManager.getApplicationLabel(app).toString(),
-                totalBytes = stats.appBytes + stats.dataBytes + stats.cacheBytes,
-            )
+        val unavailable = mutableListOf<String>()
+        val appSizes = applications.mapNotNull { app ->
+            val label = packageManager.getApplicationLabel(app).toString()
+            try {
+                val stats = statsManager.queryStatsForPackage(
+                    StorageManager.UUID_DEFAULT,
+                    app.packageName,
+                    UserHandle.getUserHandleForUid(app.uid),
+                )
+                AppStorageInfo(
+                    packageName = app.packageName,
+                    label = label,
+                    totalBytes = stats.appBytes + stats.dataBytes + stats.cacheBytes,
+                )
+            } catch (e: PackageManager.NameNotFoundException) {
+                unavailable.add("$label (${app.packageName}): ${e.message ?: "Package disappeared during the scan."}")
+                null
+            } catch (e: IOException) {
+                unavailable.add("$label (${app.packageName}): ${e.message ?: "Android could not read its storage size."}")
+                null
+            } catch (e: SecurityException) {
+                unavailable.add("$label (${app.packageName}): ${e.message ?: "Android could not read its storage size."}")
+                null
+            }
         }.sortedByDescending(AppStorageInfo::totalBytes).take(limit)
+        if (appSizes.isEmpty() && unavailable.isNotEmpty()) {
+            throw IOException("Android could not read app storage sizes. ${unavailable.first()}")
+        }
+        return AppStorageScanResult(appSizes, unavailable)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -366,16 +383,24 @@ object StorageCleanerRepository {
             val idColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             val typeColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
-            val sizeColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
-            val modifiedColumn = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
+            val sizeColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE)
+            val modifiedColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
             while (cursor.moveToNext()) {
                 result.add(
                     TreeEntry(
                         documentId = cursor.getString(idColumn),
                         name = cursor.getString(nameColumn) ?: "Unnamed item",
                         mimeType = cursor.getString(typeColumn).orEmpty(),
-                        sizeBytes = if (cursor.isNull(sizeColumn)) 0L else cursor.getLong(sizeColumn).coerceAtLeast(0L),
-                        modifiedEpochSeconds = if (cursor.isNull(modifiedColumn)) 0L else cursor.getLong(modifiedColumn) / 1000L,
+                        sizeBytes = if (sizeColumn < 0 || cursor.isNull(sizeColumn)) {
+                            0L
+                        } else {
+                            cursor.getLong(sizeColumn).coerceAtLeast(0L)
+                        },
+                        modifiedEpochSeconds = if (modifiedColumn < 0 || cursor.isNull(modifiedColumn)) {
+                            0L
+                        } else {
+                            cursor.getLong(modifiedColumn) / 1000L
+                        },
                     ),
                 )
             }

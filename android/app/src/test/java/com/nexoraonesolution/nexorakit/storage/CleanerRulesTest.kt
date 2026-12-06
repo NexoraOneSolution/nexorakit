@@ -30,6 +30,34 @@ class CleanerRulesTest {
     }
 
     @Test
+    fun folderFileClassificationDoesNotRequireOptionalMetadata() {
+        assertEquals(
+            setOf(CleanerCategory.LARGE_FILE, CleanerCategory.APK),
+            CleanerRules.documentTreeFileCategories(
+                name = "backup.APK",
+                sizeBytes = CleanerRules.LARGE_FILE_THRESHOLD_BYTES,
+                modifiedEpochSeconds = 0L,
+                nowEpochSeconds = 2_000_000_000L,
+            ),
+        )
+    }
+
+    @Test
+    fun folderFileClassificationFindsOldDownloadsWhenTimestampExists() {
+        val now = 2_000_000_000L
+        val oldTimestamp = now - CleanerRules.OLD_DOWNLOAD_AGE_DAYS * 24L * 60L * 60L
+        assertEquals(
+            setOf(CleanerCategory.OLD_DOWNLOAD),
+            CleanerRules.documentTreeFileCategories(
+                name = "notes.txt",
+                sizeBytes = 1L,
+                modifiedEpochSeconds = oldTimestamp,
+                nowEpochSeconds = now,
+            ),
+        )
+    }
+
+    @Test
     fun exactDuplicatesAreGroupedBeforeSimilarPhotos() {
         val groups = CleanerRules.duplicateGroups(
             listOf(
