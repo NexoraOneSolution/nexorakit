@@ -33,3 +33,15 @@ export async function openExternal(url: string): Promise<void> {
   const { openUrl } = await import('@tauri-apps/plugin-opener');
   await openUrl(url);
 }
+
+export interface BuildStatus {
+  engine: { ok: boolean; checked: number; problems: string[] };
+  signature: { status: string; signer: string } | null;
+  devBuild: boolean;
+}
+
+/** Checks that the app's own files are the official, unmodified build. */
+export async function getBuildStatus(): Promise<BuildStatus | null> {
+  if (!inTauri) return null;
+  return invoke<BuildStatus>('official_build_status');
+}

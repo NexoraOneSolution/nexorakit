@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.nexoraonesolution.nexorakit.BuildConfig
+import com.nexoraonesolution.nexorakit.integrity.BuildTrust
+import com.nexoraonesolution.nexorakit.integrity.OfficialBuild
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
 import com.nexoraonesolution.nexorakit.ui.components.rememberInstallPermissionGate
 import com.nexoraonesolution.nexorakit.update.AppUpdater
@@ -72,10 +74,15 @@ fun UpdateCard() {
     }
 
     SectionCard("Updates") {
+        val trust = remember { OfficialBuild.check(context) }
         Text(
-            "Version ${BuildConfig.VERSION_NAME}",
+            "Version ${BuildConfig.VERSION_NAME} · " + when (trust) {
+                BuildTrust.OFFICIAL -> "official build, signature verified"
+                BuildTrust.DEVELOPMENT -> "test build"
+                BuildTrust.MODIFIED -> "NOT the official build"
+            },
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (trust == BuildTrust.MODIFIED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when (val s = state) {
             UpdateState.Idle -> Unit
