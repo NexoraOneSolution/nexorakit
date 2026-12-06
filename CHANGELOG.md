@@ -5,6 +5,19 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.15.0...v1.16.0) (2026-12-06)
+
+
+### Features
+
+* **site:** professional wide layout, platform downloads, contact panel ([#149](https://github.com/NexoraOneSolution/nexorakit/issues/149)) ([4152d10](https://github.com/NexoraOneSolution/nexorakit/commit/4152d1048a64ba49a37e95ff1f087a7d242f9fd3))
+
+
+### Bug Fixes
+
+* **backup:** reliable phone-to-PC Wi-Fi backup; save backups without asking where ([#152](https://github.com/NexoraOneSolution/nexorakit/issues/152)) ([764db0f](https://github.com/NexoraOneSolution/nexorakit/commit/764db0fd1a7b4d7ac810f7f5dcd46bd4e88c2da4))
+* **engine:** get.sh installs real package names on Linux and macOS ([#150](https://github.com/NexoraOneSolution/nexorakit/issues/150)) ([c299a6d](https://github.com/NexoraOneSolution/nexorakit/commit/c299a6d35231a79ae8e152c22f0cbcf2129588e5)), closes [#35](https://github.com/NexoraOneSolution/nexorakit/issues/35)
+
 ## [1.15.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.14.0...v1.15.0) (2026-12-06)
 
 
