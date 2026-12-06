@@ -5,6 +5,15 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.12.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.11.0...v1.12.0) (2026-12-06)
+
+
+### Features
+
+* **android:** automatic updates from GitHub releases (OTA) ([#127](https://github.com/NexoraOneSolution/nexorakit/issues/127)) ([df0cbde](https://github.com/NexoraOneSolution/nexorakit/commit/df0cbde95dc83ea5baa39d041a924a621fc01fbf))
+* **android:** privacy and security check ([#130](https://github.com/NexoraOneSolution/nexorakit/issues/130)) ([182fa1f](https://github.com/NexoraOneSolution/nexorakit/commit/182fa1fc52073dbdaa95555acda3e943f2d5a1f5)), closes [#113](https://github.com/NexoraOneSolution/nexorakit/issues/113)
+* **release:** ship desktop and Android in one release ([#128](https://github.com/NexoraOneSolution/nexorakit/issues/128)) ([1902ddd](https://github.com/NexoraOneSolution/nexorakit/commit/1902ddddb672cca3e9924a4f956322239492eb1d))
+
 ## [1.11.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.10.0...v1.11.0) (2026-12-06)
 
 
