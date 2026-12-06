@@ -10,14 +10,18 @@
     "publisher": "Google LLC",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Google.Chrome",
     "choco": "googlechrome",
     "brew": "google-chrome",
     "flatpak": "com.google.Chrome",
     "direct": {
       "url": "https://dl.google.com/chrome/install/ChromeStandaloneSetup64.exe",
-      "sha256": null,
+      "sha256": "E5A979B7217D1DD468730984908F8AB9DF38B5F5999C915D94926D2FC8B5BEE8",
       "silentArgs": "/silent /install"
     }
   },
@@ -32,7 +36,11 @@
     "publisher": "Mozilla Corporation",
     "license": "MPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Mozilla.Firefox",
     "choco": "firefox",
     "brew": "firefox",
@@ -42,7 +50,7 @@
     "flatpak": "org.mozilla.firefox",
     "direct": {
       "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
-      "sha256": null,
+      "sha256": "8368757B8E39FFE0441B2489E051D0D5FFC016C246ED5634495104DA0E66FA83",
       "silentArgs": "/S"
     }
   },
@@ -57,14 +65,18 @@
     "publisher": "Brave Software, Inc.",
     "license": "MPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Brave.Brave",
     "choco": "brave",
     "brew": "brave-browser",
     "flatpak": "com.brave.Browser",
     "direct": {
       "url": "https://laptop-updates.brave.com/latest/winx64",
-      "sha256": null,
+      "sha256": "044BE0E3DB143E39BC83C24660C25AD4BEAAA5A05B7F948A90FDE44266F99BFD",
       "silentArgs": "--silent --system-level"
     }
   },
@@ -79,7 +91,11 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Microsoft.Edge",
     "choco": "microsoft-edge",
     "brew": "microsoft-edge"
@@ -95,7 +111,11 @@
     "publisher": "Opera Norway AS",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Opera.Opera",
     "choco": "opera",
     "brew": "opera",
@@ -112,7 +132,11 @@
     "publisher": "Vivaldi Technologies AS",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Vivaldi.Vivaldi",
     "choco": "vivaldi",
     "brew": "vivaldi",
@@ -129,7 +153,11 @@
     "publisher": "The Tor Project, Inc.",
     "license": "BSD-3-Clause",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "TorProject.TorBrowser",
     "choco": "tor-browser",
     "brew": "tor-browser",
@@ -146,7 +174,11 @@
     "publisher": "The Document Foundation",
     "license": "MPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "TheDocumentFoundation.LibreOffice",
     "choco": "libreoffice-fresh",
     "brew": "libreoffice",
@@ -166,7 +198,9 @@
     "publisher": "Microsoft Corporation",
     "license": "Commercial",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.OfficeDeploymentTool"
   },
   {
@@ -180,7 +214,10 @@
     "publisher": "Adobe Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Adobe.Acrobat.Reader.64-bit",
     "choco": "adobereader",
     "brew": "adobe-acrobat-reader"
@@ -196,7 +233,10 @@
     "publisher": "Foxit Software Incorporated",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Foxit.FoxitReader",
     "choco": "foxitreader",
     "brew": "foxitreader"
@@ -212,7 +252,11 @@
     "publisher": "Kingsoft Office Software",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Kingsoft.WPSOffice",
     "choco": "wps-office-free",
     "flatpak": "com.wps.Office"
@@ -228,7 +272,9 @@
     "publisher": "Krzysztof Kowalczyk",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "SumatraPDF.SumatraPDF",
     "choco": "sumatrapdf"
   },
@@ -243,7 +289,9 @@
     "publisher": "geek software GmbH",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "geeksoftwareGmbH.PDF24Creator",
     "choco": "pdf24"
   },
@@ -258,7 +306,11 @@
     "publisher": "Dynalist Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Obsidian.Obsidian",
     "choco": "obsidian",
     "brew": "obsidian",
@@ -274,7 +326,11 @@
     "publisher": "Ascensio System SIA",
     "license": "AGPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "ONLYOFFICE.DesktopEditors",
     "choco": "onlyoffice",
     "brew": "onlyoffice",
@@ -291,7 +347,10 @@
     "publisher": "WhatsApp LLC",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "9NKSQGP7F2NH",
     "brew": "whatsapp"
   },
@@ -306,7 +365,11 @@
     "publisher": "Telegram FZ-LLC",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Telegram.TelegramDesktop",
     "choco": "telegram",
     "brew": "telegram",
@@ -326,7 +389,11 @@
     "publisher": "Zoom Video Communications, Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Zoom.Zoom",
     "choco": "zoom",
     "brew": "zoom",
@@ -343,7 +410,10 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Microsoft.Teams",
     "choco": "microsoft-teams",
     "brew": "microsoft-teams"
@@ -359,7 +429,11 @@
     "publisher": "Discord Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Discord.Discord",
     "choco": "discord",
     "brew": "discord",
@@ -376,7 +450,11 @@
     "publisher": "Slack Technologies, LLC",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "SlackTechnologies.Slack",
     "choco": "slack",
     "brew": "slack",
@@ -393,7 +471,11 @@
     "publisher": "Signal Messenger, LLC",
     "license": "AGPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "OpenWhisperSystems.Signal",
     "choco": "signal",
     "brew": "signal",
@@ -410,7 +492,11 @@
     "publisher": "MZLA Technologies Corporation",
     "license": "MPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Mozilla.Thunderbird",
     "choco": "thunderbird",
     "brew": "thunderbird",
@@ -430,7 +516,11 @@
     "publisher": "VideoLAN",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "VideoLAN.VLC",
     "choco": "vlc",
     "brew": "vlc",
@@ -450,7 +540,9 @@
     "publisher": "KL Software",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "CodecGuide.K-LiteCodecPack.Standard",
     "choco": "k-litecodecpackstandard"
   },
@@ -465,7 +557,11 @@
     "publisher": "Spotify AB",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Spotify.Spotify",
     "choco": "spotify",
     "brew": "spotify",
@@ -482,7 +578,11 @@
     "publisher": "OBS Project",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "OBSProject.OBSStudio",
     "choco": "obs-studio",
     "brew": "obs",
@@ -502,7 +602,11 @@
     "publisher": "Audacity Team",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Audacity.Audacity",
     "choco": "audacity",
     "brew": "audacity",
@@ -522,7 +626,11 @@
     "publisher": "The GIMP Team",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "GIMP.GIMP",
     "choco": "gimp",
     "brew": "gimp",
@@ -542,7 +650,11 @@
     "publisher": "HandBrake Team",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "HandBrake.HandBrake",
     "choco": "handbrake",
     "brew": "handbrake",
@@ -559,7 +671,9 @@
     "publisher": "dotPDN LLC",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "dotPDN.PaintDotNet",
     "choco": "paint.net"
   },
@@ -574,7 +688,11 @@
     "publisher": "Inkscape Project",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Inkscape.Inkscape",
     "choco": "inkscape",
     "brew": "inkscape",
@@ -593,7 +711,11 @@
     "publisher": "Blender Foundation",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "BlenderFoundation.Blender",
     "choco": "blender",
     "brew": "blender",
@@ -613,7 +735,9 @@
     "publisher": "Irfan Skiljan",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "IrfanSkiljan.IrfanView",
     "choco": "irfanview"
   },
@@ -628,7 +752,11 @@
     "publisher": "Microsoft Corporation",
     "license": "MIT",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Microsoft.VisualStudioCode",
     "choco": "vscode",
     "brew": "visual-studio-code",
@@ -645,7 +773,11 @@
     "publisher": "The Git Development Community",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Git.Git",
     "choco": "git",
     "brew": "git",
@@ -664,7 +796,11 @@
     "publisher": "Python Software Foundation",
     "license": "PSF-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Python.Python.3.12",
     "choco": "python312",
     "brew": "python@3.12",
@@ -683,7 +819,11 @@
     "publisher": "OpenJS Foundation",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "OpenJS.NodeJS.LTS",
     "choco": "nodejs-lts",
     "brew": "node@22",
@@ -702,7 +842,11 @@
     "publisher": "Eclipse Foundation",
     "license": "GPL-2.0-with-classpath-exception",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "EclipseAdoptium.Temurin.21.JDK",
     "choco": "temurin21",
     "brew": "temurin@21"
@@ -718,7 +862,10 @@
     "publisher": "Docker Inc.",
     "license": "Docker Subscription Service Agreement",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Docker.DockerDesktop",
     "choco": "docker-desktop",
     "brew": "docker"
@@ -734,7 +881,11 @@
     "publisher": "Postman, Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Postman.Postman",
     "choco": "postman",
     "brew": "postman",
@@ -751,7 +902,9 @@
     "publisher": "Don Ho",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Notepad++.Notepad++",
     "choco": "notepadplusplus"
   },
@@ -766,7 +919,9 @@
     "publisher": "Microsoft Corporation",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.WindowsTerminal",
     "choco": "microsoft-windows-terminal"
   },
@@ -781,7 +936,11 @@
     "publisher": "Microsoft Corporation",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Microsoft.PowerShell",
     "choco": "powershell-core",
     "brew": "powershell"
@@ -797,7 +956,10 @@
     "publisher": "GitHub, Inc.",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "GitHub.GitHubDesktop",
     "choco": "github-desktop",
     "brew": "github"
@@ -813,7 +975,11 @@
     "publisher": "DBeaver Corp",
     "license": "Apache-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "DBeaver.DBeaver",
     "choco": "dbeaver",
     "brew": "dbeaver-community",
@@ -830,7 +996,9 @@
     "publisher": "Martin Prikryl",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "WinSCP.WinSCP",
     "choco": "winscp"
   },
@@ -844,7 +1012,9 @@
     "publisher": "Simon Tatham",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "PuTTY.PuTTY",
     "choco": "putty"
   },
@@ -858,7 +1028,11 @@
     "publisher": "Tim Kosse",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "TimKosse.FileZilla.Client",
     "choco": "filezilla",
     "brew": "filezilla",
@@ -878,7 +1052,11 @@
     "publisher": "Wireshark Foundation",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "WiresharkFoundation.Wireshark",
     "choco": "wireshark",
     "brew": "wireshark",
@@ -897,7 +1075,11 @@
     "publisher": "Kong Inc.",
     "license": "Apache-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Insomnia.Insomnia",
     "choco": "insomnia-rest-api-client",
     "brew": "insomnia",
@@ -914,12 +1096,14 @@
     "publisher": "Igor Pavlov",
     "license": "LGPL-2.1",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "7zip.7zip",
     "choco": "7zip",
     "direct": {
       "url": "https://www.7-zip.org/a/7z2409-x64.exe",
-      "sha256": null,
+      "sha256": "BDD1A33DE78618D16EE4CE148B849932C05D0015491C34887846D431D29F308E",
       "silentArgs": "/S"
     }
   },
@@ -934,7 +1118,9 @@
     "publisher": "win.rar GmbH",
     "license": "Shareware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "RARLab.WinRAR",
     "choco": "winrar"
   },
@@ -949,7 +1135,9 @@
     "publisher": "voidtools",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "voidtools.Everything",
     "choco": "everything"
   },
@@ -964,7 +1152,9 @@
     "publisher": "Microsoft Corporation",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.PowerToys",
     "choco": "powertoys"
   },
@@ -979,7 +1169,9 @@
     "publisher": "ShareX Team",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "ShareX.ShareX",
     "choco": "sharex"
   },
@@ -994,7 +1186,9 @@
     "publisher": "CPUID",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "CPUID.CPU-Z",
     "choco": "cpu-z"
   },
@@ -1008,7 +1202,9 @@
     "publisher": "REALiX",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "REALiX.HWiNFO",
     "choco": "hwinfo"
   },
@@ -1023,7 +1219,9 @@
     "publisher": "Noriyuki Miyazaki",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "CrystalDewWorld.CrystalDiskInfo",
     "choco": "crystaldiskinfo"
   },
@@ -1038,7 +1236,9 @@
     "publisher": "JAM Software GmbH",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "JAMSoftware.TreeSize.Free",
     "choco": "treesizefree"
   },
@@ -1052,7 +1252,9 @@
     "publisher": "Antibody Software",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "AntibodySoftware.WizTree",
     "choco": "wiztree"
   },
@@ -1067,7 +1269,9 @@
     "publisher": "Pete Batard",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Rufus.Rufus",
     "choco": "rufus"
   },
@@ -1082,7 +1286,10 @@
     "publisher": "BleachBit",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux"],
+    "os": [
+      "windows",
+      "linux"
+    ],
     "winget": "BleachBit.BleachBit",
     "choco": "bleachbit",
     "apt": "bleachbit",
@@ -1100,7 +1307,9 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.Sysinternals.Suite",
     "choco": "sysinternals"
   },
@@ -1115,7 +1324,9 @@
     "publisher": "Greenshot",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Greenshot.Greenshot",
     "choco": "greenshot"
   },
@@ -1130,7 +1341,9 @@
     "publisher": "VS Revo Group",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "RevoUninstaller.RevoUninstaller",
     "choco": "revo-uninstaller"
   },
@@ -1145,7 +1358,11 @@
     "publisher": "Tien Do Nam",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "LocalSend.LocalSend",
     "choco": "localsend",
     "brew": "localsend",
@@ -1161,7 +1378,11 @@
     "publisher": "AnyDesk Software GmbH",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "AnyDeskSoftwareGmbH.AnyDesk",
     "choco": "anydesk",
     "brew": "anydesk",
@@ -1178,7 +1399,11 @@
     "publisher": "TeamViewer Germany GmbH",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "TeamViewer.TeamViewer",
     "choco": "teamviewer",
     "brew": "teamviewer"
@@ -1194,7 +1419,11 @@
     "publisher": "RustDesk",
     "license": "AGPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "RustDesk.RustDesk",
     "choco": "rustdesk",
     "brew": "rustdesk",
@@ -1211,7 +1440,10 @@
     "publisher": "Parsec Cloud, Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Parsec.Parsec",
     "choco": "parsec",
     "brew": "parsec"
@@ -1227,7 +1459,10 @@
     "publisher": "Malwarebytes Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Malwarebytes.Malwarebytes",
     "choco": "malwarebytes",
     "brew": "malwarebytes"
@@ -1243,7 +1478,11 @@
     "publisher": "Bitwarden Inc.",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Bitwarden.Bitwarden",
     "choco": "bitwarden",
     "brew": "bitwarden",
@@ -1260,7 +1499,11 @@
     "publisher": "KeePassXC Team",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "KeePassXCTeam.KeePassXC",
     "choco": "keepassxc",
     "brew": "keepassxc",
@@ -1280,7 +1523,11 @@
     "publisher": "Proton AG",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Proton.ProtonVPN",
     "choco": "protonvpn",
     "brew": "protonvpn",
@@ -1297,7 +1544,11 @@
     "publisher": "Tailscale Inc.",
     "license": "BSD-3-Clause",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Tailscale.Tailscale",
     "choco": "tailscale",
     "brew": "tailscale"
@@ -1313,7 +1564,11 @@
     "publisher": "IDRIX",
     "license": "Apache-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "IDRIX.VeraCrypt",
     "choco": "veracrypt",
     "brew": "veracrypt"
@@ -1329,7 +1584,9 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.VCRedist.2015+.x64",
     "choco": "vcredist140"
   },
@@ -1344,7 +1601,9 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.VCRedist.2015+.x86"
   },
   {
@@ -1358,7 +1617,9 @@
     "publisher": "Microsoft Corporation",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.DotNet.DesktopRuntime.8",
     "choco": "dotnet-8.0-desktopruntime"
   },
@@ -1373,7 +1634,9 @@
     "publisher": "Microsoft Corporation",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.DotNet.DesktopRuntime.9"
   },
   {
@@ -1387,7 +1650,9 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.DirectX",
     "choco": "directx"
   },
@@ -1402,7 +1667,11 @@
     "publisher": "Eclipse Foundation",
     "license": "GPL-2.0-with-classpath-exception",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "EclipseAdoptium.Temurin.21.JRE",
     "choco": "temurin21jre",
     "brew": "temurin@21"
@@ -1418,7 +1687,9 @@
     "publisher": "Microsoft Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Microsoft.EdgeWebView2Runtime",
     "choco": "webview2-runtime"
   },
@@ -1433,7 +1704,11 @@
     "publisher": "Valve Corporation",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Valve.Steam",
     "choco": "steam",
     "brew": "steam",
@@ -1449,7 +1724,10 @@
     "publisher": "Epic Games, Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "EpicGames.EpicGamesLauncher",
     "choco": "epicgameslauncher",
     "brew": "epic-games"
@@ -1465,7 +1743,10 @@
     "publisher": "GOG sp. z o.o.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "GOG.Galaxy",
     "choco": "goggalaxy",
     "brew": "gog-galaxy"
@@ -1481,7 +1762,10 @@
     "publisher": "Electronic Arts",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "ElectronicArts.EADesktop",
     "choco": "ea-app"
   },
@@ -1496,7 +1780,9 @@
     "publisher": "Ubisoft",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Ubisoft.Connect",
     "choco": "ubisoft-connect"
   },
@@ -1511,7 +1797,9 @@
     "publisher": "Josef Nemec",
     "license": "MIT",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Playnite.Playnite",
     "choco": "playnite"
   },
@@ -1526,7 +1814,9 @@
     "publisher": "Micro-Star INT'L CO., LTD.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Guru3D.Afterburner",
     "choco": "msiafterburner"
   },
@@ -1541,7 +1831,11 @@
     "publisher": "Ankitects Pty Ltd",
     "license": "AGPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Anki.Anki",
     "choco": "anki",
     "brew": "anki",
@@ -1558,7 +1852,11 @@
     "publisher": "Corporation for Digital Scholarship",
     "license": "AGPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "DigitalScholar.Zotero",
     "choco": "zotero",
     "brew": "zotero",
@@ -1575,7 +1873,11 @@
     "publisher": "Kovid Goyal",
     "license": "GPL-3.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "calibre.calibre",
     "choco": "calibre",
     "brew": "calibre",
@@ -1592,7 +1894,10 @@
     "publisher": "Notion Labs, Inc.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "Notion.Notion",
     "choco": "notion",
     "brew": "notion"
@@ -1608,7 +1913,11 @@
     "publisher": "Ben Olden-Cooligan",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "Cyanfish.NAPS2",
     "choco": "naps2"
   },
@@ -1622,7 +1931,11 @@
     "publisher": "The qBittorrent Project",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows", "linux", "macos"],
+    "os": [
+      "windows",
+      "linux",
+      "macos"
+    ],
     "winget": "qBittorrent.qBittorrent",
     "choco": "qbittorrent",
     "brew": "qbittorrent",
@@ -1642,7 +1955,10 @@
     "publisher": "Code Sector",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows", "macos"],
+    "os": [
+      "windows",
+      "macos"
+    ],
     "winget": "CodeSector.TeraCopy",
     "choco": "teracopy"
   },
@@ -1657,7 +1973,9 @@
     "publisher": "Famatech Corp.",
     "license": "Freeware",
     "redistributable": false,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "Famatech.AdvancedIPScanner",
     "choco": "advanced-ip-scanner"
   },
@@ -1672,7 +1990,9 @@
     "publisher": "WinDirStat Team",
     "license": "GPL-2.0",
     "redistributable": true,
-    "os": ["windows"],
+    "os": [
+      "windows"
+    ],
     "winget": "WinDirStat.WinDirStat",
     "choco": "windirstat"
   }
