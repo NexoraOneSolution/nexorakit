@@ -51,3 +51,9 @@ data class AppStorageInfo(
     val label: String,
     val totalBytes: Long,
 )
+
+data class KeeperCandidate(
+    val id: String,
+    val sizeBytes: Long,
+    val modifiedEpochSeconds: Long,
+)

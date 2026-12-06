@@ -41,6 +41,7 @@ object StorageCleanerRepository {
         val name: String,
         val sizeBytes: Long,
         val modifiedEpochSeconds: Long,
+        val relativePath: String? = null,
     )
 
     private data class TreeEntry(
@@ -79,51 +80,62 @@ object StorageCleanerRepository {
         )
     }
 
-    fun scanMedia(context: Context, nowEpochSeconds: Long): MediaScanResult {
+    /**
+     * Scans the media library. [onProgress] gets (photos compared, photos total) so the screen
+     * can show real progress; comparing photos is the slow part on phones with many pictures.
+     */
+    fun scanMedia(
+        context: Context,
+        nowEpochSeconds: Long,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): MediaScanResult {
         val resolver = context.contentResolver
         val items = linkedMapOf<String, MutableCleanerItem>()
         val photoEntries = mutableListOf<MediaEntry>()
         var unreadablePhotos = 0
 
-        val canReadImages = canReadMedia(context, MediaKind.IMAGES)
-        val canReadVideos = canReadMedia(context, MediaKind.VIDEOS)
-        val canReadAudio = canReadMedia(context, MediaKind.AUDIO)
-        if (canReadImages) {
-            val entries = queryMedia(resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
-            for (entry in entries) {
-                if (CleanerRules.isLargeFile(entry.sizeBytes)) {
-                    items.addCategory(entry, CleanerSource.MEDIA_STORE, CleanerCategory.LARGE_FILE)
-                }
-                photoEntries.add(entry)
+        fun classify(entry: MediaEntry) {
+            if (CleanerRules.isLargeFile(entry.sizeBytes)) {
+                items.addCategory(entry, CleanerSource.MEDIA_STORE, CleanerCategory.LARGE_FILE)
+            }
+            if (CleanerRules.isInDownloads(entry.relativePath) &&
+                CleanerRules.isOldDownload(entry.modifiedEpochSeconds, nowEpochSeconds)
+            ) {
+                items.addCategory(entry, CleanerSource.MEDIA_STORE, CleanerCategory.OLD_DOWNLOAD)
             }
         }
-        if (canReadVideos) {
-            queryMedia(resolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI)
-                .filter { CleanerRules.isLargeFile(it.sizeBytes) }
-                .forEach { items.addCategory(it, CleanerSource.MEDIA_STORE, CleanerCategory.LARGE_FILE) }
+
+        if (canReadMedia(context, MediaKind.IMAGES)) {
+            queryMedia(resolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).forEach {
+                classify(it)
+                photoEntries.add(it)
+            }
         }
-        if (canReadAudio) {
-            queryMedia(resolver, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
-                .filter { CleanerRules.isLargeFile(it.sizeBytes) }
-                .forEach { items.addCategory(it, CleanerSource.MEDIA_STORE, CleanerCategory.LARGE_FILE) }
+        if (canReadMedia(context, MediaKind.VIDEOS)) {
+            queryMedia(resolver, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).forEach(::classify)
+        }
+        if (canReadMedia(context, MediaKind.AUDIO)) {
+            queryMedia(resolver, MediaStore.Audio.Media.EXTERNAL_CONTENT_URI).forEach(::classify)
         }
 
+        val hashSizes = CleanerRules.sizesWorthHashing(photoEntries.map(MediaEntry::sizeBytes))
         val fingerprints = mutableListOf<PhotoFingerprint>()
-        for (entry in photoEntries) {
+        onProgress(0, photoEntries.size)
+        photoEntries.forEachIndexed { index, entry ->
             val fingerprint = try {
-                val sha256 = sha256(resolver, entry.uri)
+                // Exact copies always have the same size, so a unique size needs no full hash.
+                val sha256 = if (entry.sizeBytes in hashSizes) sha256(resolver, entry.uri) else ""
                 val perceptualHash = perceptualHash(resolver, entry.uri)
                 if (perceptualHash == null) null else PhotoFingerprint(entry.uri.toString(), sha256, perceptualHash)
             } catch (_: IOException) {
                 null
             } catch (_: SecurityException) {
                 null
+            } catch (_: RuntimeException) {
+                null
             }
-            if (fingerprint == null) {
-                unreadablePhotos++
-            } else {
-                fingerprints.add(fingerprint)
-            }
+            if (fingerprint == null) unreadablePhotos++ else fingerprints.add(fingerprint)
+            if (index % 10 == 9 || index == photoEntries.lastIndex) onProgress(index + 1, photoEntries.size)
         }
 
         val byUri = photoEntries.associateBy { it.uri.toString() }
@@ -132,7 +144,11 @@ object StorageCleanerRepository {
                 DuplicateKind.EXACT -> CleanerCategory.EXACT_DUPLICATE
                 DuplicateKind.SIMILAR -> CleanerCategory.SIMILAR_PHOTO
             }
-            val keeperId = group.photos.first().id
+            val keeperId = CleanerRules.pickKeeper(
+                group.photos.mapNotNull { photo ->
+                    byUri[photo.id]?.let { KeeperCandidate(photo.id, it.sizeBytes, it.modifiedEpochSeconds) }
+                },
+            )
             group.photos.forEach { photo ->
                 val entry = byUri[photo.id] ?: return@forEach
                 items.addCategory(entry, CleanerSource.MEDIA_STORE, category).apply {
@@ -146,6 +162,21 @@ object StorageCleanerRepository {
             unreadablePhotos = unreadablePhotos,
         )
     }
+
+    /** Free and total bytes of the phone's internal storage. */
+    fun storageSpace(): Pair<Long, Long> {
+        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        return stat.availableBytes to stat.totalBytes
+    }
+
+    /** Deletes this app's own cache (the only app cache Android lets an app clear). Returns bytes freed. */
+    fun clearOwnCache(context: Context): Long =
+        listOfNotNull(context.cacheDir, context.externalCacheDir, context.codeCacheDir).sumOf { dir ->
+            dir.listFiles().orEmpty().sumOf { child ->
+                val size = child.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+                if (child.deleteRecursively()) size else 0L
+            }
+        }
 
     fun hasMediaAccess(context: Context): Boolean =
         canReadMedia(context, MediaKind.IMAGES) ||
@@ -228,12 +259,22 @@ object StorageCleanerRepository {
         val applications = installedApplications(packageManager)
         val statsManager = context.getSystemService(StorageStatsManager::class.java)
             ?: throw IllegalStateException("App storage statistics are unavailable on this phone.")
-        return applications.map { app ->
-            val stats = statsManager.queryStatsForPackage(
-                StorageManager.UUID_DEFAULT,
-                app.packageName,
-                UserHandle.getUserHandleForUid(app.uid),
-            )
+        // One app that Android refuses to measure (work profile, uninstalled mid-scan, ...)
+        // must not make the whole list fail, so each app is read on its own.
+        return applications.mapNotNull { app ->
+            val stats = try {
+                statsManager.queryStatsForPackage(
+                    StorageManager.UUID_DEFAULT,
+                    app.packageName,
+                    UserHandle.getUserHandleForUid(app.uid),
+                )
+            } catch (_: PackageManager.NameNotFoundException) {
+                return@mapNotNull null
+            } catch (_: SecurityException) {
+                return@mapNotNull null
+            } catch (_: IOException) {
+                return@mapNotNull null
+            }
             AppStorageInfo(
                 packageName = app.packageName,
                 label = packageManager.getApplicationLabel(app).toString(),
@@ -323,18 +364,21 @@ object StorageCleanerRepository {
     }
 
     private fun queryMedia(resolver: android.content.ContentResolver, collection: Uri): List<MediaEntry> {
-        val projection = arrayOf(
+        val withPath = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val projection = listOfNotNull(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.DATE_MODIFIED,
-        )
+            if (withPath) MediaStore.MediaColumns.RELATIVE_PATH else null,
+        ).toTypedArray()
         val result = mutableListOf<MediaEntry>()
         resolver.query(collection, projection, null, null, null)?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
             val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
             val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+            val pathColumn = if (withPath) cursor.getColumnIndex(MediaStore.MediaColumns.RELATIVE_PATH) else -1
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
                 result.add(
@@ -343,6 +387,7 @@ object StorageCleanerRepository {
                         name = cursor.getString(nameColumn) ?: "Unnamed media",
                         sizeBytes = cursor.getLong(sizeColumn).coerceAtLeast(0L),
                         modifiedEpochSeconds = cursor.getLong(modifiedColumn),
+                        relativePath = if (pathColumn >= 0) cursor.getString(pathColumn) else null,
                     ),
                 )
             }

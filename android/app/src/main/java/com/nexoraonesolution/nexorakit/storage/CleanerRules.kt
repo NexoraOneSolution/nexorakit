@@ -3,7 +3,7 @@ package com.nexoraonesolution.nexorakit.storage
 import java.util.Locale
 
 object CleanerRules {
-    const val LARGE_FILE_THRESHOLD_BYTES = 100L * 1024L * 1024L
+    const val LARGE_FILE_THRESHOLD_BYTES = 50L * 1024L * 1024L
     const val OLD_DOWNLOAD_AGE_DAYS = 90L
     private const val SECONDS_PER_DAY = 24L * 60L * 60L
     const val SIMILAR_PHOTO_MAX_DISTANCE = 6
@@ -18,6 +18,27 @@ object CleanerRules {
 
     fun isApkFile(name: String): Boolean =
         name.trim().lowercase(Locale.ROOT).endsWith(".apk")
+
+    /** True for MediaStore RELATIVE_PATH values inside the shared Download folder. */
+    fun isInDownloads(relativePath: String?): Boolean {
+        val path = relativePath?.trim()?.trimStart('/')?.lowercase(Locale.ROOT) ?: return false
+        return path.startsWith("download/") || path.startsWith("downloads/") || path == "download" || path == "downloads"
+    }
+
+    /**
+     * Only files that share their exact size with another file can be exact copies, so only
+     * those need a full SHA-256. Skipping the rest makes the scan many times faster.
+     */
+    fun sizesWorthHashing(sizes: List<Long>): Set<Long> =
+        sizes.filter { it > 0L }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+
+    /** The copy to keep in a duplicate group: the biggest (best quality), then the oldest (the original). */
+    fun pickKeeper(candidates: List<KeeperCandidate>): String? =
+        candidates.sortedWith(
+            compareByDescending<KeeperCandidate> { it.sizeBytes }
+                .thenBy { if (it.modifiedEpochSeconds > 0L) it.modifiedEpochSeconds else Long.MAX_VALUE }
+                .thenBy { it.id },
+        ).firstOrNull()?.id
 
     fun duplicateGroups(
         photos: List<PhotoFingerprint>,

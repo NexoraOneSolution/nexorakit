@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.storage.StorageManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -29,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +81,14 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     var deleteTargets by remember { mutableStateOf<List<CleanerItem>>(emptyList()) }
     var pendingWritePermission by remember { mutableStateOf<List<CleanerItem>>(emptyList()) }
     var pendingLegacyConsent by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var scanProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var space by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
+
+    fun refreshSpace() {
+        space = runCatching { StorageCleanerRepository.storageSpace() }.getOrNull()
+    }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { refreshSpace() } }
 
     fun startMediaScan() {
         scanRunning = true
@@ -85,21 +96,29 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
         scanNote = null
         scope.launch {
             try {
+                scanProgress = null
                 val result = withContext(Dispatchers.IO) {
-                    StorageCleanerRepository.scanMedia(context, System.currentTimeMillis() / 1000L)
+                    StorageCleanerRepository.scanMedia(context, System.currentTimeMillis() / 1000L) { done, total ->
+                        scanProgress = done to total
+                    }
                 }
                 items = result.items + items.filter { it.source == CleanerSource.DOCUMENT_TREE }
                 selectedIds = selectedIds.intersect(items.mapTo(HashSet(), CleanerItem::id))
                 unreadablePhotos = result.unreadablePhotos
                 hasScanned = true
                 visibleItemLimit = 100
-                scanNote = "Media types you allowed are scanned on this phone. Nothing is deleted until you select items and confirm."
+                scanNote = if (result.items.isEmpty()) {
+                    "Nothing to clean in your photos, videos and music: no files over 50 MB, no duplicate photos and no old downloads."
+                } else {
+                    "Found ${result.items.size} item(s). Nothing is deleted until you select items and confirm."
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 scanError = e.message ?: "Could not scan this phone's media."
             } finally {
                 scanRunning = false
+                scanProgress = null
             }
         }
     }
@@ -175,6 +194,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 selectedIds = selectedIds - deletedIds
                 deleteMessage = buildDeleteMessage(deletedIds.size, treeResult.failures)
                 deleteRunning = false
+                refreshSpace()
             }
         } else {
             deleteMessage = "Android cancelled the media deletion. Nothing was removed."
@@ -201,6 +221,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
         selectedIds = selectedIds - deletedIds
         deleteMessage = buildDeleteMessage(deletedIds.size, failures)
         deleteRunning = false
+        refreshSpace()
     }
 
     suspend fun deleteLegacyAndTree(targets: List<CleanerItem>) {
@@ -352,6 +373,54 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
     ) {
         BrandHeader("Storage cleaner")
 
+        SectionCard("Phone storage") {
+            space?.let { (free, total) ->
+                val used = (total - free).coerceAtLeast(0L)
+                Text(
+                    "${android.text.format.Formatter.formatShortFileSize(context, free)} free of " +
+                        android.text.format.Formatter.formatShortFileSize(context, total),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                LinearProgressIndicator(
+                    progress = { if (total > 0L) used.toFloat() / total else 0f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Text(
+                "Android only lets an app clear its own cache. For other apps' cache and temporary files, use Android's own Free up space tool.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val opened = listOf(
+                        Intent(StorageManager.ACTION_MANAGE_STORAGE),
+                        Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
+                    ).any { intent ->
+                        try {
+                            context.startActivity(intent)
+                            true
+                        } catch (_: ActivityNotFoundException) {
+                            false
+                        } catch (_: SecurityException) {
+                            false
+                        }
+                    }
+                    if (!opened) cacheMessage = "This phone has no storage settings page Android can open."
+                }) { Text("Free up space") }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        val freed = withContext(Dispatchers.IO) {
+                            runCatching { StorageCleanerRepository.clearOwnCache(context) }.getOrDefault(0L)
+                        }
+                        cacheMessage = "Cleared ${android.text.format.Formatter.formatShortFileSize(context, freed)} of this app's cache."
+                        refreshSpace()
+                    }
+                }) { Text("Clear app cache") }
+            }
+            cacheMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+
         SectionCard("Scan this phone") {
             Text(
                 "Find large media files and duplicate or similar photos. Media access is used only to scan; files are not changed until you select them.",
@@ -361,7 +430,7 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 Text(if (items.any { it.source == CleanerSource.MEDIA_STORE }) "Scan media again" else "Scan media")
             }
             Text(
-                "Choose the Downloads folder to find old downloads, APK files and empty folders. Android limits access to the folder you select and may block some folders.",
+                "To find APK files and empty folders, choose a folder. On Android 11 and later the main Download folder itself cannot be chosen; pick a folder inside it. Old photos and videos in Download are already found by Scan media.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -371,7 +440,21 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
             ) {
                 Text(if (selectedTree == null) "Choose a folder to scan" else "Choose another folder")
             }
-            if (scanRunning) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (scanRunning) {
+                val progress = scanProgress
+                if (progress != null && progress.second > 0) {
+                    LinearProgressIndicator(
+                        progress = { progress.first.toFloat() / progress.second },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        "Comparing photos: ${progress.first} of ${progress.second}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
             scanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             scanNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (unreadablePhotos > 0) {
@@ -394,12 +477,18 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
             ) {
                 Text(if (deleteRunning) "Waiting for Android..." else "Delete selected")
             }
+            if (selectedItems.isNotEmpty()) {
+                TextButton(onClick = { selectedIds = emptySet() }, enabled = !deleteRunning) { Text("Clear selection") }
+            }
             deleteMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
         if (hasScanned) {
             SectionCard("Scan results (${items.size})") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     FilterChip(
                         selected = selectedFilter == null,
                         onClick = { selectedFilter = null; visibleItemLimit = 100 },
@@ -421,6 +510,20 @@ fun StorageCleanerScreen(modifier: Modifier = Modifier) {
                 } else if (visibleItems.isEmpty()) {
                     Text("No items in this category.")
                 } else {
+                    val selectable = visibleItems.filterNot(CleanerItem::keepRecommended)
+                    val allSelected = selectable.isNotEmpty() && selectable.all { it.id in selectedIds }
+                    OutlinedButton(
+                        onClick = {
+                            val ids = selectable.mapTo(HashSet(), CleanerItem::id)
+                            selectedIds = if (allSelected) selectedIds - ids else selectedIds + ids
+                        },
+                        enabled = selectable.isNotEmpty() && !deleteRunning,
+                    ) {
+                        Text(
+                            if (allSelected) "Unselect these ${selectable.size}"
+                            else "Select all ${selectable.size} (keeps one copy of each photo)",
+                        )
+                    }
                     pagedItems.forEach { item ->
                         CleanerItemRow(
                             item = item,
