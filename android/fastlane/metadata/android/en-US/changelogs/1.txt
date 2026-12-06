@@ -1,0 +1,5 @@
+Initial release of NexoraOne Kit for Android:
+- Phone summary, battery details, quick checkup, and hardware tests.
+- Encrypted .nkbackup backup and restore.
+- QR-paired local Wi-Fi phone-to-phone transfer with resume.
+- Official-source app catalog featuring F-Droid, Termux, and open-source tools.
