@@ -33,6 +33,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.rememberLauncherForActivityResult as rememberPermissionLauncher
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -52,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nexoraonesolution.nexorakit.checkup.CheckResult
 import com.nexoraonesolution.nexorakit.checkup.Status
+import com.nexoraonesolution.nexorakit.diagnostics.ActiveProbe
 import com.nexoraonesolution.nexorakit.diagnostics.AutoChecks
 import com.nexoraonesolution.nexorakit.diagnostics.AutoProbe
 import com.nexoraonesolution.nexorakit.ui.components.ResultRow
@@ -107,29 +110,54 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
     val scope = rememberCoroutineScope()
     var autoRunning by remember { mutableStateOf(false) }
     var autoDone by remember { mutableStateOf(false) }
+    var autoStep by remember { mutableStateOf("") }
+    // Hands-on tests still to do in a guided "test all" run, like Samsung Members.
+    var guided by remember { mutableStateOf<List<HardwareTest>>(emptyList()) }
 
-    fun runAll() {
+    fun startAutoRun() {
         autoRunning = true
         scope.launch {
-            val found = runCatching { AutoChecks.evaluate(AutoProbe.read(context.applicationContext)) }.getOrDefault(emptyList())
+            val app = context.applicationContext
+            val found = runCatching {
+                autoStep = "Reading sensors, network, battery and storage..."
+                val facts = AutoProbe.read(app)
+                val active = ActiveProbe.run(app, facts) { autoStep = it }
+                AutoChecks.combine(facts, active)
+            }.getOrDefault(emptyList())
             found.forEach { r ->
                 val test = HardwareTest.entries.firstOrNull { it.name == r.testName } ?: return@forEach
                 results[test] = CheckResult(test.name, test.title, r.status, r.detail)
             }
+            autoStep = ""
             autoRunning = false
             autoDone = true
         }
+    }
+
+    // One prompt for both: the microphone listens to the speaker, the camera takes a test frame.
+    val permissionLauncher = rememberPermissionLauncher(RequestMultiplePermissions()) { startAutoRun() }
+
+    fun runAll() {
+        permissionLauncher.launch(arrayOf(android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.CAMERA))
+    }
+
+    fun startTest(t: HardwareTest) {
+        running = t
+        onFullScreen(t.fullScreen)
     }
 
     fun finish(test: HardwareTest, status: Status, detail: String) {
         results[test] = CheckResult(test.name, test.title, status, detail)
         running = null
         onFullScreen(false)
+        val next = guided.firstOrNull { it != test }
+        guided = guided.filter { it != test }
+        if (next != null) startTest(next)
     }
 
     val current = running
     if (current != null) {
-        BackHandler { running = null; onFullScreen(false) }
+        BackHandler { running = null; guided = emptyList(); onFullScreen(false) }
         when (current) {
             HardwareTest.SCREEN -> ScreenColourTest { s, d -> finish(current, s, d) }
             HardwareTest.TOUCH -> TouchTest { s, d -> finish(current, s, d) }
@@ -162,11 +190,16 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
         BrandHeader("Hardware tests")
         SectionCard("Run all automatic tests") {
             Text(
-                "Checks storage speed, charging, sensors, Wi-Fi, Bluetooth, GPS, NFC, SIM, cameras, speaker, microphone, " +
-                    "vibration, flashlight and fingerprint in one go. Takes a few seconds and asks for nothing.",
+                "The phone tests itself: the microphone listens to the speaker and earpiece, the motion sensor feels the " +
+                    "vibration motor, each camera takes a test picture, and the flashlight, sensors, Wi-Fi, Bluetooth, GPS, NFC, " +
+                    "SIM, charging, storage and fingerprint are checked. Takes about 15 seconds; you will hear short beeps. " +
+                    "Nothing is recorded or saved.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (autoRunning) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (autoRunning) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (autoStep.isNotBlank()) Text(autoStep, style = MaterialTheme.typography.bodySmall)
+            }
             Button(enabled = !autoRunning, onClick = { runAll() }) {
                 Text(if (autoRunning) "Testing..." else if (autoDone) "Run all again" else "Run all tests")
             }
@@ -174,10 +207,14 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
                 val handsOn = HardwareTest.entries.filter { it.name in AutoChecks.HANDS_ON && !results.containsKey(it) }
                 if (handsOn.isNotEmpty()) {
                     Text(
-                        "Still needs you: ${handsOn.joinToString(", ") { it.title.lowercase() }}. Tap Start on each below.",
+                        "Only you can check these: ${handsOn.joinToString(", ") { it.title.lowercase() }}. They run one after another.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    OutlinedButton(onClick = {
+                        guided = handsOn
+                        startTest(handsOn.first())
+                    }) { Text("Continue with ${handsOn.size} hands-on tests") }
                 }
             }
         }
@@ -193,7 +230,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier, onFullScreen: (Boolean) -> 
         HardwareTest.entries.forEach { t ->
             SectionCard(t.title) {
                 Text(t.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = { running = t; onFullScreen(t.fullScreen) }) {
+                Button(onClick = { guided = emptyList(); startTest(t) }) {
                     Text(if (results.containsKey(t)) "Test again" else "Start")
                 }
             }

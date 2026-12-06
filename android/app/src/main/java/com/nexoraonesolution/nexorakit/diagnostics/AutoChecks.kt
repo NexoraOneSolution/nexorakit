@@ -37,6 +37,28 @@ data class AutoFacts(
     val readMbps: Double?,
 )
 
+/**
+ * Results of the active tests: the phone checks itself with its own sensors (speaker heard by the
+ * microphone, motor felt by the accelerometer, a real camera frame). null = that test did not run.
+ */
+data class ActiveFacts(
+    /** Tone-to-noise ratio of a loudspeaker tone recorded by the microphone. */
+    val speakerTone: Double? = null,
+    /** Loudness of that recording, 0..1. 0.0 means the microphone gave pure silence. */
+    val micRms: Double? = null,
+    val earpieceTone: Double? = null,
+    /** Shaking while the motor runs divided by shaking before it. */
+    val vibrationRatio: Double? = null,
+    val torchConfirmed: Boolean? = null,
+    /** Mean and spread of brightness in one frame; null = no frame. */
+    val backFrame: Pair<Double, Double>? = null,
+    val frontFrame: Pair<Double, Double>? = null,
+    val backCameraError: String? = null,
+    val frontCameraError: String? = null,
+    val micAllowed: Boolean = false,
+    val cameraAllowed: Boolean = false,
+)
+
 /** One automatic result, keyed by the HardwareTest name it fills in. */
 data class AutoResult(val testName: String, val status: Status, val detail: String)
 
@@ -115,6 +137,77 @@ object AutoChecks {
         } else {
             add(AutoResult("STORAGE_SPEED", Status.FAIL, "Could not write a test file to storage."))
         }
+    }
+
+    const val SPEAKER_MIN_RATIO = 8.0
+    const val EARPIECE_MIN_RATIO = 3.0
+    const val VIBRATION_MIN_RATIO = 1.8
+
+    /**
+     * Turns active test results into final results. They replace the "Detected" placeholders
+     * from [evaluate] for the same test. Hardware the phone does not have is left alone.
+     */
+    fun evaluateActive(f: AutoFacts, a: ActiveFacts): List<AutoResult> = buildList {
+        val handsOn = " Tap Start for a hands-on check."
+        if (f.speaker || f.microphone) {
+            if (!a.micAllowed) {
+                add(AutoResult("SPEAKER", Status.UNKNOWN, "Not tested: microphone access was not allowed, so the phone could not listen to its speaker.$handsOn"))
+            } else if (a.micRms == 0.0) {
+                add(AutoResult("MICROPHONE", Status.FAIL, "The microphone recorded pure silence. It may be faulty, blocked, or turned off in quick settings (microphone access)."))
+                add(AutoResult("SPEAKER", Status.UNKNOWN, "Could not check: the microphone heard nothing.$handsOn"))
+            } else if (a.speakerTone != null) {
+                if (a.speakerTone >= SPEAKER_MIN_RATIO) {
+                    add(AutoResult("SPEAKER", Status.PASS, "Test tone played and was heard clearly by the microphone."))
+                    add(AutoResult("MICROPHONE", Status.PASS, "Picked up the speaker's test tone."))
+                } else {
+                    val msg = "The speaker's test tone was not picked up clearly. The speaker or the microphone may be faulty, or one was covered or the room was loud.$handsOn"
+                    add(AutoResult("SPEAKER", Status.WARN, msg))
+                    add(AutoResult("MICROPHONE", Status.WARN, msg))
+                }
+            }
+        }
+        if (f.earpiece && a.micAllowed && a.earpieceTone != null && a.micRms != 0.0) {
+            add(
+                if (a.earpieceTone >= EARPIECE_MIN_RATIO) {
+                    AutoResult("EARPIECE", Status.PASS, "Earpiece tone was heard by the microphone.")
+                } else {
+                    AutoResult("EARPIECE", Status.WARN, "The earpiece is quiet by design, so the microphone may not hear it. Check by ear.$handsOn")
+                },
+            )
+        }
+        if (f.vibrator && a.vibrationRatio != null) {
+            add(
+                if (a.vibrationRatio >= VIBRATION_MIN_RATIO) {
+                    AutoResult("VIBRATION", Status.PASS, "Motor ran and the motion sensor felt it.")
+                } else {
+                    AutoResult("VIBRATION", Status.WARN, "The motion sensor felt little or no vibration. The motor may be weak, or the phone is on a soft surface.$handsOn")
+                },
+            )
+        }
+        if (f.flash && a.torchConfirmed != null) {
+            add(
+                if (a.torchConfirmed) AutoResult("FLASH", Status.PASS, "Flashlight switched on and off.")
+                else AutoResult("FLASH", Status.WARN, "Android could not switch the flashlight on (another app may be using the camera).$handsOn"),
+            )
+        }
+        fun camera(name: String, present: Boolean, frame: Pair<Double, Double>?, error: String?) {
+            if (!present) return
+            when {
+                !a.cameraAllowed -> add(AutoResult(name, Status.UNKNOWN, "Not tested: camera access was not allowed.$handsOn"))
+                frame != null && frame.second < 4.0 && frame.first < 12.0 ->
+                    add(AutoResult(name, Status.WARN, "The camera works but the picture was black. Make sure the lens is not covered (phone lying on it?).$handsOn"))
+                frame != null -> add(AutoResult(name, Status.PASS, "Took a test picture successfully."))
+                error != null -> add(AutoResult(name, Status.FAIL, "Could not take a test picture: $error"))
+            }
+        }
+        camera("CAMERA_BACK", f.backCamera, a.backFrame, a.backCameraError)
+        camera("CAMERA_FRONT", f.frontCamera, a.frontFrame, a.frontCameraError)
+    }
+
+    /** [evaluate] plus [evaluateActive], with active results replacing placeholders. */
+    fun combine(f: AutoFacts, a: ActiveFacts): List<AutoResult> {
+        val active = evaluateActive(f, a).associateBy { it.testName }
+        return evaluate(f).map { active[it.testName] ?: it }
     }
 
     fun sensors(f: AutoFacts): AutoResult {
