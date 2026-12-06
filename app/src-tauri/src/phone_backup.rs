@@ -374,7 +374,7 @@ fn list_device(root: &Path, folder: &str) -> Vec<BackupEntry> {
                 .collect()
         })
         .unwrap_or_default();
-    out.sort_by(|a, b| b.modified.cmp(&a.modified));
+    out.sort_by_key(|b| std::cmp::Reverse(b.modified));
     out
 }
 
@@ -775,7 +775,7 @@ pub fn phone_backup_list(app: AppHandle) -> Result<BackupList, String> {
                 .collect()
         })
         .unwrap_or_default();
-    backups.sort_by(|a, b| b.modified.cmp(&a.modified));
+    backups.sort_by_key(|b| std::cmp::Reverse(b.modified));
     Ok(BackupList { folder: root.display().to_string(), backups })
 }
 

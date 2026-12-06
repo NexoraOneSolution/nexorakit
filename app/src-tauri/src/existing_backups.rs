@@ -75,7 +75,7 @@ pub fn find(parent: &Path, kind: &str) -> Result<Vec<ExistingBackup>, String> {
                 .collect()
         })
         .unwrap_or_default();
-    out.sort_by(|a, b| b.modified.cmp(&a.modified));
+    out.sort_by_key(|b| std::cmp::Reverse(b.modified));
     Ok(out)
 }
 
