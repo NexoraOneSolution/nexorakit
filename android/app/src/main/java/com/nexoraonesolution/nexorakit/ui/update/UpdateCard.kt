@@ -22,10 +22,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.nexoraonesolution.nexorakit.BuildConfig
-import com.nexoraonesolution.nexorakit.apps.AndroidAppInstaller
 import com.nexoraonesolution.nexorakit.integrity.BuildTrust
 import com.nexoraonesolution.nexorakit.integrity.OfficialBuild
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
+import com.nexoraonesolution.nexorakit.ui.components.rememberInstallPermissionGate
 import com.nexoraonesolution.nexorakit.update.AppUpdater
 import com.nexoraonesolution.nexorakit.update.UpdateOffer
 import com.nexoraonesolution.nexorakit.update.UpdatePrefs
@@ -53,6 +53,7 @@ fun UpdateCard() {
     var state by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
     var autoCheck by remember { mutableStateOf(prefs.autoCheck) }
     var beta by remember { mutableStateOf(prefs.beta) }
+    val installGate = rememberInstallPermissionGate()
 
     fun runCheck() {
         state = UpdateState.Checking
@@ -101,13 +102,9 @@ fun UpdateCard() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(onClick = {
-                        if (!AndroidAppInstaller.canRequestPackageInstalls(context)) {
-                            state = UpdateState.Failed(
-                                "Allow NexoraOne Kit to install updates: Settings > Apps > Special access > Install unknown apps.",
-                            )
-                            return@Button
-                        }
+                    Button(onClick = { installGate.run(onDenied = {
+                        state = UpdateState.Failed("Turn on \"Install unknown apps\" for NexoraOne Kit to install the update.")
+                    }) {
                         state = UpdateState.Downloading(s.offer, 0)
                         scope.launch {
                             state = try {
@@ -123,7 +120,7 @@ fun UpdateCard() {
                                 UpdateState.Failed("The download failed. Try again on a stable connection.")
                             }
                         }
-                    }) { Text("Download and install") }
+                    } }) { Text("Download and install") }
                 }
             }
             is UpdateState.Downloading -> {
