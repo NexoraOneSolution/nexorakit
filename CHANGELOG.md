@@ -5,6 +5,15 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.15.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.14.0...v1.15.0) (2026-12-06)
+
+
+### Features
+
+* **android:** diagnostics that test the hardware by themselves ([#146](https://github.com/NexoraOneSolution/nexorakit/issues/146)) ([12bfac5](https://github.com/NexoraOneSolution/nexorakit/commit/12bfac5b5e140ed8e62e477e1271d6077c530e91))
+* back up phones to the PC, replace-or-keep prompts, instant pages ([#147](https://github.com/NexoraOneSolution/nexorakit/issues/147)) ([fa0a4a0](https://github.com/NexoraOneSolution/nexorakit/commit/fa0a4a05235d5770800cdb038d10c59926f066e6))
+* NectarLink in both app stores with automatic setup ([#145](https://github.com/NexoraOneSolution/nexorakit/issues/145)) ([6d03c1d](https://github.com/NexoraOneSolution/nexorakit/commit/6d03c1dfde2d8d9e111c679b98b744d902770bda))
+
 ## [1.14.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.13.0...v1.14.0) (2026-12-06)
 
 
