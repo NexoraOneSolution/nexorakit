@@ -84,9 +84,13 @@
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (list) {
       if (!Array.isArray(list)) return;
-      var androidRel = list.find(function (rel) { return /^android-v/i.test(rel.tag_name || '') && Array.isArray(rel.assets); });
-      if (!androidRel) return;
-      var apk = androidRel.assets.find(function (a) { return /\.apk$/i.test(a.name || ''); });
+      // Newest published release that carries the phone app (shared vX.Y.Z or legacy android-vX.Y.Z).
+      var apk = null;
+      list.some(function (rel) {
+        if (rel.draft || !/^(android-)?v\d/i.test(rel.tag_name || '') || !Array.isArray(rel.assets)) return false;
+        apk = rel.assets.find(function (a) { return /\.apk$/i.test(a.name || ''); }) || null;
+        return !!apk;
+      });
       var link = document.getElementById('downloadAndroid');
       if (link && apk && apk.browser_download_url) link.href = apk.browser_download_url;
     })

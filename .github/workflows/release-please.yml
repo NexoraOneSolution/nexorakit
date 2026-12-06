@@ -29,3 +29,5 @@ jobs:
         run: |
           gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
           gh workflow run tauri-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+          # The phone app ships in the same release (APK added next to the desktop installers).
+          gh workflow run android-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
