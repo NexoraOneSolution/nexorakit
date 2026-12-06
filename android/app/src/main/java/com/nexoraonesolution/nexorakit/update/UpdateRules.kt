@@ -46,6 +46,20 @@ object UpdateRules {
 
     fun apkName(v: AppVersion) = "NexoraOneKit-android-$v.apk"
 
+    /** Hosts GitHub uses for the release API and release files. Anything else is refused. */
+    val TRUSTED_HOSTS = setOf(
+        "api.github.com",
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+    )
+
+    /** True for an HTTPS URL on one of [TRUSTED_HOSTS] (checked again after redirects). */
+    fun isTrustedUrl(url: String): Boolean {
+        val m = Regex("""^https://([^/:?#@]+)(?::443)?(?:[/?#].*)?$""", RegexOption.IGNORE_CASE).matchEntire(url) ?: return false
+        return m.groupValues[1].lowercase() in TRUSTED_HOSTS
+    }
+
     /**
      * Picks the newest release with an Android APK newer than [current].
      * Pre-releases are offered on the beta channel, and always while the app itself is 0.x

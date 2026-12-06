@@ -6,6 +6,8 @@
 //!   release builds never fall back to a path relative to the working directory.
 //! - On Windows the app is installed per-machine (Program Files), so the bundled
 //!   engine cannot be modified by standard users.
+//! - Before every engine run, release builds check each bundled engine file against the
+//!   SHA-256 list compiled into this binary (see integrity.rs) and refuse to run if anything changed.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -257,6 +259,35 @@ fn resolve_engine_path(app: &AppHandle, rel: &str) -> Result<PathBuf, String> {
     Err(format!("Engine file not found in app resources: engine/{rel}"))
 }
 
+/// Release builds: refuse to run the engine if its files differ from the ones this app was built with.
+fn ensure_engine_intact(app: &AppHandle) -> Result<(), String> {
+    if cfg!(debug_assertions) {
+        return Ok(()); // `tauri dev` runs the engine straight from the repository
+    }
+    let root = app
+        .path()
+        .resource_dir()
+        .map(|d| strip_unc_prefix(d).join("engine"))
+        .map_err(|e| format!("Cannot find the app's engine files: {e}"))?;
+    let check = crate::integrity::verify_engine(&root);
+    if check.ok { Ok(()) } else { Err(crate::integrity::tamper_message(&check)) }
+}
+
+/// Official-build status for the About page.
+#[tauri::command]
+pub async fn official_build_status(app: AppHandle) -> Result<crate::integrity::BuildStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dev_build = cfg!(debug_assertions);
+        let engine = match app.path().resource_dir() {
+            Ok(dir) if !dev_build => crate::integrity::verify_engine(&strip_unc_prefix(dir).join("engine")),
+            _ => crate::integrity::EngineCheck { ok: true, checked: 0, problems: Vec::new() },
+        };
+        crate::integrity::BuildStatus { engine, signature: crate::integrity::own_signature(), dev_build }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[cfg(windows)]
 fn powershell_exe() -> String {
     let root = std::env::var("SystemRoot").unwrap_or_else(|_| String::from(r"C:\Windows"));
@@ -324,6 +355,7 @@ pub async fn run_engine_action(
         }
     }
 
+    ensure_engine_intact(&app)?;
     let script_rel = if cfg!(windows) { "src/Main.ps1" } else { "get.sh" };
     let script_path = resolve_engine_path(&app, script_rel)?;
     let engine_dir = script_path.parent().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
@@ -418,6 +450,7 @@ fn bridge_command(app: &AppHandle, tool: &str) -> Result<Command, String> {
     if !cfg!(windows) {
         return Err("This tool is only available on Windows.".into());
     }
+    ensure_engine_intact(app)?;
     let script_path = resolve_engine_path(app, "src/AppBridge.ps1")?;
     let engine_dir = script_path.parent().map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     #[cfg(windows)]
