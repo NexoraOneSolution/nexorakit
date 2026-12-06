@@ -32,11 +32,17 @@ object DiagnosticsRules {
         timestampIso: String,
         checkupResults: List<CheckResult>,
         hardwareResults: List<CheckResult>,
+        details: List<Pair<String, String>> = emptyList(),
     ): String = buildString {
         appendLine("NexoraOne Kit — Phone Diagnostics Report")
         appendLine("Device: $deviceName (Android $androidVersion)")
         appendLine("Generated: $timestampIso")
         appendLine()
+        if (details.isNotEmpty()) {
+            appendLine("=== Phone ===")
+            details.forEach { (k, v) -> appendLine("$k: $v") }
+            appendLine()
+        }
         appendLine("=== Quick Checkup ===")
         if (checkupResults.isEmpty()) {
             appendLine("(none)")
