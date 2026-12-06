@@ -17,6 +17,14 @@ export interface CatalogApp {
     sha256?: string | null;
     silentArgs?: string;
   };
+  githubRelease?: {
+    repo: string;
+    asset: string;
+    assetArm64?: string;
+    sums?: string;
+    silentArgs?: string;
+    displayName?: string;
+  };
   brew?: string;
   flatpak?: string;
   apt?: string;

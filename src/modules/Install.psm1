@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     NexoraKit Software Catalog & Install Engine.
 .DESCRIPTION
@@ -290,6 +290,12 @@ function Test-AppInstalled {
         }
     }
 
+    if ($App.githubRelease -and $App.githubRelease.displayName) {
+        if (Test-UninstallEntry -DisplayName ([string]$App.githubRelease.displayName)) {
+            return $true
+        }
+    }
+
     return $false
 }
 
@@ -338,6 +344,134 @@ function Invoke-DirectAppInstall {
             Remove-Item -LiteralPath $outFile -Force -ErrorAction SilentlyContinue
         }
     }
+}
+
+function Select-GithubReleaseAsset {
+    <#
+    .SYNOPSIS
+        Picks the installer from a GitHub release and its expected SHA-256 from the release's sums file.
+        Pure function (no network) so it can be tested offline.
+    .OUTPUTS
+        PSCustomObject with Name, Url, Sha256; or $null with a reason in -ErrorVariable style via Reason.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)] [object[]]$Assets,
+        [Parameter(Mandatory = $true)] [string]$Pattern,
+        [string]$SumsText
+    )
+
+    $regex = [regex]::new($Pattern)
+    $found = @($Assets | Where-Object { $regex.IsMatch([string]$_.name) })
+    if ($found.Count -ne 1) {
+        return [PSCustomObject]@{ Ok = $false; Reason = "Expected exactly one release file matching '$Pattern', found $($found.Count)." }
+    }
+    $asset = $found[0]
+    $sha = $null
+    if ($SumsText) {
+        foreach ($line in ($SumsText -split "`r?`n")) {
+            if ($line -match '^\s*([0-9A-Fa-f]{64})\s+\*?(.+?)\s*$' -and $Matches[2] -eq $asset.name) {
+                $sha = $Matches[1].ToUpperInvariant()
+                break
+            }
+        }
+    }
+    if (-not $sha) {
+        return [PSCustomObject]@{ Ok = $false; Reason = "The release's checksum file has no SHA-256 for $($asset.name)." }
+    }
+    return [PSCustomObject]@{ Ok = $true; Name = [string]$asset.name; Url = [string]$asset.browser_download_url; Sha256 = $sha; Reason = '' }
+}
+
+function Invoke-GithubReleaseInstall {
+    <#
+    .SYNOPSIS
+        Installs the newest official release of an app published on GitHub. The installer must match the
+        SHA-256 listed in the same release's checksum file before it runs.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [PSCustomObject]$App
+    )
+
+    $gh = $App.githubRelease
+    if (-not $gh -or -not $gh.repo -or -not $gh.asset) {
+        return [PSCustomObject]@{ Success = $false; Message = 'No GitHub release configured' }
+    }
+    if ($gh.repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+        return [PSCustomObject]@{ Success = $false; Message = "Invalid GitHub repository '$($gh.repo)'" }
+    }
+
+    $pattern = [string]$gh.asset
+    if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -and $gh.assetArm64) {
+        $pattern = [string]$gh.assetArm64
+    }
+
+    $dlDir = Join-Path -Path $env:TEMP -ChildPath 'NexoraKit\downloads'
+    if (-not (Test-Path -LiteralPath $dlDir)) {
+        New-Item -ItemType Directory -Path $dlDir -Force | Out-Null
+    }
+    $outFile = $null
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $headers = @{ 'User-Agent' = 'NexoraKit'; 'Accept' = 'application/vnd.github+json' }
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$($gh.repo)/releases/latest" -Headers $headers -UseBasicParsing
+        $assets = @($release.assets)
+
+        $sumsName = if ($gh.sums) { [string]$gh.sums } else { 'SHA256SUMS.txt' }
+        $sumsAsset = $assets | Where-Object { $_.name -eq $sumsName } | Select-Object -First 1
+        $sumsText = $null
+        if ($sumsAsset -and (Test-OfficialDomainUrl -Url $sumsAsset.browser_download_url -OfficialDomain 'github.com')) {
+            $sumsText = (Invoke-WebRequest -Uri $sumsAsset.browser_download_url -Headers @{ 'User-Agent' = 'NexoraKit' } -UseBasicParsing).Content
+            if ($sumsText -is [byte[]]) { $sumsText = [Text.Encoding]::UTF8.GetString($sumsText) }
+        }
+
+        $pick = Select-GithubReleaseAsset -Assets $assets -Pattern $pattern -SumsText $sumsText
+        if (-not $pick.Ok) {
+            return [PSCustomObject]@{ Success = $false; Message = $pick.Reason }
+        }
+        if (-not (Test-OfficialDomainUrl -Url $pick.Url -OfficialDomain 'github.com')) {
+            return [PSCustomObject]@{ Success = $false; Message = 'Release download is not hosted on github.com' }
+        }
+
+        $outFile = Join-Path -Path $dlDir -ChildPath ("$($App.id)-" + [IO.Path]::GetFileName($pick.Name))
+        Invoke-WebRequest -Uri $pick.Url -OutFile $outFile -Headers @{ 'User-Agent' = 'NexoraKit' } -UseBasicParsing
+
+        $check = Test-DownloadIntegrity -FilePath $outFile -ExpectedSha256 $pick.Sha256
+        if (-not $check.Valid) {
+            return [PSCustomObject]@{ Success = $false; Message = "Integrity check failed: $($check.Reason)" }
+        }
+
+        $argList = if ($gh.silentArgs) { [string]$gh.silentArgs } else { '/S' }
+        $proc = Start-Process -FilePath $outFile -ArgumentList $argList -Wait -PassThru
+        if ($proc.ExitCode -eq 0 -or $proc.ExitCode -eq 3010) {
+            return [PSCustomObject]@{ Success = $true; Message = "Installed $($release.tag_name) from the official GitHub release (SHA-256 verified)" }
+        }
+        return [PSCustomObject]@{ Success = $false; Message = "Installer exited with code $($proc.ExitCode)" }
+    } catch {
+        return [PSCustomObject]@{ Success = $false; Message = $_.Exception.Message }
+    } finally {
+        if ($outFile -and (Test-Path -LiteralPath $outFile)) {
+            Remove-Item -LiteralPath $outFile -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Test-UninstallEntry {
+    <# True when an app with this exact display name is registered in Windows' installed-apps list. #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)] [string]$DisplayName)
+
+    $keys = @(
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )
+    foreach ($k in $keys) {
+        $hit = Get-ItemProperty -Path $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $DisplayName } | Select-Object -First 1
+        if ($hit) { return $true }
+    }
+    return $false
 }
 
 function Install-SingleApp {
@@ -426,7 +560,25 @@ function Install-SingleApp {
             $lastError = "choco exit code $LASTEXITCODE"
         }
 
-        # 3. Try direct official download
+        # 3. Try the newest official GitHub release (SHA-256 from the release's checksum file)
+        if ($App.githubRelease -and $App.githubRelease.repo) {
+            $usedMethod = 'github'
+            $res = Invoke-GithubReleaseInstall -App $App
+            if ($res.Success) {
+                $sw.Stop()
+                return [PSCustomObject]@{
+                    Id              = $App.id
+                    Name            = $App.name
+                    Method          = 'github'
+                    Status          = 'OK'
+                    Message         = $res.Message
+                    DurationSeconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
+                }
+            }
+            $lastError = $res.Message
+        }
+
+        # 4. Try direct official download
         if ($App.direct -and $App.direct.url) {
             $usedMethod = 'direct'
             $res = Invoke-DirectAppInstall -App $App
@@ -511,6 +663,9 @@ function Invoke-UpdateAllApps {
 }
 
 Export-ModuleMember -Function @(
+    'Select-GithubReleaseAsset',
+    'Invoke-GithubReleaseInstall',
+    'Test-UninstallEntry',
     'Get-AppCatalog',
     'Get-CatalogCategories',
     'Get-BuiltInPresets',

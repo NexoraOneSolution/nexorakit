@@ -304,6 +304,9 @@ private fun AppCard(
             }
 
             Text(app.description, style = MaterialTheme.typography.bodyMedium)
+            if (app.installNote.isNotBlank()) {
+                Text(app.installNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
             Text(
                 "From: ${app.sourceLabel}",
                 style = MaterialTheme.typography.bodySmall,

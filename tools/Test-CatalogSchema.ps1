@@ -36,6 +36,23 @@ foreach ($app in $catalog) {
             throw "App '$($app.id)' direct.url '$($app.direct.url)' does not match officialDomain '$($app.officialDomain)' over HTTPS."
         }
     }
+    if ($app.githubRelease) {
+        if ($app.githubRelease.repo -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+            throw "App '$($app.id)' githubRelease.repo must be 'owner/name'."
+        }
+        foreach ($patternField in @('asset', 'assetArm64')) {
+            $pattern = [string]$app.githubRelease.$patternField
+            if ($patternField -eq 'asset' -and -not $pattern) {
+                throw "App '$($app.id)' githubRelease.asset is required."
+            }
+            if ($pattern) {
+                try { [void][regex]::new($pattern) } catch { throw "App '$($app.id)' githubRelease.$patternField is not a valid regex." }
+            }
+        }
+        if ($app.officialDomain -ne 'github.com') {
+            throw "App '$($app.id)' installs from a GitHub release, so officialDomain must be github.com."
+        }
+    }
     if ($app.PSObject.Properties['icon']) {
         if ($app.icon -notmatch '^icons/[A-Za-z0-9][A-Za-z0-9._-]*\.(png|svg)$') {
             throw "App '$($app.id)' has an invalid icon path '$($app.icon)'."
