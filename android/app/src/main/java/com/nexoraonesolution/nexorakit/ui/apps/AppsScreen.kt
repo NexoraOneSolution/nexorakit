@@ -2,8 +2,6 @@ package com.nexoraonesolution.nexorakit.ui.apps
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +36,7 @@ import com.nexoraonesolution.nexorakit.apps.AndroidAppCatalog
 import com.nexoraonesolution.nexorakit.apps.AndroidAppInstaller
 import com.nexoraonesolution.nexorakit.apps.AndroidCatalogApp
 import com.nexoraonesolution.nexorakit.ui.components.SectionCard
+import com.nexoraonesolution.nexorakit.ui.components.rememberInstallPermissionGate
 import com.nexoraonesolution.nexorakit.ui.screens.BrandHeader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -62,6 +61,8 @@ fun AppsScreen(modifier: Modifier = Modifier) {
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var pendingVerifyApp by remember { mutableStateOf<AndroidCatalogApp?>(null) }
+    val installGate = rememberInstallPermissionGate()
+    val installDenied = { statusMessage = "NexoraOne Kit needs \"Install unknown apps\" turned on to install apps. Nothing was installed." }
 
     val apkPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val app = pendingVerifyApp ?: return@rememberLauncherForActivityResult
@@ -203,14 +204,7 @@ fun AppsScreen(modifier: Modifier = Modifier) {
                         if (AndroidAppCatalog.isDirectApkUrl(app.officialApkUrl)) {
                             Button(
                                 enabled = busyAppId == null,
-                                onClick = {
-                                    if (!AndroidAppInstaller.canRequestPackageInstalls(context) && Build.VERSION.SDK_INT >= 26) {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")),
-                                        )
-                                        statusMessage = "Allow NexoraOne Kit to install apps, then tap Install APK again."
-                                        return@Button
-                                    }
+                                onClick = { installGate.run(onDenied = installDenied) {
                                     busyAppId = app.id
                                     errorMessage = null
                                     statusMessage = "Downloading ${app.name} from ${app.officialDomain}..."
@@ -228,7 +222,7 @@ fun AppsScreen(modifier: Modifier = Modifier) {
                                             busyAppId = null
                                         }
                                     }
-                                },
+                                } },
                             ) {
                                 Text(if (busyAppId == app.id) "Downloading..." else "Install APK")
                             }
@@ -240,17 +234,10 @@ fun AppsScreen(modifier: Modifier = Modifier) {
                             }
                             OutlinedButton(
                                 enabled = busyAppId == null,
-                                onClick = {
-                                    if (!AndroidAppInstaller.canRequestPackageInstalls(context) && Build.VERSION.SDK_INT >= 26) {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")),
-                                        )
-                                        statusMessage = "Allow NexoraOne Kit to install apps, then tap Install .apk file."
-                                        return@OutlinedButton
-                                    }
+                                onClick = { installGate.run(onDenied = installDenied) {
                                     pendingVerifyApp = app
                                     apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
-                                },
+                                } },
                             ) {
                                 Text("Install downloaded .apk")
                             }
