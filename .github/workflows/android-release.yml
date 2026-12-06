@@ -77,7 +77,10 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           [ -f "$APK" ] || { echo "::error::No signed APK (got an unsigned build?)"; exit 1; }
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          APK_SHA=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ' :' | tr 'A-F' 'a-f')
+          APK_SHA=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer .*certificate SHA-256 digest: //p' | head -1 | tr -d ' :' | tr 'A-F' 'a-f')
+          if [ -z "$APK_SHA" ]; then
+            APK_SHA=$(keytool -printcert -jarfile "$APK" | sed -n 's/^[[:space:]]*SHA256: //p' | head -1 | tr -d ' :' | tr 'A-F' 'a-f')
+          fi
           AAB_SHA=$(keytool -printcert -jarfile "$AAB" | sed -n 's/^[[:space:]]*SHA256: //p' | head -1 | tr -d ' :' | tr 'A-F' 'a-f')
           echo "APK signer: $APK_SHA"; echo "AAB signer: $AAB_SHA"; echo "Pinned:     $PIN"
           [ "$APK_SHA" = "$PIN" ] || { echo "::error::APK is signed with an unexpected key"; exit 1; }
