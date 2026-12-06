@@ -1,2 +1,3 @@
 # SHA-256 of the NexoraOne Kit for Android release signing certificate.
 # Filled in once by tools/New-AndroidSigningKey.ps1. Changing it needs the owner's OK and a Claude review.
+add8f350b8e6bbd4f29d25dfc02fbc85cd73984241e55e88b847689b2efc8b9b
