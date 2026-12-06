@@ -22,10 +22,21 @@ CI (`.github/workflows/android-ci.yml`) runs the same steps on every PR and atta
 |---|---|
 | `checkup/Checkup.kt` | Quick checkup rules. Plain Kotlin, unit tested in `src/test`. |
 | `device/DeviceReader.kt` | Reads model, Android version, memory, storage, battery and heat. No permissions. |
+| `backup/BackupContainer.kt` | Pure Kotlin, streamed `.nkbackup` container with encrypted chunks and per-entry hashes. |
+| `backup/BackupAndroidEngine.kt` | Reads and restores selected media, documents, contacts, calendars, SMS, calls and app data. |
 | `ui/screens/HomeScreen.kt` | Phone summary, battery and quick checkup. |
 | `ui/screens/DiagnosticsScreen.kt` | Hardware tests: screen colours, touch, vibration, speaker, flashlight. |
-| `ui/screens/PlannedScreens.kt` | Backup and Apps tabs (coming next; issues #90, #91, #93). |
+| `ui/backup/BackupScreen.kt` | Choose backup parts, create or open a `.nkbackup`, verify it and selectively restore. |
+| `ui/screens/PlannedScreens.kt` | Backup and Apps tab entry points. |
 | `ui/theme/Theme.kt` | Brand colours (black, white, `#FF3400`). |
+
+## Encrypted backups
+
+Backups use PBKDF2-HMAC-SHA256 (600,000 iterations) and AES-256-GCM with a random salt.
+Media and APK contents are copied in bounded streams. The encrypted manifest records each
+entry's size and SHA-256 hash; restore verifies the password and hashes before showing parts.
+The user chooses the output location with Android's document picker. SMS restore requires a
+temporary default-SMS role, and the app explains how to switch back afterward.
 
 ## Rules
 
