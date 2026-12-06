@@ -1,0 +1,114 @@
+name: Android Release
+
+# Builds, signs and publishes NexoraOne Kit for Android when a tag like android-v0.1.0 is pushed.
+# The GitHub release is never marked "latest": the website download button and the desktop
+# auto-updater read releases/latest, which must stay on the desktop app.
+
+on:
+  push:
+    tags:
+      - 'android-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build (e.g. android-v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag and the signing secrets
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_PASSWORDS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
+        run: |
+          [[ "$TAG" =~ ^android-v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::Tag must look like android-v1.2.3, got '$TAG'"; exit 1; }
+          [ "$HAS_KEYSTORE" = true ] && [ "$HAS_PASSWORDS" = true ] || { echo "::error::Android signing secrets are missing (see tools/New-AndroidSigningKey.ps1)"; exit 1; }
+          echo "VERSION=${TAG#android-v}" >> "$GITHUB_ENV"
+          echo "PRERELEASE=$([ "${BASH_REMATCH[1]}" = 0 ] && echo true || echo false)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check the pinned signing certificate exists
+        run: |
+          PIN=$(grep -v '^#' android/signing-cert.sha256 | tr -d ' \r\n:' | tr 'A-F' 'a-f')
+          [[ "$PIN" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::android/signing-cert.sha256 has no valid SHA-256 pin"; exit 1; }
+          echo "PIN=$PIN" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      - name: Write the keystore to a temporary file
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Test, lint and build the signed APK and app bundle
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon -PappVersion="$VERSION" :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Verify the signatures match the pinned certificate
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          [ -f "$APK" ] || { echo "::error::No signed APK (got an unsigned build?)"; exit 1; }
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK_SHA=$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ' :' | tr 'A-F' 'a-f')
+          AAB_SHA=$(keytool -printcert -jarfile "$AAB" | sed -n 's/^[[:space:]]*SHA256: //p' | head -1 | tr -d ' :' | tr 'A-F' 'a-f')
+          echo "APK signer: $APK_SHA"; echo "AAB signer: $AAB_SHA"; echo "Pinned:     $PIN"
+          [ "$APK_SHA" = "$PIN" ] || { echo "::error::APK is signed with an unexpected key"; exit 1; }
+          [ "$AAB_SHA" = "$PIN" ] || { echo "::error::App bundle is signed with an unexpected key"; exit 1; }
+          mkdir -p dist
+          cp "$APK" "dist/NexoraOneKit-android-$VERSION.apk"
+          cp "$AAB" "dist/NexoraOneKit-android-$VERSION.aab"
+          (cd dist && sha256sum "NexoraOneKit-android-$VERSION.apk" > "NexoraOneKit-android-$VERSION.apk.sha256")
+
+      - name: Keep the app bundle for Google Play
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexoraOneKit-android-${{ env.VERSION }}-play-bundle
+          path: dist/*.aab
+          retention-days: 30
+
+      - name: Publish the GitHub release (never "latest")
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: NexoraOne Kit for Android ${{ env.VERSION }}
+          make_latest: false
+          prerelease: ${{ env.PRERELEASE }}
+          files: |
+            dist/NexoraOneKit-android-${{ env.VERSION }}.apk
+            dist/NexoraOneKit-android-${{ env.VERSION }}.apk.sha256
+          body: |
+            NexoraOne Kit for Android ${{ env.VERSION }}.
+
+            Install: download the APK on your phone and open it (allow installs from your browser when Android asks).
+
+            Check it is genuine: the APK signing certificate SHA-256 must be
+            `${{ env.PIN }}`
+            (`apksigner verify --print-certs NexoraOneKit-android-${{ env.VERSION }}.apk`).
