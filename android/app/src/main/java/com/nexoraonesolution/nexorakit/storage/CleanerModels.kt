@@ -56,3 +56,9 @@ data class AppStorageScanResult(
     val apps: List<AppStorageInfo>,
     val unavailableApps: List<String>,
 )
+
+data class KeeperCandidate(
+    val id: String,
+    val sizeBytes: Long,
+    val modifiedEpochSeconds: Long,
+)
