@@ -26,6 +26,15 @@ Describe 'Android App Catalog (catalog/android-apps.json)' {
         }
     }
 
+    It 'adds at least 20 apps with a valid reason for inclusion' {
+        $reasonedApps = @($apps | Where-Object { $_.whyHere })
+        (($reasonedApps.Count -ge 20) -and (@($reasonedApps | Where-Object {
+            @('notOnPlay', 'playVersionOutdated') -notcontains $_.whyHere -or
+            ($_.whyHere -eq 'notOnPlay' -and $_.playId) -or
+            ($_.whyHere -eq 'playVersionOutdated' -and -not $_.playId)
+        }).Count -eq 0)) | Should Be $true
+    }
+
     It 'matches the bundled Android asset copy' {
         $assetPath = Join-Path -Path $repoRoot -ChildPath 'android\app\src\main\assets\android-apps.json'
         Test-Path -LiteralPath $assetPath -PathType Leaf | Should Be $true

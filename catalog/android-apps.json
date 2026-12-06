@@ -41,6 +41,20 @@
     "source": "direct"
   },
   {
+    "id": "f-droid-basic",
+    "name": "F-Droid Basic",
+    "category": "App Stores",
+    "description": "Minimal F-Droid client for browsing and installing free and open-source Android apps.",
+    "playId": "",
+    "fdroidId": "org.fdroid.basic",
+    "officialApkUrl": "https://f-droid.org/en/packages/org.fdroid.basic/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-or-later",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "neo-store",
     "name": "Neo Store",
     "category": "App Stores",
@@ -53,7 +67,8 @@
     "license": "GPL-3.0",
     "source": "github",
     "githubRepo": "NeoApplications/Neo-Store",
-    "githubAsset": "\\.apk$"
+    "githubAsset": "\\.apk$",
+    "whyHere": "notOnPlay"
   },
   {
     "id": "obtainium",
@@ -207,6 +222,20 @@
     "source": "fdroid"
   },
   {
+    "id": "adaway",
+    "name": "AdAway",
+    "category": "Security & Privacy",
+    "description": "Blocks ads and trackers using hosts lists or Android's local VPN feature.",
+    "playId": "",
+    "fdroidId": "org.adaway",
+    "officialApkUrl": "https://f-droid.org/en/packages/org.adaway/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "aegis",
     "name": "Aegis Authenticator",
     "category": "Security & Privacy",
@@ -252,6 +281,20 @@
     "githubAsset": "-libre\\.apk$"
   },
   {
+    "id": "shelter",
+    "name": "Shelter",
+    "category": "Security & Privacy",
+    "description": "Uses Android Work Profiles to isolate apps and run a separate copy of an app.",
+    "playId": "",
+    "fdroidId": "net.typeblog.shelter",
+    "officialApkUrl": "https://f-droid.org/en/packages/net.typeblog.shelter/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "signal",
     "name": "Signal",
     "category": "Security & Privacy",
@@ -263,6 +306,20 @@
     "officialDomain": "signal.org",
     "license": "AGPL-3.0",
     "source": "page"
+  },
+  {
+    "id": "trackercontrol",
+    "name": "TrackerControl",
+    "category": "Security & Privacy",
+    "description": "Monitors and can block app trackers using a local VPN on the device.",
+    "playId": "",
+    "fdroidId": "net.kollnig.missioncontrol.fdroid",
+    "officialApkUrl": "https://f-droid.org/en/packages/net.kollnig.missioncontrol.fdroid/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
   },
   {
     "id": "cromite",
@@ -307,6 +364,20 @@
     "officialDomain": "f-droid.org",
     "license": "MPL-2.0",
     "source": "page"
+  },
+  {
+    "id": "ffupdater",
+    "name": "FFUpdater",
+    "category": "Browsers",
+    "description": "Checks for and helps update privacy-focused browsers from their official sources.",
+    "playId": "",
+    "fdroidId": "de.marmaro.krt.ffupdater",
+    "officialApkUrl": "https://f-droid.org/en/packages/de.marmaro.krt.ffupdater/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-or-later",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
   },
   {
     "id": "firefox",
@@ -660,7 +731,8 @@
     "license": "GPL-3.0",
     "source": "github",
     "githubRepo": "libre-tube/LibreTube",
-    "githubAsset": "^app-release\\.apk$"
+    "githubAsset": "^app-release\\.apk$",
+    "whyHere": "notOnPlay"
   },
   {
     "id": "mpv",
@@ -705,7 +777,36 @@
     "license": "GPL-3.0",
     "source": "github",
     "githubRepo": "JunkFood02/Seal",
-    "githubAsset": "-universal-release\\.apk$"
+    "githubAsset": "-universal-release\\.apk$",
+    "whyHere": "notOnPlay"
+  },
+  {
+    "id": "skytube",
+    "name": "SkyTube",
+    "category": "Media",
+    "description": "Open-source YouTube client with subscriptions, filters, and playback features.",
+    "playId": "",
+    "fdroidId": "free.rm.skytube.oss",
+    "officialApkUrl": "https://f-droid.org/en/packages/free.rm.skytube.oss/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
+    "id": "transistor",
+    "name": "Transistor",
+    "category": "Media",
+    "description": "Minimal internet radio player that streams stations you add.",
+    "playId": "",
+    "fdroidId": "org.y20k.transistor",
+    "officialApkUrl": "https://f-droid.org/en/packages/org.y20k.transistor/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "MIT",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
   },
   {
     "id": "vlc",
@@ -825,6 +926,34 @@
     "source": "fdroid"
   },
   {
+    "id": "offline-gpx",
+    "name": "Offline GPX",
+    "category": "Maps",
+    "description": "Records and manages GPX tracks offline without requesting internet access.",
+    "playId": "",
+    "fdroidId": "dev.samuelq.gpx",
+    "officialApkUrl": "https://f-droid.org/en/packages/dev.samuelq.gpx/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-or-later",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
+    "id": "open-tracks",
+    "name": "OpenTracks",
+    "category": "Maps",
+    "description": "Privacy-friendly GPS activity tracker with GPX, KML, and KMZ export.",
+    "playId": "",
+    "fdroidId": "de.dennisguse.opentracks",
+    "officialApkUrl": "https://f-droid.org/en/packages/de.dennisguse.opentracks/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "Apache-2.0",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "organic-maps",
     "name": "Organic Maps",
     "category": "Maps",
@@ -838,6 +967,20 @@
     "source": "github",
     "githubRepo": "organicmaps/organicmaps",
     "githubAsset": "web-release\\.apk$"
+  },
+  {
+    "id": "opentracks-osm-dashboard",
+    "name": "OSM Dashboard (Offline)",
+    "category": "Maps",
+    "description": "Offline map and track viewer for OpenTracks; requires compatible map files.",
+    "playId": "",
+    "fdroidId": "de.storchp.opentracks.osmplugin.offline",
+    "officialApkUrl": "https://f-droid.org/en/packages/de.storchp.opentracks.osmplugin.offline/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "Apache-2.0",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
   },
   {
     "id": "osmand",
@@ -928,6 +1071,20 @@
     "githubAsset": "\\.apk$"
   },
   {
+    "id": "termux-float",
+    "name": "Termux:Float",
+    "category": "Terminal",
+    "description": "Run Termux in a movable floating terminal window over other apps.",
+    "playId": "",
+    "fdroidId": "com.termux.window",
+    "officialApkUrl": "https://f-droid.org/en/packages/com.termux.window/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "termux-styling",
     "name": "Termux:Styling",
     "category": "Terminal",
@@ -943,6 +1100,20 @@
     "githubAsset": "\\.apk$"
   },
   {
+    "id": "termux-tasker",
+    "name": "Termux:Tasker",
+    "category": "Terminal",
+    "description": "Run Termux scripts from Tasker automation profiles.",
+    "playId": "",
+    "fdroidId": "com.termux.tasker",
+    "officialApkUrl": "https://f-droid.org/en/packages/com.termux.tasker/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "termux-widget",
     "name": "Termux:Widget",
     "category": "Terminal",
@@ -956,6 +1127,20 @@
     "source": "github",
     "githubRepo": "termux/termux-widget",
     "githubAsset": "\\.apk$"
+  },
+  {
+    "id": "app-manager",
+    "name": "App Manager",
+    "category": "Utilities",
+    "description": "Advanced package inspector for permissions, components, and signatures; some features need root or ADB.",
+    "playId": "",
+    "fdroidId": "io.github.muntashirakon.AppManager",
+    "officialApkUrl": "https://f-droid.org/en/packages/io.github.muntashirakon.AppManager/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-or-later",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
   },
   {
     "id": "binary-eye",
@@ -998,7 +1183,8 @@
     "signingCertSha256": "",
     "officialDomain": "f-droid.org",
     "license": "AGPL-3.0",
-    "source": "fdroid"
+    "source": "fdroid",
+    "whyHere": "notOnPlay"
   },
   {
     "id": "heliboard",
@@ -1059,6 +1245,34 @@
     "githubAsset": "-android-{abi}\\.apk$"
   },
   {
+    "id": "offline-translator",
+    "name": "Offline Translator",
+    "category": "Utilities",
+    "description": "Translates text and documents on-device after language models are downloaded.",
+    "playId": "",
+    "fdroidId": "dev.davidv.translator",
+    "officialApkUrl": "https://f-droid.org/en/packages/dev.davidv.translator/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-or-later",
+    "whyHere": "notOnPlay",
+    "source": "page"
+  },
+  {
+    "id": "privacy-qr-scanner",
+    "name": "Privacy QR And Barcode Scanner",
+    "category": "Utilities",
+    "description": "Offline QR and barcode scanner with no ads, trackers, or network permission.",
+    "playId": "",
+    "fdroidId": "com.laert.qrscanner",
+    "officialApkUrl": "https://f-droid.org/en/packages/com.laert.qrscanner/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "GPL-3.0-only",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
+  },
+  {
     "id": "shizuku",
     "name": "Shizuku",
     "category": "Utilities",
@@ -1087,5 +1301,19 @@
     "source": "github",
     "githubRepo": "Catfriend1/syncthing-android",
     "githubAsset": "_release_v[0-9.]+\\.apk$"
+  },
+  {
+    "id": "voxscribe",
+    "name": "Voxscribe",
+    "category": "Utilities",
+    "description": "Offline voice-input keyboard that transcribes speech on-device with a supplied model.",
+    "playId": "",
+    "fdroidId": "org.y20k.voxscribe",
+    "officialApkUrl": "https://f-droid.org/en/packages/org.y20k.voxscribe/",
+    "signingCertSha256": "",
+    "officialDomain": "f-droid.org",
+    "license": "MIT",
+    "whyHere": "notOnPlay",
+    "source": "fdroid"
   }
 ]
