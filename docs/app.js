@@ -80,6 +80,18 @@
       releaseStatus.textContent = 'The live asset list could not be loaded. Download cards still open the latest releases page.';
     });
 
+  fetch('https://api.github.com/repos/NexoraOneSolution/nexorakit/releases?per_page=10', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (list) {
+      if (!Array.isArray(list)) return;
+      var androidRel = list.find(function (rel) { return /^android-v/i.test(rel.tag_name || '') && Array.isArray(rel.assets); });
+      if (!androidRel) return;
+      var apk = androidRel.assets.find(function (a) { return /\.apk$/i.test(a.name || ''); });
+      var link = document.getElementById('downloadAndroid');
+      if (link && apk && apk.browser_download_url) link.href = apk.browser_download_url;
+    })
+    .catch(function () {});
+
   var others = document.querySelectorAll('[data-os]');
   for (var i = 0; i < others.length; i++) {
     others[i].addEventListener('click', function (e) {
