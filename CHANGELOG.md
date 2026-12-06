@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Features
 
+* **android:** add encrypted `.nkbackup` backup and restore ([#90](https://github.com/NexoraOneSolution/nexorakit/issues/90)) ([#99](https://github.com/NexoraOneSolution/nexorakit/issues/99)) ([c79178f](https://github.com/NexoraOneSolution/nexorakit/commit/c79178f87313b9a3386dc12cb7513bae76594181))
+* **android:** add QR-paired encrypted local Wi-Fi phone transfer ([#91](https://github.com/NexoraOneSolution/nexorakit/issues/91)) ([#101](https://github.com/NexoraOneSolution/nexorakit/issues/101)) ([9476ff7](https://github.com/NexoraOneSolution/nexorakit/commit/9476ff7daffd1a2575e9b341c0a6fb8df05189d9))
 * **android:** add official-source app store with F-Droid, Termux, and non-Play Store catalog ([#93](https://github.com/NexoraOneSolution/nexorakit/issues/93)) ([#103](https://github.com/NexoraOneSolution/nexorakit/issues/103)) ([2b488b3](https://github.com/NexoraOneSolution/nexorakit/commit/2b488b3a074fe8b561fc1b017ee66f40cf59ed4c))
 * **android:** foundation of NexoraOne Kit for Android ([#96](https://github.com/NexoraOneSolution/nexorakit/issues/96)) ([4b791b2](https://github.com/NexoraOneSolution/nexorakit/commit/4b791b26317648bca29adbb76a6c8e507f408309))
 
