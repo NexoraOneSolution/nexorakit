@@ -42,6 +42,8 @@ fun NexoraApp() {
     }
     // A full-screen hardware test hides the navigation bar while it runs.
     var fullScreenTest by rememberSaveable { mutableStateOf(false) }
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    com.nexoraonesolution.nexorakit.ui.components.TermsGate(onExit = { activity?.finish() })
 
     Scaffold(
         bottomBar = {

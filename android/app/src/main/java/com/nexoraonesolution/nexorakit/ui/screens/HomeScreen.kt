@@ -148,5 +148,9 @@ fun HomeScreen(modifier: Modifier = Modifier, onOpenDiagnostics: () -> Unit) {
         PrivacyCard()
 
         UpdateCard()
+
+        com.nexoraonesolution.nexorakit.ui.components.CompanyCard()
+
+        com.nexoraonesolution.nexorakit.ui.components.LegalLinks()
     }
 }
