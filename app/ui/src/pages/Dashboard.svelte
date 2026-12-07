@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toggleMiniMonitor } from '../lib/monitor.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import Icon from '../components/Icon.svelte';
   import Sparkline from '../components/Sparkline.svelte';
@@ -19,7 +20,7 @@
   async function toggleMini() {
     if (!inTauri) { toasts.push('info', 'The mini monitor opens in the desktop app'); return; }
     try {
-      const open = await invoke<boolean>('toggle_mini_monitor');
+      const open = await toggleMiniMonitor();
       toasts.push('info', open ? 'Mini monitor opened' : 'Mini monitor closed', undefined, 1500);
     } catch (error) {
       toasts.push('error', `Could not toggle the mini monitor: ${String(error)}`);

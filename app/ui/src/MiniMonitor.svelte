@@ -1,38 +1,52 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
+  import { getCurrentWindow } from '@tauri-apps/api/window';
   import { monitor } from './lib/monitor.svelte';
   import { fmtRate, pct } from './lib/format';
   import { inTauri } from './lib/tauri';
   import Sparkline from './components/Sparkline.svelte';
 
   // Light polling: CPU, RAM, network and temperature only.
-  onMount(() => monitor.start({ light: true, intervalMs: 1500 }));
+  onMount(() => {
+    const stop = monitor.start({ light: true, intervalMs: 1500 });
+    // Remember where the user put it; the main window passes this back when it opens it again.
+    let unlisten: (() => void) | undefined;
+    if (inTauri) {
+      getCurrentWindow().onMoved(({ payload }) => {
+        try { localStorage.setItem('nk.mm.pos', JSON.stringify({ x: Math.round(payload.x), y: Math.round(payload.y) })); } catch { /* ignore */ }
+      }).then((u) => (unlisten = u)).catch(() => {});
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', onKey);
+    return () => { if (typeof stop === 'function') stop(); unlisten?.(); window.removeEventListener('keydown', onKey); };
+  });
 
   let closeError = $state('');
   const s = $derived(monitor.snap);
   const mem = $derived(s ? pct(s.mem_used, s.mem_total) : 0);
 
-  async function drag(e: MouseEvent) {
+  function drag(e: MouseEvent) {
     if (!inTauri || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
-    const { getCurrentWindow } = await import('@tauri-apps/api/window');
-    await getCurrentWindow().startDragging();
+    // Called straight from mousedown (no await before it) so Windows starts the move.
+    getCurrentWindow().startDragging().catch(() => {});
   }
   async function close() {
     if (!inTauri) return;
     closeError = '';
     try {
-      await invoke<boolean>('toggle_mini_monitor');
-    } catch (error) {
-      closeError = `Could not close the mini monitor: ${String(error)}`;
+      await invoke<boolean>('close_mini_monitor');
+    } catch {
+      // Fall back to closing this window directly.
+      try { await getCurrentWindow().close(); } catch (error) { closeError = `Could not close the mini monitor: ${String(error)}`; }
     }
   }
   const tone = (v: number) => (v >= 90 ? 'bad' : v >= 70 ? 'warn' : 'ok');
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="mm" onmousedown={drag}>
-  <div class="top">
+<div class="mm" onmousedown={drag} oncontextmenu={(e) => { e.preventDefault(); close(); }} title="Drag to move · Esc or right-click to close" data-tauri-drag-region>
+  <div class="top" data-tauri-drag-region>
     <img src="/logo.png" alt="" width="14" height="14" /><span>NexoraOne Kit</span>
     <button onclick={close} aria-label="Close mini monitor" title="Close mini monitor">×</button>
   </div>
