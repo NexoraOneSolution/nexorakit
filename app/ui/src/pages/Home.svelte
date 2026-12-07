@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import CompanyCard from '../components/CompanyCard.svelte';
   import Icon from '../components/Icon.svelte';
   import { fmtBytes, fmtVersion, pct } from '../lib/format';
   import { catalog } from '../lib/catalog.svelte';
@@ -128,12 +129,13 @@
     <section class="card">
       <h3><Icon name="info" size={16} /> Last activity</h3>
       {#if last}
-        <p class="la"><span class="dotc {last.result}"></span><b>{last.label}</b> <span class="muted">Â· {last.result === 'ok' ? 'completed' : last.result} Â· {ago(last.at)}</span></p>
+        <p class="la"><span class="dotc {last.result}"></span><b>{last.label}</b> <span class="muted">· {last.result === 'ok' ? 'completed' : last.result} · {ago(last.at)}</span></p>
       {:else}
         <p class="muted">Nothing yet. Start by setting up this PC.</p>
       {/if}
     </section>
   </div>
+  <div class="company-slot"><CompanyCard compact /></div>
 </div>
 
 <style>
@@ -165,4 +167,5 @@
   .dotc { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); }
   .dotc.ok { background: var(--success); }
   .dotc.failed { background: var(--danger); }
+  .company-slot { margin-top: 14px; }
 </style>

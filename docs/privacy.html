@@ -16,7 +16,7 @@
     <div class="container nav">
       <a class="brand" href="index.html"><img src="img/logo.png" alt="" width="28" height="28"> NexoraOne Kit</a>
       <nav class="nav-links" aria-label="Main">
-        <a href="index.html#downloads">Download</a>
+        <a class="nav-cta" href="index.html#downloads">Download</a>
         <a href="index.html#features">Desktop</a>
         <a href="android.html">Android</a>
         <a href="index.html#faq">Help</a>
@@ -28,7 +28,7 @@
 
   <main id="main" class="container page">
     <h1>Privacy policy</h1>
-    <p class="updated">Last updated: 6 December 2026</p>
+    <p class="updated">Last updated: 7 December 2026</p>
 
     <div class="callout"><p><strong>In short:</strong> NexoraOne Kit has no analytics, no ads, no tracking and no user accounts. What the apps find on your PC or phone stays on it. We only receive what you send us yourself, for example through the contact form.</p></div>
 
@@ -59,7 +59,8 @@
       <li><strong>Local data stays local.</strong> System information, health results, logs and the undo history are stored only on your computer (on Windows in <code>C:\ProgramData\NexoraKit</code>) and are never uploaded.</li>
       <li><strong>Updates.</strong> The app contacts GitHub to check for and download NexoraOne Kit updates. Every update is signed by NexoraOne Solution and verified before it installs.</li>
       <li><strong>Installing apps.</strong> When you install or update an app, it is downloaded from that app's official source (winget, Homebrew, your Linux package manager, or the developer's own website). Those services see a normal download request.</li>
-      <li><strong>Backups</strong> (Wi-Fi profiles, drivers, files) are written only where you choose. Wi-Fi backups are encrypted with a password you set. If a folder already has a backup, the app asks whether to replace it or keep both; an old backup is deleted only after the new one finished.</li>
+      <li><strong>Backups</strong> (Wi-Fi profiles, drivers, PC profile, files) are saved on this computer in one backup folder, by default <code>NexoraOne Kit Backups</code> in your user folder; you can change it on the Backup page. Wi-Fi backups are encrypted with a password you set. If the folder already has a backup, the app asks whether to replace it or keep both; an old backup is deleted only after the new one finished.</li>
+      <li><strong>Removing apps from an Android phone.</strong> If you use Debloat &gt; Android phone, the app talks to the phone only over the USB cable through Android's adb tool, and keeps a list of removed apps in <code>Documents\NexoraOne Kit\Phone debloat</code> so you can restore them. Nothing goes over the internet.</li>
       <li><strong>Phone backups to this PC.</strong> When you click "Connect a phone", the app listens on your local network, or on a USB cable through Android's adb tool, until you stop it or 30 minutes pass without a phone. The QR code holds a one-time key; only a phone that scanned it can talk to the PC. Phone backups arrive already encrypted with the password set on the phone, and are saved in <code>Documents\NexoraOne Kit\Phone backups</code>. Nothing goes over the internet.</li>
     </ul>
 
@@ -68,11 +69,11 @@
       <li><strong>No accounts, analytics or ads.</strong> The Android app does not upload your phone's data to any server.</li>
       <li><strong>Checks and tests run on the phone.</strong> Results stay on the phone unless you choose to share a report.</li>
       <li><strong>Storage cleaner.</strong> Media scans and scans of folders you choose run on the phone. Optional Usage access is used only to show app storage sizes; the cleaner cannot clear other apps' caches.</li>
-      <li><strong>Backups are encrypted</strong> with a password you choose and saved only where you pick: on the phone, or straight onto your own PC running NexoraOne Kit (over your Wi-Fi or a USB cable). The PC only receives the locked file. We never receive them.</li>
+      <li><strong>Backups are encrypted</strong> with a password you choose and saved on the phone in <code>Download/NexoraOne Kit</code> (Android 10 and newer; older versions ask where), or straight onto your own PC running NexoraOne Kit (over your Wi-Fi or a USB cable). The PC only receives the locked file. We never receive them.</li>
       <li><strong>Remembered scan results.</strong> The storage cleaner keeps its last list of large and duplicate files in the app's private storage, so it can show them at once next time. Clearing the app's data removes it.</li>
       <li><strong>Phone-to-phone transfer</strong> goes directly between your two devices over your local Wi-Fi, encrypted end to end. It does not pass through our servers or the internet.</li>
       <li><strong>Update check.</strong> If automatic updates are on (you can turn them off in Home &gt; Updates), the app asks GitHub once a day, on Wi-Fi by default, whether a newer version exists. GitHub sees your IP address and a user-agent with the app version. Updates are only installed after you confirm, and only if they are signed with our key.</li>
-      <li><strong>App catalog.</strong> Apps in the Apps tab are downloaded from their official source (for example F-Droid, the developer's GitHub releases or website, or Google Play).</li>
+      <li><strong>App catalog.</strong> Apps in the Apps tab are downloaded from their official source (for example F-Droid, the developer's GitHub releases or website, or Google Play). To show which installed apps have updates, the app asks those same sources for their latest version; they see a normal request with your IP address.</li>
       <li><strong>Privacy check.</strong> The privacy and security check reads settings and the list of installed apps on the phone to show you what has access to what. Nothing is sent anywhere.</li>
     </ul>
 

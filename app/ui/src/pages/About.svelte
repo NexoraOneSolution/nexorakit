@@ -1,6 +1,8 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
+  import CompanyCard from '../components/CompanyCard.svelte';
   import { getBuildStatus, openExternal, type BuildStatus } from '../lib/tauri';
+  import { LEGAL } from '../lib/company';
 
   let { version, osLabel }: { version: string; osLabel: string } = $props();
 
@@ -46,10 +48,15 @@
       <button class="btn" onclick={() => openExternal(contact)}><Icon name="message" size={16} /> Contact / report a problem</button>
       <button class="btn ghost" onclick={() => openExternal(site)}><Icon name="globe" size={16} /> Website</button>
       <button class="btn ghost" onclick={() => openExternal('https://github.com/NexoraOneSolution/nexorakit')}><Icon name="code" size={16} /> Source code</button>
-      <button class="btn ghost" onclick={() => openExternal(`${site}/privacy`)}><Icon name="shield" size={16} /> Privacy</button>
+      <button class="btn ghost" onclick={() => openExternal(LEGAL.privacy)}><Icon name="shield" size={16} /> Privacy policy</button>
+      <button class="btn ghost" onclick={() => openExternal(LEGAL.terms)}><Icon name="file" size={16} /> Terms of use</button>
     </div>
+    <p class="muted small legal">NexoraOne Kit has no ads, analytics, tracking or accounts. What it finds on this PC stays on this PC.
+      Using it means you accept the <button class="link small" onclick={() => openExternal(LEGAL.terms)}>Terms of use</button> and the
+      <button class="link small" onclick={() => openExternal(LEGAL.privacy)}>Privacy policy</button>. © 2026 NexoraOne Solution.</p>
     <p class="muted small kbd">Tip: press <kbd>Ctrl</kbd> + <kbd>K</kbd> anywhere to search pages, actions and apps.</p>
   </section>
+  <CompanyCard />
 </div>
 
 <style>
@@ -57,6 +64,7 @@
   .about img { border-radius: 18px; margin-bottom: 8px; }
   h1 { margin: 0; font-size: 26px; }
   p { margin: 0; }
+  .legal { max-width: 620px; line-height: 1.5; margin-bottom: 8px; }
   .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0; }
   .verdict { display: flex; align-items: flex-start; gap: 8px; max-width: 560px; margin: 10px 0 4px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); text-align: left; font-size: 13px; }
   .verdict.ok { border-color: color-mix(in srgb, #22c55e 45%, transparent); background: color-mix(in srgb, #22c55e 10%, transparent); }

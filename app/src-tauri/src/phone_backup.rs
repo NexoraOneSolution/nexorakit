@@ -34,6 +34,7 @@ const MAX_LINE: u64 = 4096;
 const MAX_CHUNK: usize = 1 << 20;
 const TIME_WINDOW_SECS: i64 = 120;
 const IDLE_STOP: Duration = Duration::from_secs(30 * 60);
+const PREFERRED_PORT: u16 = 47821;
 const MAX_CONNECTIONS: usize = 4;
 const MAX_EVENTS: usize = 30;
 const ANDROID_PACKAGE: &str = "com.nexoraonesolution.nexorakit";
@@ -303,7 +304,8 @@ impl Session {
             port: self.port,
             pc_name: self.pc_name.clone(),
             wifi_ip: self.wifi_ip.clone(),
-            link: self.wifi_ip.as_deref().map(|ip| self.link(ip)),
+            // Every local address of this PC (Wi-Fi and Ethernet); the phone tries them in order.
+            link: self.wifi_ip.as_deref().map(|ips| self.link(ips)),
             folder: self.root.display().to_string(),
             transfer: l.as_ref().and_then(|l| l.transfer.clone()),
             events: l.map(|l| l.events.iter().cloned().collect()).unwrap_or_default(),
@@ -574,7 +576,7 @@ fn serve(session: Arc<Session>, listener: TcpListener) {
         }
         let idle = session.live.lock().map(|l| l.last_activity.elapsed()).unwrap_or_default();
         if idle > IDLE_STOP && session.connections.load(Ordering::SeqCst) == 0 {
-            session.event("info", "Stopped after 30 minutes without a phone.");
+            session.event("info", "Stopped after 30 minutes without a phone. Press Connect a phone and scan the new QR code.");
             session.stop.store(true, Ordering::SeqCst);
             break;
         }
@@ -596,19 +598,42 @@ fn serve(session: Arc<Session>, listener: TcpListener) {
 }
 
 /// The PC's address on the local network (no packet is sent; this only asks the OS for a route).
+/// This PC's local IPv4 addresses, comma-separated, home-network ranges first (192.168, 172.16-31,
+/// then 10.x). Tailscale/CGNAT (100.64/10), loopback and link-local addresses are left out.
 fn lan_ip() -> Option<String> {
-    ["8.8.8.8:80", "10.255.255.255:1", "192.168.255.255:1"].iter().find_map(|target| {
-        let s = UdpSocket::bind("0.0.0.0:0").ok()?;
-        s.connect(target).ok()?;
-        let ip = s.local_addr().ok()?.ip();
-        (!ip.is_loopback() && !ip.is_unspecified()).then(|| ip.to_string())
-    })
+    let mut ips: Vec<std::net::Ipv4Addr> = Vec::new();
+    for target in ["192.168.255.255:1", "172.31.255.255:1", "10.255.255.255:1", "8.8.8.8:80"] {
+        let found = UdpSocket::bind("0.0.0.0:0")
+            .ok()
+            .and_then(|s| s.connect(target).ok().and_then(|_| s.local_addr().ok()));
+        if let Some(std::net::SocketAddr::V4(a)) = found {
+            let ip = *a.ip();
+            if is_lan_v4(ip) && !ips.contains(&ip) {
+                ips.push(ip);
+            }
+        }
+    }
+    ips.sort_by_key(|ip| lan_rank(*ip));
+    (!ips.is_empty()).then(|| ips.iter().map(|ip| ip.to_string()).collect::<Vec<_>>().join(","))
+}
+
+fn is_lan_v4(ip: std::net::Ipv4Addr) -> bool {
+    let o = ip.octets();
+    ip.is_private() && !ip.is_loopback() && !ip.is_link_local() && !(o[0] == 100 && (64..128).contains(&o[1]))
+}
+
+fn lan_rank(ip: std::net::Ipv4Addr) -> u8 {
+    match ip.octets() {
+        [192, 168, ..] => 0,
+        [172, ..] => 1,
+        _ => 2,
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
 // USB cable (adb).
 
-fn find_adb() -> Option<PathBuf> {
+pub(crate) fn find_adb() -> Option<PathBuf> {
     let exe = format!("adb{}", std::env::consts::EXE_SUFFIX);
     let mut candidates: Vec<PathBuf> = Vec::new();
     for var in ["ANDROID_HOME", "ANDROID_SDK_ROOT"] {
@@ -626,7 +651,7 @@ fn find_adb() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
-fn run_adb(adb: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn run_adb(adb: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new(adb);
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     #[cfg(windows)]
@@ -704,7 +729,11 @@ pub fn phone_backup_start(app: AppHandle, state: State<'_, PhoneBackup>) -> Resu
     fs::create_dir_all(&root).map_err(|e| format!("Could not create {}: {e}", root.display()))?;
     let mut key = [0u8; 32];
     getrandom::getrandom(&mut key).map_err(|e| format!("Could not create a key: {e}"))?;
-    let listener = TcpListener::bind("0.0.0.0:0").map_err(|e| format!("Could not open a port for phones: {e}"))?;
+    // A fixed port first, so the address in the QR code stays the same between sessions and a
+    // firewall rule for it keeps working; any free port if something else already uses it.
+    let listener = TcpListener::bind(("0.0.0.0", PREFERRED_PORT))
+        .or_else(|_| TcpListener::bind("0.0.0.0:0"))
+        .map_err(|e| format!("Could not open a port for phones: {e}"))?;
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let pc_name = std::env::var("COMPUTERNAME").ok().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "PC".into());
@@ -782,6 +811,20 @@ pub fn phone_backup_list(app: AppHandle) -> Result<BackupList, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lan_addresses_skip_tailscale_and_prefer_home_ranges() {
+        use std::net::Ipv4Addr;
+        assert!(is_lan_v4(Ipv4Addr::new(192, 168, 1, 18)));
+        assert!(is_lan_v4(Ipv4Addr::new(10, 10, 8, 5)));
+        assert!(!is_lan_v4(Ipv4Addr::new(100, 89, 176, 113)), "Tailscale address");
+        assert!(!is_lan_v4(Ipv4Addr::new(127, 0, 0, 1)));
+        assert!(!is_lan_v4(Ipv4Addr::new(169, 254, 3, 4)));
+        assert!(!is_lan_v4(Ipv4Addr::new(8, 8, 8, 8)));
+        let mut v = [Ipv4Addr::new(10, 10, 8, 5), Ipv4Addr::new(192, 168, 1, 18)];
+        v.sort_by_key(|ip| lan_rank(*ip));
+        assert_eq!(v[0], Ipv4Addr::new(192, 168, 1, 18));
+    }
 
     #[test]
     fn hmac_matches_rfc4231_and_the_phone() {

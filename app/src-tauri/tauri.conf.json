@@ -48,6 +48,8 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "license": "MIT",
+    "licenseFile": "installer/EULA.txt",
     "windows": {
       "nsis": {
         "installMode": "perMachine",

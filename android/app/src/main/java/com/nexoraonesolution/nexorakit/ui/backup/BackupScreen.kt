@@ -26,14 +26,17 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import com.nexoraonesolution.nexorakit.backup.BackupAutoSave
 import com.nexoraonesolution.nexorakit.backup.BackupHistory
 import com.nexoraonesolution.nexorakit.backup.SavedBackup
 import com.nexoraonesolution.nexorakit.pcbackup.PcBackupFile
 import com.nexoraonesolution.nexorakit.pcbackup.PcBackupNames
 import com.nexoraonesolution.nexorakit.pcbackup.PcLink
 import com.nexoraonesolution.nexorakit.pcbackup.PcLinkInbox
+import com.nexoraonesolution.nexorakit.pcbackup.PcNetwork
 import com.nexoraonesolution.nexorakit.pcbackup.PcSaveMode
 import com.nexoraonesolution.nexorakit.pcbackup.PcTarget
+import com.nexoraonesolution.nexorakit.pcbackup.PcUnreachableException
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -133,10 +136,8 @@ fun BackupScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    val createDocLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream"),
-    ) { destUri ->
-        if (destUri == null) return@rememberLauncherForActivityResult
+    /** Runs a backup into [destUri]; [autoSaved] files live in Download/NexoraOne Kit and are removed if it fails. */
+    fun runLocalBackup(destUri: Uri, autoSaved: Boolean) {
         val pw = backupPassword.toCharArray()
         val partsSnapshot = selectedParts
         val treesSnapshot = docTreeUris
@@ -159,11 +160,13 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                         onProgress = { p -> backupProgress = p },
                     )
                 }
+                if (autoSaved) BackupAutoSave.finish(context, destUri)
                 backupSummary = summary
                 backupPassword = ""
                 backupPasswordConfirm = ""
                 val savedName = BackupHistory.displayName(context, destUri) ?: "backup"
                 BackupHistory.record(context, destUri, savedName)
+                pcNote = if (autoSaved) "Saved in ${BackupAutoSave.LOCATION} as $savedName." else null
                 pendingReplace?.let { old ->
                     if (old.uri != destUri) {
                         pcNote = if (BackupHistory.delete(context, old)) "Saved $savedName and removed the old backup ${old.name}."
@@ -171,8 +174,10 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     }
                 }
             } catch (_: CancellationException) {
+                if (autoSaved) BackupAutoSave.discard(context, destUri)
                 backupError = "Backup was cancelled."
             } catch (e: Exception) {
+                if (autoSaved) BackupAutoSave.discard(context, destUri)
                 backupError = e.message ?: "Backup failed."
             } finally {
                 pw.fill('\u0000')
@@ -181,6 +186,19 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 backupProgress = null
             }
         }
+    }
+
+    // Android 8 and 9 only: there is no shared Download folder for apps, so ask once per backup.
+    val createDocLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { destUri ->
+        if (destUri != null) runLocalBackup(destUri, autoSaved = false)
+    }
+
+    /** Saves straight into Download/NexoraOne Kit without asking where. */
+    fun saveLocal(name: String) {
+        val uri = BackupAutoSave.create(context, name)
+        if (uri != null) runLocalBackup(uri, autoSaved = true) else createDocLauncher.launch(name)
     }
 
     fun newLocalName() = "NexoraOneKit-Backup-${SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())}.nkbackup"
@@ -235,7 +253,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 askLocalReplace = previous
             } else {
                 pendingReplace = null
-                createDocLauncher.launch(newLocalName())
+                saveLocal(newLocalName())
             }
             return
         }
@@ -249,7 +267,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
         backupProgress = BackupProgress("Connecting", "Connecting to ${t.pcName}...", 0L, 0L, 0)
         scope.launch {
             try {
-                val link = PcLink(t)
+                val link = PcLink(t, bindToLan = PcNetwork.lanBinder(context))
                 val (pcName, existing) = withContext(Dispatchers.IO) { link.connect(deviceFolder) }
                 backupRunning = false
                 backupProgress = null
@@ -257,7 +275,12 @@ fun BackupScreen(modifier: Modifier = Modifier) {
             } catch (e: Exception) {
                 backupRunning = false
                 backupProgress = null
-                backupError = e.message ?: "Could not reach the PC."
+                backupError = (e.message ?: "Could not reach the PC.") + PcNetwork.vpnHint(context)
+                // A link from an old QR code never works again: drop it so the Scan button comes back.
+                if (e is PcUnreachableException && !t.viaCable) {
+                    pcTarget = null
+                    pcNote = null
+                }
             }
         }
     }
@@ -440,7 +463,8 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                     PcConnect(target = pcTarget, enabled = !backupRunning) { pcTarget = it }
                 } else {
                     Text(
-                        "Saved as a file you choose (phone storage, SD card or a cloud folder).",
+                        if (BackupAutoSave.supported) "Saved automatically in ${BackupAutoSave.LOCATION} on this phone. Copy it to a PC or cloud drive to keep it safe if the phone is lost."
+                        else "Saved as a file you choose (phone storage, SD card or a cloud folder).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -593,11 +617,12 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                             restoreError = null
                             scope.launch {
                                 try {
-                                    val link = PcLink(t)
+                                    val link = PcLink(t, bindToLan = PcNetwork.lanBinder(context))
                                     val (_, list) = withContext(Dispatchers.IO) { link.connect(deviceFolder) }
                                     pcRestoreList = link to list
                                 } catch (e: Exception) {
                                     restoreError = e.message ?: "Could not reach the PC."
+                                    if (e is PcUnreachableException && !t.viaCable) pcTarget = null
                                 } finally {
                                     pcRestoreBusy = null
                                 }
@@ -806,14 +831,14 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                 TextButton(onClick = {
                     askLocalReplace = null
                     pendingReplace = old
-                    createDocLauncher.launch(old.name)
+                    saveLocal(newLocalName())
                 }) { Text("Replace it") }
             },
             dismissButton = {
                 TextButton(onClick = {
                     askLocalReplace = null
                     pendingReplace = null
-                    createDocLauncher.launch(newLocalName())
+                    saveLocal(newLocalName())
                 }) { Text("Make new") }
             },
         )

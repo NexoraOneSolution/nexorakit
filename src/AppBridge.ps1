@@ -282,8 +282,15 @@ try {
             Complete-Batch -Results @($ok) -What 'OneDrive removal'
         }
         'apps.update' {
-            $ids = Get-ArgIds 'ids'
-            $r = Update-NexoraApps -Ids $ids -RootPath $RootDir
+            # Catalog ids, or winget ids that winget lists as updatable (re-checked in Update-NexoraApps).
+            $ids = @(Get-Arg 'ids' | Where-Object { $_ } | ForEach-Object { [string]$_ })
+            $wingetIds = @(Get-Arg 'wingetIds' | Where-Object { $_ } | ForEach-Object { [string]$_ })
+            if (($ids.Count + $wingetIds.Count) -eq 0) { throw 'Choose at least one app to update.' }
+            if (($ids.Count + $wingetIds.Count) -gt 200) { throw 'Too many items.' }
+            foreach ($i in $ids) { if ($i -notmatch '^[A-Za-z0-9._-]{1,120}$') { throw "Invalid item id '$i'." } }
+            foreach ($i in $wingetIds) { if ($i -notmatch '^[A-Za-z0-9][A-Za-z0-9._+-]{0,119}$') { throw "Invalid app id '$i'." } }
+            Send-Event -Type 'progress' -Status 'Running' -Progress 5 -Message 'Updating with winget...'
+            $r = Update-NexoraApps -Ids $ids -WingetIds $wingetIds -RootPath $RootDir
             $batchResults = @()
             $index = 0
             foreach ($item in $r.Results) {
@@ -295,8 +302,16 @@ try {
             Complete-Batch -Results $batchResults -What 'App updates'
         }
         'apps.updateAll' {
-            $r = Update-AllNexoraApps
-            Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message
+            Send-Event -Type 'progress' -Status 'Running' -Progress 3 -Message 'Checking which apps have updates...'
+            $r = Update-AllNexoraApps -RootPath $RootDir -OnProgress {
+                param($i, $total, $name)
+                Send-Event -Type 'progress' -Status 'Running' -Progress ([int][math]::Round(5 + ($i / [math]::Max(1, $total)) * 90)) -Message "Updating $name ($($i + 1) of $total)..."
+            }
+            foreach ($item in $r.Results) {
+                Send-Event -Type 'result' -Status $(if ($item.Success) { 'OK' } else { 'Failed' }) -Progress 95 -AppId $item.Id -Message $item.Message
+            }
+            if ($r.Results.Count -eq 0) { Send-Event -Type 'result' -Status 'OK' -Progress 100 -Message $r.Message }
+            else { Complete-Batch -Results @($r.Results | ForEach-Object { [bool]$_.Success }) -What 'App updates' }
         }
 
         # ================= performance =================

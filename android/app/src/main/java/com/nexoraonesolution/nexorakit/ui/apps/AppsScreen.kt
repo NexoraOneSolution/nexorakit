@@ -52,11 +52,15 @@ import com.nexoraonesolution.nexorakit.apps.AndroidAppCatalog
 import com.nexoraonesolution.nexorakit.apps.AndroidAppInstaller
 import com.nexoraonesolution.nexorakit.apps.AndroidCatalogApp
 import com.nexoraonesolution.nexorakit.apps.InstallSource
+import com.nexoraonesolution.nexorakit.apps.InstallOutcome
 import com.nexoraonesolution.nexorakit.apps.InstalledPkgInfo
+import com.nexoraonesolution.nexorakit.apps.LatestVersion
 import com.nexoraonesolution.nexorakit.apps.StoreException
 import com.nexoraonesolution.nexorakit.ui.components.rememberInstallPermissionGate
 import com.nexoraonesolution.nexorakit.ui.screens.BrandHeader
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -94,20 +98,83 @@ fun AppsScreen(modifier: Modifier = Modifier) {
 
     fun installedOf(app: AndroidCatalogApp): InstalledPkgInfo? = app.packageIds.firstNotNullOfOrNull { installedMap[it] }
 
-    fun runJob(app: AndroidCatalogApp, work: suspend ((Float?) -> Unit) -> Unit) {
+    // Newest official version per app id, filled by "Check for updates".
+    val latest = remember { mutableStateMapOf<String, LatestVersion>() }
+    var checking by remember { mutableStateOf(false) }
+    var checkedOnce by remember { mutableStateOf(false) }
+    var updatingAll by remember { mutableStateOf(false) }
+
+    /** Downloads, checks and installs one app, then waits for Android's answer. True when installed. */
+    suspend fun doJob(app: AndroidCatalogApp, work: suspend ((Float?) -> Unit) -> CompletableDeferred<InstallOutcome>): Boolean {
         jobs[app.id] = AppJob(message = "Finding the latest official version...")
+        return try {
+            val result = work { p -> jobs[app.id] = AppJob(progress = p, message = "Downloading from ${app.sourceLabel}...") }
+            jobs[app.id] = AppJob(message = "Verified. Confirm Android's prompt to finish installing.")
+            val outcome = withTimeoutOrNull(15 * 60 * 1000L) { result.await() }
+                ?: InstallOutcome(false, "No answer from Android's installer. If you closed its prompt, tap the button again.")
+            jobs[app.id] = AppJob(running = false, message = outcome.message, error = !outcome.success)
+            if (outcome.success) {
+                installedMap = withContext(Dispatchers.IO) { AndroidAppInstaller.getInstalledMap(context.packageManager) }
+            }
+            outcome.success
+        } catch (e: StoreException) {
+            jobs[app.id] = AppJob(running = false, message = e.message, error = true)
+            false
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            jobs[app.id] = AppJob(running = false, message = "Could not install: ${e.message ?: "network error"}. Check your connection and try again.", error = true)
+            false
+        }
+    }
+
+    fun runJob(app: AndroidCatalogApp, work: suspend ((Float?) -> Unit) -> CompletableDeferred<InstallOutcome>) {
+        scope.launch { doJob(app, work) }
+    }
+
+    fun updateState(app: AndroidCatalogApp): Boolean? {
+        val inst = installedOf(app) ?: return null
+        val l = latest[app.id] ?: return null
+        return AndroidAppCatalog.hasUpdate(l, inst.versionCode, inst.versionName)
+    }
+
+    fun checkUpdates() {
+        if (checking) return
+        checking = true
+        notice = null
+        scope.launch {
+            val targets = catalog.filter { it.canInstallInApp && installedOf(it) != null }
+            var failed = 0
+            for (app in targets) {
+                val v = withContext(Dispatchers.IO) { runCatching { AndroidAppInstaller.latestVersion(app) }.getOrNull() }
+                if (v != null) latest[app.id] = v else if (app.installSource != InstallSource.DIRECT) failed++
+            }
+            if (failed > 0) notice = "Could not check $failed ${if (failed == 1) "app" else "apps"} (no connection or the source is busy). Try again later."
+            checking = false
+            checkedOnce = true
+        }
+    }
+
+    fun updateAll() = installGate.run(onDenied = installDenied) {
+        val list = catalog.filter { updateState(it) == true }
+        if (list.isEmpty() || updatingAll) return@run
+        updatingAll = true
         scope.launch {
             try {
-                work { p -> jobs[app.id] = AppJob(progress = p, message = "Downloading from ${app.sourceLabel}...") }
-                jobs[app.id] = AppJob(running = false, message = "Verified. Confirm Android's prompt to finish installing.")
-            } catch (e: StoreException) {
-                jobs[app.id] = AppJob(running = false, message = e.message, error = true)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                jobs[app.id] = AppJob(running = false, message = "Could not install: ${e.message ?: "network error"}. Check your connection and try again.", error = true)
+                var ok = 0
+                for (app in list) {
+                    if (doJob(app) { progress -> withContext(Dispatchers.IO) { AndroidAppInstaller.installFromOfficialSource(context, app, progress) } }) ok++
+                }
+                notice = "Updated $ok of ${list.size} ${if (list.size == 1) "app" else "apps"}."
+            } finally {
+                updatingAll = false
             }
         }
+    }
+
+    // Check once when the Installed tab is opened.
+    LaunchedEffect(tab, installedMap.isNotEmpty()) {
+        if (tab == AppsTab.INSTALLED && installedMap.isNotEmpty() && !checkedOnce) checkUpdates()
     }
 
     val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -205,6 +272,34 @@ fun AppsScreen(modifier: Modifier = Modifier) {
 
         notice?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
 
+        if (installedCount > 0) {
+            val updatable = catalog.filter { updateState(it) == true }
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Updates", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            when {
+                                checking -> "Checking the official sources..."
+                                !checkedOnce -> "Check your installed apps against their official releases."
+                                updatable.isEmpty() -> "All your store apps are up to date."
+                                else -> "${updatable.size} ${if (updatable.size == 1) "update" else "updates"} available: " + updatable.joinToString(", ") { it.name }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (updatable.isNotEmpty()) {
+                        Button(onClick = { updateAll() }, enabled = !updatingAll && jobs.values.none { it.running }) {
+                            Text(if (updatingAll) "Updating..." else "Update all (${updatable.size})")
+                        }
+                    } else {
+                        OutlinedButton(onClick = { checkUpdates() }, enabled = !checking) { Text(if (checking) "Checking..." else "Check now") }
+                    }
+                }
+            }
+        }
+
         if (filtered.isEmpty()) {
             Text(
                 if (tab == AppsTab.INSTALLED) "None of the store's apps are installed yet." else "No apps match. Try another word or category.",
@@ -217,6 +312,8 @@ fun AppsScreen(modifier: Modifier = Modifier) {
             AppCard(
                 app = app,
                 installed = installedOf(app),
+                latest = latest[app.id],
+                hasUpdate = updateState(app),
                 job = jobs[app.id],
                 busy = jobs.values.any { it.running },
                 onInstall = { install(app) },
@@ -255,6 +352,8 @@ fun AppsScreen(modifier: Modifier = Modifier) {
 private fun AppCard(
     app: AndroidCatalogApp,
     installed: InstalledPkgInfo?,
+    latest: LatestVersion?,
+    hasUpdate: Boolean?,
     job: AppJob?,
     busy: Boolean,
     onInstall: () -> Unit,
@@ -333,14 +432,24 @@ private fun AppCard(
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (app.canInstallInApp) {
-                    Button(onClick = onInstall, enabled = !busy) {
+                    if (installed != null && hasUpdate == false) {
                         Text(
-                            when {
-                                job?.running == true -> "Working..."
-                                installed != null -> "Update"
-                                else -> "Install"
-                            },
+                            "Up to date",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.align(Alignment.CenterVertically),
                         )
+                    } else {
+                        Button(onClick = onInstall, enabled = !busy) {
+                            Text(
+                                when {
+                                    job?.running == true -> "Working..."
+                                    installed != null && hasUpdate == true && latest != null && latest.label.isNotBlank() -> "Update to ${latest.label.take(20)}"
+                                    installed != null -> "Update"
+                                    else -> "Install"
+                                },
+                            )
+                        }
                     }
                 } else {
                     Button(onClick = { onOpenUrl(app.officialApkUrl) }) { Text("Get from official site") }
