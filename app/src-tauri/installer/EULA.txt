@@ -1,0 +1,103 @@
+NexoraOne Kit - Terms of use, privacy and licence
+Published by NexoraOne Solution, Surat, Gujarat, India
+Last updated: 7 December 2026
+
+Please read this before installing. By installing or using NexoraOne Kit you
+accept these terms and the privacy policy below.
+
+Full, current versions:
+  Terms of use:   https://nexorakit.nexoraonesolution.com/terms.html
+  Privacy policy: https://nexorakit.nexoraonesolution.com/privacy.html
+
+------------------------------------------------------------------------------
+1. TERMS OF USE (SUMMARY)
+------------------------------------------------------------------------------
+
+1.1 The software. NexoraOne Kit for desktop and Android is free and open
+source, published by NexoraOne Solution under the MIT License (section 3).
+Third-party components keep their own licences (THIRD_PARTY_LICENSES.md).
+
+1.2 Official downloads. Get NexoraOne Kit only from
+https://nexorakit.nexoraonesolution.com or the official GitHub releases of
+NexoraOneSolution/nexorakit. Copies from anywhere else may be modified.
+
+1.3 Use it responsibly.
+  - Use it only on computers and phones you own or are authorised to manage.
+  - Read what an action does before you run it. Some actions change system
+    settings, remove apps or erase a USB drive. Many changes can be undone,
+    but not all. Back up important data before major changes.
+  - Apps you install through NexoraOne Kit come from their own developers
+    under their own licences and terms.
+
+1.4 What NexoraOne Kit will never do. It never includes or downloads
+activation cracks, licence-bypass tools, modified ("modded") apps or software
+from unofficial mirrors. It only shows activation status and accepts your own
+genuine product key.
+
+1.5 No warranty. The software is provided "as is", without warranty of any
+kind, as stated in the MIT License.
+
+1.6 Limitation of liability. To the extent allowed by law, NexoraOne Solution
+is not liable for any loss of data, profit or business, or any indirect or
+consequential damage, arising from using or being unable to use the free
+software. Nothing here limits liability that cannot be limited by law.
+
+1.7 Paid services. Business services from NexoraOne Solution (IT setup and
+support, websites, business email, cloud, business software, custom presets,
+branded builds, remote management, support plans) are covered by a separate
+written agreement or quote.
+
+1.8 Trademarks. "NexoraOne", "NexoraOne Kit" and the NexoraOne logo are names
+and marks of NexoraOne Solution. The MIT License covers the code, not the name
+or logo: a modified version must use a different name.
+
+1.9 Law. These terms are governed by the laws of India, and the courts of
+Surat, Gujarat have jurisdiction, without affecting rights you have under the
+laws of your own country.
+
+------------------------------------------------------------------------------
+2. PRIVACY (SUMMARY)
+------------------------------------------------------------------------------
+
+  - No ads, no analytics, no tracking and no user account.
+  - What NexoraOne Kit reads on your PC or phone (hardware, apps, settings,
+    reports) stays on your device. Nothing is uploaded.
+  - The app contacts the internet only to do what you ask or to stay safe:
+    checking for NexoraOne Kit updates (GitHub), and downloading apps,
+    drivers or files from their official sources.
+  - Phone backups to a PC travel only over your own Wi-Fi or USB cable,
+    encrypted with your password before they leave the phone.
+  - Reports and backups are saved only where you can see them on your
+    device. You can delete them at any time.
+  - Optional remote management is off by default. It starts only if an
+    administrator (for example your company's IT team) enrols the computer.
+  - Questions or requests about your data: info@nexoraonesolution.com
+
+------------------------------------------------------------------------------
+3. LICENCE (MIT)
+------------------------------------------------------------------------------
+
+Copyright (c) 2026 NexoraOne Solution
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+NexoraOne Solution - All your tech needs in one place.
+IT setup and support, websites, business email, cloud and business software.
+https://nexoraonesolution.com | info@nexoraonesolution.com | +91 73836 15778

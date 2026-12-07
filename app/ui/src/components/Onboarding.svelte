@@ -3,6 +3,8 @@
   import AppPicker from './AppPicker.svelte';
   import { catalog } from '../lib/catalog.svelte';
   import { settings } from '../lib/settings.svelte';
+  import { openExternal } from '../lib/tauri';
+  import { LEGAL } from '../lib/company';
 
   let { open = $bindable(false), osLabel, onInstall }: { open?: boolean; osLabel: string; onInstall: (ids: string[]) => void } = $props();
 
@@ -69,6 +71,8 @@
               <span><Icon name="shield" size={16} /> Official sources only</span>
               <span><Icon name="package" size={16} /> {catalog.apps.length} free apps</span>
             </div>
+            <p class="muted small consent">By continuing you accept the <button class="link small" onclick={() => openExternal(LEGAL.terms)}>Terms of use</button>
+              and the <button class="link small" onclick={() => openExternal(LEGAL.privacy)}>Privacy policy</button>. No ads, no tracking, no account.</p>
           </div>
         {:else if step === 1}
           <h2 id="ob-title">What do you use this PC for?</h2>
@@ -118,6 +122,7 @@
 {/if}
 
 <style>
+  .consent { margin-top: 14px; }
   .overlay { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(8px); animation: fade var(--t-med) ease; padding: 24px; }
   .wizard { width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--surface-elevated); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); overflow: hidden; animation: pop var(--t-slow) cubic-bezier(.2,.9,.3,1); transition: width var(--t-slow) ease; }
   .wizard.wide { width: min(1080px, 100%); height: 100%; }
