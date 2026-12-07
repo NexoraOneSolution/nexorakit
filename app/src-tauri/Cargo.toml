@@ -25,6 +25,8 @@ sysinfo = { version = "0.40", default-features = false, features = ["component",
 starship-battery = "0.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+dns-lookup = "2"
 sha2 = "0.10"
 getrandom = "0.2"
 

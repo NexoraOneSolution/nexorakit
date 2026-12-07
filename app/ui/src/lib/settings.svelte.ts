@@ -14,13 +14,15 @@ interface Persisted {
   lastTask?: { label: string; result: string; at: string };
   /** Folder for PC backups; empty means the default (user folder / NexoraOne Kit Backups). */
   backupFolder?: string;
+  /** Optional add-ons the user installed (they ship inside the signed app; installing turns them on). */
+  addons?: string[];
 }
 
 const KEY = 'nexorakit.settings.v1';
 const defaults: Persisted = { theme: 'system', autoUpdate: true, onboarded: false, selection: [], startPage: 'home', hiddenPages: [] };
 
 /** Pages that can never be switched off (otherwise the user could lock themselves out). */
-export const ALWAYS_ON: PageId[] = ['home', 'settings', 'about'];
+export const ALWAYS_ON: PageId[] = ['home', 'settings', 'about', 'addons'];
 
 function load(): Persisted {
   try {
@@ -64,6 +66,15 @@ class SettingsStore {
 
   get backupFolder() { return this.#data.backupFolder ?? ''; }
   set backupFolder(v: string) { this.#data.backupFolder = v; this.#save(); }
+
+  get addons() { return this.#data.addons ?? []; }
+  hasAddon(id: string) { return (this.#data.addons ?? []).includes(id); }
+  setAddon(id: string, installed: boolean) {
+    const set = new Set(this.#data.addons ?? []);
+    if (installed) set.add(id); else set.delete(id);
+    this.#data.addons = [...set];
+    this.#save();
+  }
 
   #save() {
     try { localStorage.setItem(KEY, JSON.stringify(this.#data)); } catch { /* storage full / disabled */ }

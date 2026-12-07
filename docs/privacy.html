@@ -61,6 +61,7 @@
       <li><strong>Installing apps.</strong> When you install or update an app, it is downloaded from that app's official source (winget, Homebrew, your Linux package manager, or the developer's own website). Those services see a normal download request.</li>
       <li><strong>Backups</strong> (Wi-Fi profiles, drivers, PC profile, files) are saved on this computer in one backup folder, by default <code>NexoraOne Kit Backups</code> in your user folder; you can change it on the Backup page. Wi-Fi backups are encrypted with a password you set. If the folder already has a backup, the app asks whether to replace it or keep both; an old backup is deleted only after the new one finished.</li>
       <li><strong>Removing apps from an Android phone.</strong> If you use Debloat &gt; Android phone, the app talks to the phone only over the USB cable through Android's adb tool, and keeps a list of removed apps in <code>Documents\NexoraOne Kit\Phone debloat</code> so you can restore them. Nothing goes over the internet.</li>
+      <li><strong>Network tools add-on.</strong> Off until you install it from Add-ons. The IP scanner, port check and Wake-on-LAN only reach addresses on your local network, and scan exports are saved in <code>Documents\NexoraOne Kit\Network scans</code>. The speed test and public-IP check send test traffic to Cloudflare's public speed-test service (speed.cloudflare.com), which sees your public IP address like any website does. No scan results are sent anywhere.</li>
       <li><strong>Phone backups to this PC.</strong> When you click "Connect a phone", the app listens on your local network, or on a USB cable through Android's adb tool, until you stop it or 30 minutes pass without a phone. The QR code holds a one-time key; only a phone that scanned it can talk to the PC. Phone backups arrive already encrypted with the password set on the phone, and are saved in <code>Documents\NexoraOne Kit\Phone backups</code>. Nothing goes over the internet.</li>
     </ul>
 
@@ -118,7 +119,7 @@
     <p>We do not share your data with anyone for marketing. The services below receive requests only when you use the matching feature, under their own privacy policies:</p>
     <ul>
       <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>: downloads, update checks, this website.</li>
-      <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>: website delivery, the contact form and Turnstile.</li>
+      <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>: website delivery, the contact form and Turnstile, and the optional speed test.</li>
       <li>App sources you choose to install from (winget/Microsoft, Homebrew, Linux distributions, F-Droid, Google Play, app developers).</li>
     </ul>
 
