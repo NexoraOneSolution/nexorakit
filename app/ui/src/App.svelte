@@ -21,6 +21,8 @@
   import Settings from './pages/Settings.svelte';
   import About from './pages/About.svelte';
   import Dashboard from './pages/Dashboard.svelte';
+  import Addons from './pages/Addons.svelte';
+  import Network from './pages/Network.svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { inTauri } from './lib/tauri';
   import { getPlatformInfo } from './lib/tauri';
@@ -40,7 +42,7 @@
   const versionLabel = $derived(/^\d/.test(platform.version) ? `v${platform.version}` : platform.version || '');
   const osLabel = $derived(({ windows: 'Windows', macos: 'macOS', linux: 'Linux' } as Record<string, string>)[platform.os] ?? platform.os);
 
-  type NavItem = { id: PageId; label: string; icon: string; windowsOnly?: boolean; group?: string };
+  type NavItem = { id: PageId; label: string; icon: string; windowsOnly?: boolean; group?: string; addon?: string };
   const allNav: NavItem[] = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'dashboard', label: 'Dashboard', icon: 'monitor' },
@@ -54,11 +56,13 @@
     { id: 'drivers', label: 'Drivers', icon: 'cpu', windowsOnly: true, group: 'Tools' },
     { id: 'system', label: 'System details', icon: 'monitor', windowsOnly: true, group: 'Tools' },
     { id: 'usb', label: 'USB maker', icon: 'download', windowsOnly: true, group: 'Tools' },
-    { id: 'licensing', label: 'Licensing', icon: 'lock', windowsOnly: true, group: 'Tools' }
+    { id: 'licensing', label: 'Licensing', icon: 'lock', windowsOnly: true, group: 'Tools' },
+    { id: 'network', label: 'Network tools', icon: 'globe', group: 'Tools', addon: 'network' }
   ];
-  const available = $derived(allNav.filter((n) => !n.windowsOnly || platform.os === 'windows'));
+  const available = $derived(allNav.filter((n) => (!n.windowsOnly || platform.os === 'windows') && (!n.addon || settings.hasAddon(n.addon))));
   const nav = $derived(available.filter((n) => !settings.isHidden(n.id)));
   const navBottom: { id: PageId; label: string; icon: string }[] = [
+    { id: 'addons', label: 'Add-ons', icon: 'package' },
     { id: 'settings', label: 'Settings', icon: 'settings' },
     { id: 'about', label: 'About', icon: 'info' }
   ];
@@ -202,6 +206,10 @@
             <Usb />
           {:else if page === 'licensing'}
             <Licensing />
+          {:else if page === 'network'}
+            <Network />
+          {:else if page === 'addons'}
+            <Addons go={(p) => (page = p)} />
           {:else if page === 'settings'}
             <Settings openWizard={() => (wizardOpen = true)} pages={available.filter((n) => n.id !== 'home')} />
           {:else}

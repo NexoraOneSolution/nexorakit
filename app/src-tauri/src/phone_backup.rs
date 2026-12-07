@@ -600,7 +600,7 @@ fn serve(session: Arc<Session>, listener: TcpListener) {
 /// The PC's address on the local network (no packet is sent; this only asks the OS for a route).
 /// This PC's local IPv4 addresses, comma-separated, home-network ranges first (192.168, 172.16-31,
 /// then 10.x). Tailscale/CGNAT (100.64/10), loopback and link-local addresses are left out.
-fn lan_ip() -> Option<String> {
+pub(crate) fn lan_ip() -> Option<String> {
     let mut ips: Vec<std::net::Ipv4Addr> = Vec::new();
     for target in ["192.168.255.255:1", "172.31.255.255:1", "10.255.255.255:1", "8.8.8.8:80"] {
         let found = UdpSocket::bind("0.0.0.0:0")
@@ -617,7 +617,7 @@ fn lan_ip() -> Option<String> {
     (!ips.is_empty()).then(|| ips.iter().map(|ip| ip.to_string()).collect::<Vec<_>>().join(","))
 }
 
-fn is_lan_v4(ip: std::net::Ipv4Addr) -> bool {
+pub(crate) fn is_lan_v4(ip: std::net::Ipv4Addr) -> bool {
     let o = ip.octets();
     ip.is_private() && !ip.is_loopback() && !ip.is_link_local() && !(o[0] == 100 && (64..128).contains(&o[1]))
 }

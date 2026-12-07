@@ -69,7 +69,7 @@ export interface TweakItem {
 
 export type PageId =
   | 'home' | 'dashboard' | 'install' | 'updates' | 'health' | 'debloat' | 'performance'
-  | 'maintenance' | 'backup' | 'drivers' | 'system' | 'usb' | 'licensing' | 'settings' | 'about';
+  | 'maintenance' | 'backup' | 'drivers' | 'system' | 'usb' | 'licensing' | 'settings' | 'about' | 'addons' | 'network';
 
 export type ItemState = 'queued' | 'working' | 'done' | 'skipped' | 'failed';
 

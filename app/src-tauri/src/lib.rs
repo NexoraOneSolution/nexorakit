@@ -1,6 +1,7 @@
 mod engine;
 mod existing_backups;
 mod integrity;
+mod network;
 mod phone_backup;
 mod phone_debloat;
 mod sysmon;
@@ -74,7 +75,16 @@ pub fn run() {
             phone_debloat::phone_debloat_remove,
             phone_debloat::phone_debloat_restore,
             existing_backups::find_existing_backups,
-            existing_backups::remove_old_backup
+            existing_backups::remove_old_backup,
+            network::net_overview,
+            network::net_scan,
+            network::net_ports,
+            network::net_wake,
+            network::net_lookup,
+            network::net_ping,
+            network::net_public,
+            network::net_speed,
+            network::net_save_report
         ])
         .run(tauri::generate_context!())
         .expect("error while running NexoraKit");
