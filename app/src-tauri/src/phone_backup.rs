@@ -821,7 +821,7 @@ mod tests {
         assert!(!is_lan_v4(Ipv4Addr::new(127, 0, 0, 1)));
         assert!(!is_lan_v4(Ipv4Addr::new(169, 254, 3, 4)));
         assert!(!is_lan_v4(Ipv4Addr::new(8, 8, 8, 8)));
-        let mut v = vec![Ipv4Addr::new(10, 10, 8, 5), Ipv4Addr::new(192, 168, 1, 18)];
+        let mut v = [Ipv4Addr::new(10, 10, 8, 5), Ipv4Addr::new(192, 168, 1, 18)];
         v.sort_by_key(|ip| lan_rank(*ip));
         assert_eq!(v[0], Ipv4Addr::new(192, 168, 1, 18));
     }
