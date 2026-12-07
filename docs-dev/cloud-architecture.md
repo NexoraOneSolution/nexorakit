@@ -21,20 +21,50 @@ running NexoraOne Kit: health, alerts, inventory, a fixed list of remote actions
   user being able to see that the device is managed.
 - Storing phone backups in the cloud (backups stay on the user's own devices; see the phone-to-PC backup).
 
-## 2. Decisions for the owner
+## 2. Owner decisions (answered 7 December 2026)
 
-Each has a recommendation; reply on #119 with "OK" or a change.
-
-| # | Decision | Recommendation |
+| # | Decision | Owner's answer |
 |---|---|---|
-| D1 | Hosting | Cloudflare (Workers, D1, Durable Objects, R2) in the same account as the website, under `cloud.nexoraonesolution.com`. |
-| D2 | Email for sign-in links and alerts | A transactional email service with Indian delivery and DKIM on our domain (for example Amazon SES, Postmark or Resend). Owner picks and creates the account; the key goes only into Cloudflare secrets. |
-| D3 | Sign-in methods | Email one-time link plus passkeys at launch. "Sign in with Google" later if customers ask. |
-| D4 | Billing provider | Decide later (#125). Razorpay suits Indian customers; Stripe suits international. The design keeps billing outside the core. |
-| D5 | Data location | Store data in Cloudflare's Asia-Pacific location hint and say so in the privacy policy. Revisit if a customer needs India-only storage. |
-| D6 | Can a device user leave management? | Personal plan: yes, from the app at any time. Business plan: only an admin can release a company device, but the app always shows "Managed by <organisation>" and lists what the organisation can do. |
-| D7 | Retention | Health history 90 days, audit log 1 year, deleted organisations erased after 30 days. |
-| D8 | Free plan limit | Up to 3 devices per account, as proposed in #125. |
+| D1 | Hosting | **Our own VPS** (not Cloudflare). Cloudflare stays in front only as DNS/proxy and DDoS shield. |
+| D2 | Email for sign-in, resets and alerts | **Our own mail server** (SMTP with SPF, DKIM and DMARC on nexoraonesolution.com). |
+| D3 | Sign-in | **Email or username plus password.** Passwords hashed with Argon2id; optional TOTP two-step verification (required for admins); lockout and rate limits; password reset by email. |
+| D4 | Billing | **Our own self-hosted billing system, connected later.** Plans, trials and device limits are modelled in the database now; the biller will plug in through a signed webhook. |
+| D5 | Data | **Our own database server.** PostgreSQL (we also run MySQL; PostgreSQL is chosen for row-level security and JSONB). Stored on our VPS. |
+| D6 | Leaving management | **Only the account admin** can add or remove devices. Admins can **assign roles** to users (see 2.2). The device always shows "Managed by <organisation>" and what the organisation can do. |
+| D7 | Retention | **Chosen by each customer, minimum 1 year.** The admin sets health-history and audit-log retention (1, 2, 3 or 5 years); deleted organisations are erased 30 days after deletion. |
+| D8 | Plans | **No free plan.** A **14-day trial limited to 3 devices**, then a paid plan. |
+
+### 2.1 What changes in the design
+
+Where later sections mention Cloudflare services, read them as:
+
+| Earlier text | Now |
+|---|---|
+| Workers (API) | **API service** on our VPS (container behind a reverse proxy with TLS) |
+| D1 (SQL) | **PostgreSQL** on our database server, one schema, row-level security per organisation |
+| Durable Objects (live connections) | **WebSocket hub** inside the API service (Redis pub/sub if we run more than one instance) |
+| R2 (files, reports) | **Object storage on the VPS** (S3-compatible, for example MinIO) with encrypted backups |
+| Cloudflare secrets | Secrets in the server's secret store / environment, never in the repository |
+| Email service API | **Our SMTP server** (submission port with authentication) |
+
+Unchanged: devices still hold their own ECDSA P-256 key, only allow-listed actions run, every action is signed by the cloud and written to the audit log, and managed updates decide only *when*, never *what*.
+
+### 2.2 Roles (D6)
+
+| Role | Can |
+|---|---|
+| Owner | Everything, including billing, deleting the organisation and transferring ownership. One per organisation. |
+| Admin | Add and remove devices and users, assign roles, run any allow-listed action, set retention. |
+| Technician | See devices and run low- and medium-risk actions on the device groups they are given. |
+| Viewer | See devices, health and reports. No actions. |
+
+Custom roles (pick permissions one by one) can follow later. Every role change is in the audit log.
+
+### 2.3 Plans (D4, D8)
+
+- Trial: 14 days, up to 3 devices, all features. After it ends, devices stay listed read-only until a plan is chosen.
+- Paid plans: device-count tiers (names and prices set by the owner in #125).
+- The database keeps `plans`, `subscriptions` and `invoices_ref` tables now; the self-hosted biller updates them through a signed webhook later.
 
 ## 3. Overview
 
