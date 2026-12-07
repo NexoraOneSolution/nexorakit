@@ -102,3 +102,11 @@ class MonitorStore {
 }
 
 export const monitor = new MonitorStore();
+
+/** Opens or closes the mini monitor, at the spot the user last dragged it to. Returns true when open. */
+export async function toggleMiniMonitor(): Promise<boolean> {
+  let pos: { x?: number; y?: number } = {};
+  try { pos = JSON.parse(localStorage.getItem('nk.mm.pos') ?? '{}'); } catch { /* ignore */ }
+  const ok = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
+  return invoke<boolean>('toggle_mini_monitor', { x: ok(pos.x), y: ok(pos.y) });
+}
