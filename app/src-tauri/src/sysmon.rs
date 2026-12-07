@@ -241,14 +241,17 @@ fn read_battery() -> BatteryInfo {
 pub const MONITOR_LABEL: &str = "monitor";
 
 /// Opens or closes the always-on-top mini monitor. Returns true when it is now open.
+/// `x`/`y` (physical pixels) put it back where the user last dragged it, if that spot is on a screen.
 #[tauri::command]
-pub fn toggle_mini_monitor(app: AppHandle) -> Result<bool, String> {
+pub fn toggle_mini_monitor(app: AppHandle, x: Option<i32>, y: Option<i32>) -> Result<bool, String> {
     if let Some(w) = app.get_webview_window(MONITOR_LABEL) {
-        w.close().map_err(|e| e.to_string())?;
+        w.destroy().map_err(|e| e.to_string())?;
         return Ok(false);
     }
     let (w, h) = (236.0, 178.0);
-    let mut builder = WebviewWindowBuilder::new(&app, MONITOR_LABEL, WebviewUrl::App("index.html?view=monitor".into()))
+    // The window is told apart by its label (see main.ts); a query string in an app URL is not
+    // reliable in installed builds.
+    let mut builder = WebviewWindowBuilder::new(&app, MONITOR_LABEL, WebviewUrl::App("index.html".into()))
         .title("NexoraOne Kit monitor")
         .inner_size(w, h)
         .resizable(false)
@@ -262,8 +265,26 @@ pub fn toggle_mini_monitor(app: AppHandle) -> Result<bool, String> {
         let x = (size.width as f64 / scale) - w - 16.0;
         builder = builder.position(x.max(0.0), 48.0);
     }
-    builder.build().map_err(|e| e.to_string())?;
+    let win = builder.build().map_err(|e| e.to_string())?;
+    if let (Some(x), Some(y)) = (x, y) {
+        let on_screen = app.available_monitors().unwrap_or_default().iter().any(|m| {
+            let (p, s) = (m.position(), m.size());
+            x >= p.x && y >= p.y && x < p.x + s.width as i32 - 40 && y < p.y + s.height as i32 - 40
+        });
+        if on_screen {
+            let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+        }
+    }
     Ok(true)
+}
+
+/// Closes the mini monitor (from its own × button, Esc or right-click).
+#[tauri::command]
+pub fn close_mini_monitor(app: AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(MONITOR_LABEL) {
+        w.destroy().map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[tauri::command]

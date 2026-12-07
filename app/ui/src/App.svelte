@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { toggleMiniMonitor } from './lib/monitor.svelte';
   import { onMount } from 'svelte';
   import Icon from './components/Icon.svelte';
   import TaskPanel from './components/TaskPanel.svelte';
@@ -88,7 +89,7 @@
 
   async function toggleMini() {
     if (!inTauri) { toasts.push('info', 'The mini monitor opens in the desktop app'); return; }
-    const open = await invoke<boolean>('toggle_mini_monitor');
+    const open = await toggleMiniMonitor();
     toasts.push('info', open ? 'Mini monitor on' : 'Mini monitor off', undefined, 1500);
   }
 

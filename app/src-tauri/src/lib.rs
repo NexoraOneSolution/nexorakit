@@ -64,6 +64,7 @@ pub fn run() {
             sysmon::system_snapshot,
             sysmon::battery_info,
             sysmon::toggle_mini_monitor,
+            sysmon::close_mini_monitor,
             sysmon::is_mini_monitor_open,
             phone_backup::phone_backup_start,
             phone_backup::phone_backup_status,
