@@ -125,7 +125,7 @@
         </div>
       {/if}
       <div class="steps">
-        <p class="small ready">Ready on {status.wifiIp ?? 'USB cable only'}{status.wifiIp ? `, port ${status.port}` : ''}.</p>
+        <p class="small ready">Ready on {status.wifiIp?.split(',').join(', ') ?? 'USB cable only'}{status.wifiIp ? `, port ${status.port}` : ''}.</p>
         <p class="small"><b>Wi-Fi:</b> on the phone open NexoraOne Kit › Backup › <i>My PC</i> › <i>Scan the QR code</i>. Phone and PC must be on the same network.
           {#if !qr}<span class="bad">This PC has no network address right now; use the USB cable.</span>{/if}</p>
         <p class="small"><b>USB cable:</b> plug the phone in with USB debugging on, then:</p>

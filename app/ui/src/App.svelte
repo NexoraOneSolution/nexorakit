@@ -68,7 +68,8 @@
     if (!apps.length) return;
     engine.start('install-apps', apps.map((a) => a.id).join(','), `Installing ${apps.length} ${apps.length === 1 ? 'app' : 'apps'}`, apps);
   }
-  const updateAll = () => engine.start('update-all', null, 'Updating all apps');
+  // One app at a time, so an app that is open or fails does not stop the rest (see Update-AllNexoraApps).
+  const updateAll = () => engine.startTool('apps.updateAll', {}, 'Updating all apps');
   const cleanup = () => engine.start('cleanup', null, 'Freeing up space');
 
   const commands = $derived<PaletteCommand[]>([
