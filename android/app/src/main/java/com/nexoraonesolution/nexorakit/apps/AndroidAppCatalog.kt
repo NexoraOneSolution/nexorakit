@@ -50,6 +50,11 @@ data class AndroidCatalogApp(
 
 enum class InstallSource { GITHUB, FDROID, DIRECT, PAGE }
 
+/** The newest official release of an app, as its source reports it. */
+data class LatestVersion(val versionCode: Long?, val versionName: String?) {
+    val label: String get() = versionName?.removePrefix("v")?.takeIf { it.isNotBlank() } ?: versionCode?.toString() ?: ""
+}
+
 /** Outcome of checking a downloaded APK before it is handed to Android's installer. */
 enum class ApkVerdict { OK, WRONG_PACKAGE, WRONG_SIGNER, SIGNER_DIFFERS_FROM_INSTALLED, ALREADY_NEWER, SAME_VERSION }
 
@@ -181,6 +186,27 @@ object AndroidAppCatalog {
         }
         return ApkVerdict.OK
     }
+
+    /**
+     * True when [latest] is a newer version name than [installed], comparing the number groups in
+     * order ("v1.2.10" is newer than "1.2.9"). null when either has no numbers to compare.
+     */
+    fun isNewerVersionName(latest: String, installed: String): Boolean? {
+        val a = Regex("[0-9]+").findAll(latest).mapNotNull { it.value.take(9).toLongOrNull() }.toList()
+        val b = Regex("[0-9]+").findAll(installed).mapNotNull { it.value.take(9).toLongOrNull() }.toList()
+        if (a.isEmpty() || b.isEmpty()) return null
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0L }
+            val y = b.getOrElse(i) { 0L }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    /** Whether [latest] is newer than what is installed; null when the store cannot tell. */
+    fun hasUpdate(latest: LatestVersion, installedVersionCode: Long, installedVersionName: String): Boolean? =
+        latest.versionCode?.let { it > installedVersionCode }
+            ?: latest.versionName?.let { isNewerVersionName(it, installedVersionName) }
 
     fun isDirectApkUrl(url: String): Boolean =
         url.startsWith("https://", ignoreCase = true) &&

@@ -36,8 +36,8 @@
   }
 
   function updateOne(app: AppUpdate) {
-    if (!app.catalogId) return;
-    engine.startTool('apps.update', { ids: [app.catalogId] }, `Updating ${app.name}`);
+    if (app.catalogId) engine.startTool('apps.update', { ids: [app.catalogId] }, `Updating ${app.name}`);
+    else if (app.wingetId) engine.startTool('apps.update', { wingetIds: [app.wingetId] }, `Updating ${app.name}`);
   }
   function toggleInList(id: string) {
     selected = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
@@ -89,7 +89,7 @@
         <article class="app-row">
           <AppIcon app={iconFor(app)} />
           <div class="app-meta"><b>{app.name}</b><span class="muted small">{app.version || 'Unknown'} → {app.availableVersion || 'Update available'} · {app.source}</span></div>
-          {#if app.catalogId}<button class="btn sm" disabled={engine.running} onclick={() => updateOne(app)}>Update</button>{:else}<span class="muted small" title="Per-app updates are available for apps in the NexoraOne catalog">Update all</span>{/if}
+          {#if app.catalogId || app.wingetId}<button class="btn sm" disabled={engine.running} onclick={() => updateOne(app)}>Update</button>{/if}
         </article>
       {/each}
     </div>{/if}

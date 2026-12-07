@@ -55,6 +55,25 @@ Describe 'AppBridge (desktop app -> engine)' {
         $r.Last.message | Should Match 'Invalid item id'
     }
 
+    It 'rejects malformed winget ids and ids winget does not list as updatable' {
+        $bad = Invoke-Bridge -Tool 'apps.update' -ArgsJson '{"wingetIds":["Foo.Bar & calc"]}'
+        $bad.Last.type | Should Be 'error'
+        $bad.Last.message | Should Match 'Invalid app id'
+        if (Get-Command winget.exe -ErrorAction SilentlyContinue) {
+            $r = Invoke-Bridge -Tool 'apps.update' -ArgsJson '{"wingetIds":["Nexora.NotARealPackage"]}'
+            $r.Last.type | Should Be 'error'
+            $r.Last.message | Should Match 'has no update listed'
+        }
+    }
+
+    It 'explains winget results in plain words' {
+        Import-Module (Join-Path $root 'src\modules\AppStore.psm1') -Force
+        Get-WingetUpgradeMessage -Name 'Zoom' -ExitCode 0 | Should Be 'Updated Zoom.'
+        Get-WingetUpgradeMessage -Name 'Zoom' -ExitCode -1978335189 | Should Match 'already up to date'
+        Get-WingetUpgradeMessage -Name 'Zoom' -ExitCode -1978334975 | Should Match 'Close it'
+        Get-WingetUpgradeMessage -Name 'Zoom' -ExitCode 5 | Should Match 'exit code 5'
+    }
+
     It 'rejects malformed Windows Update driver ids before changing the system' {
         $r = Invoke-Bridge -Tool 'drivers.installUpdates' -ArgsJson '{"ids":["{GUID}; Start-Process calc"]}'
         $r.Last.type | Should Be 'error'
