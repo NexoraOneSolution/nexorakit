@@ -33,6 +33,7 @@ import com.nexoraonesolution.nexorakit.pcbackup.PcBackupFile
 import com.nexoraonesolution.nexorakit.pcbackup.PcBackupNames
 import com.nexoraonesolution.nexorakit.pcbackup.PcLink
 import com.nexoraonesolution.nexorakit.pcbackup.PcLinkInbox
+import com.nexoraonesolution.nexorakit.pcbackup.PcNetwork
 import com.nexoraonesolution.nexorakit.pcbackup.PcSaveMode
 import com.nexoraonesolution.nexorakit.pcbackup.PcTarget
 import com.nexoraonesolution.nexorakit.pcbackup.PcUnreachableException
@@ -266,7 +267,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
         backupProgress = BackupProgress("Connecting", "Connecting to ${t.pcName}...", 0L, 0L, 0)
         scope.launch {
             try {
-                val link = PcLink(t)
+                val link = PcLink(t, bindToLan = PcNetwork.lanBinder(context))
                 val (pcName, existing) = withContext(Dispatchers.IO) { link.connect(deviceFolder) }
                 backupRunning = false
                 backupProgress = null
@@ -274,7 +275,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
             } catch (e: Exception) {
                 backupRunning = false
                 backupProgress = null
-                backupError = e.message ?: "Could not reach the PC."
+                backupError = (e.message ?: "Could not reach the PC.") + PcNetwork.vpnHint(context)
                 // A link from an old QR code never works again: drop it so the Scan button comes back.
                 if (e is PcUnreachableException && !t.viaCable) {
                     pcTarget = null
@@ -616,7 +617,7 @@ fun BackupScreen(modifier: Modifier = Modifier) {
                             restoreError = null
                             scope.launch {
                                 try {
-                                    val link = PcLink(t)
+                                    val link = PcLink(t, bindToLan = PcNetwork.lanBinder(context))
                                     val (_, list) = withContext(Dispatchers.IO) { link.connect(deviceFolder) }
                                     pcRestoreList = link to list
                                 } catch (e: Exception) {

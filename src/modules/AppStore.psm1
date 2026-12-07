@@ -106,41 +106,86 @@ function Get-NexoraAppUpdates {
     })
 }
 
-function Update-NexoraApps {
-    [CmdletBinding()]
-    param([Parameter(Mandatory = $true)][string[]]$Ids, [Parameter(Mandatory = $true)][string]$RootPath)
+# winget exit codes that are not a failure for "update this app": nothing newer applies.
+$script:WingetNoUpdateCodes = @(-1978335189)   # 0x8A15002B UPDATE_NOT_APPLICABLE
 
-    $catalog = Get-Content -LiteralPath (Join-Path $RootPath 'catalog\apps.json') -Raw | ConvertFrom-Json
-    $known = @{}
-    foreach ($app in $catalog) { if ($app.winget) { $known[[string]$app.id] = [string]$app.winget } }
-    foreach ($id in $Ids) {
-        if (-not $known.ContainsKey($id)) { throw "App '$id' is not in the approved catalog." }
+function Get-WingetUpgradeMessage {
+    [CmdletBinding()]
+    param([string]$Name, [int]$ExitCode)
+    switch ($ExitCode) {
+        0 { return "Updated $Name." }
+        { $script:WingetNoUpdateCodes -contains $_ } { return "$Name is already up to date." }
+        -1978334975 { return "$Name is open. Close it and try again." }   # 0x8A150101 INSTALL_PACKAGE_IN_USE
+        default { return "Could not update $Name (winget exit code $ExitCode). If the app is open, close it and try again." }
     }
+}
+
+function Invoke-WingetUpgradeOne {
+    [CmdletBinding()]
+    param([Parameter(Mandatory = $true)][string]$WingetId, [string]$Name = $WingetId, [string]$ResultId = $WingetId)
+    try {
+        $r = Invoke-NativeTool winget.exe @('upgrade', '--id', $WingetId, '--exact', '--include-unknown', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+        $ok = ($r.ExitCode -eq 0) -or ($script:WingetNoUpdateCodes -contains $r.ExitCode)
+        return [PSCustomObject]@{ Id = $ResultId; Name = $Name; Success = $ok; Message = (Get-WingetUpgradeMessage -Name $Name -ExitCode $r.ExitCode) }
+    } catch {
+        return [PSCustomObject]@{ Id = $ResultId; Name = $Name; Success = $false; Message = "Could not update ${Name}: $($_.Exception.Message)" }
+    }
+}
+
+function Update-NexoraApps {
+    <#
+    .SYNOPSIS
+        Updates apps one by one. -Ids are catalog ids; -WingetIds are ids that winget itself lists as
+        having an update right now (checked again here, so nothing else can be passed through).
+    #>
+    [CmdletBinding()]
+    param([string[]]$Ids = @(), [string[]]$WingetIds = @(), [Parameter(Mandatory = $true)][string]$RootPath)
+
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw 'Windows Package Manager (winget) is not available.' }
-    $results = @()
-    foreach ($id in $Ids) {
-        try {
-            $r = Invoke-NativeTool winget.exe @('upgrade', '--id', $known[$id], '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
-            if ($r.ExitCode -eq 0) {
-                $results += [PSCustomObject]@{ Id = $id; Success = $true; Message = "Updated $id." }
-            } else {
-                $results += [PSCustomObject]@{ Id = $id; Success = $false; Message = "Could not update $id (winget exit code $($r.ExitCode))." }
-            }
-        } catch {
-            $results += [PSCustomObject]@{ Id = $id; Success = $false; Message = "Could not update ${id}: $($_.Exception.Message)" }
+    $targets = @()
+    if ($Ids.Count) {
+        $catalog = Get-Content -LiteralPath (Join-Path $RootPath 'catalog\apps.json') -Raw | ConvertFrom-Json
+        $known = @{}
+        foreach ($app in $catalog) { if ($app.winget) { $known[[string]$app.id] = $app } }
+        foreach ($id in $Ids) {
+            if (-not $known.ContainsKey($id)) { throw "App '$id' is not in the approved catalog." }
+            $targets += [PSCustomObject]@{ WingetId = [string]$known[$id].winget; Name = [string]$known[$id].name; ResultId = $id }
         }
     }
+    if ($WingetIds.Count) {
+        $available = @{}
+        foreach ($u in @(Get-NexoraAppUpdates -RootPath $RootPath)) { $available[[string]$u.wingetId] = $u }
+        foreach ($wid in $WingetIds) {
+            if (-not $available.ContainsKey($wid)) { throw "'$wid' has no update listed by winget right now. Refresh the list and try again." }
+            $targets += [PSCustomObject]@{ WingetId = $wid; Name = [string]$available[$wid].name; ResultId = $wid }
+        }
+    }
+    if ($targets.Count -eq 0) { throw 'Choose at least one app to update.' }
+    $results = @(foreach ($t in $targets) { Invoke-WingetUpgradeOne -WingetId $t.WingetId -Name $t.Name -ResultId $t.ResultId })
     $failed = @($results | Where-Object { -not $_.Success }).Count
-    return [PSCustomObject]@{ Success = ($failed -eq 0); Results = $results; Message = "Updated $($Ids.Count - $failed) of $($Ids.Count) app(s)." }
+    return [PSCustomObject]@{ Success = ($failed -eq 0); Results = $results; Message = "Updated $($targets.Count - $failed) of $($targets.Count) app(s)." }
 }
 
 function Update-AllNexoraApps {
+    <#
+    .SYNOPSIS
+        Updates every app winget lists, one at a time, so one app that is open or fails does not
+        stop or hide the others. Returns one result per app.
+    #>
     [CmdletBinding()]
-    param()
+    param([Parameter(Mandatory = $true)][string]$RootPath, [scriptblock]$OnProgress)
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw 'Windows Package Manager (winget) is not available.' }
-    $r = Invoke-NativeTool winget.exe @('upgrade', '--all', '--include-unknown', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
-    if ($r.ExitCode -ne 0) { throw "App updates failed (winget exit code $($r.ExitCode))." }
-    return [PSCustomObject]@{ Success = $true; Message = 'All available winget app updates finished.' }
+    $updates = @(Get-NexoraAppUpdates -RootPath $RootPath)
+    $results = @()
+    $i = 0
+    foreach ($u in $updates) {
+        if ($OnProgress) { & $OnProgress $i $updates.Count ([string]$u.name) }
+        $results += Invoke-WingetUpgradeOne -WingetId ([string]$u.wingetId) -Name ([string]$u.name)
+        $i++
+    }
+    $failed = @($results | Where-Object { -not $_.Success }).Count
+    $msg = if ($updates.Count -eq 0) { 'All apps are already up to date.' } else { "Updated $($updates.Count - $failed) of $($updates.Count) app(s)." }
+    return [PSCustomObject]@{ Success = ($failed -eq 0); Results = $results; Message = $msg }
 }
 
-Export-ModuleMember -Function 'ConvertFrom-WingetTable', 'Get-NexoraInstalledApps', 'Get-NexoraAppUpdates', 'Update-NexoraApps', 'Update-AllNexoraApps'
+Export-ModuleMember -Function 'ConvertFrom-WingetTable', 'Get-NexoraInstalledApps', 'Get-NexoraAppUpdates', 'Update-NexoraApps', 'Update-AllNexoraApps', 'Get-WingetUpgradeMessage'

@@ -97,7 +97,12 @@ object PcBackupNames {
  *   reply:    OK <json>\n   or   ERR <message>\n
  *   download: OK {"size":N}\n then N bytes
  */
-class PcLink(private val target: PcTarget, private val clock: () -> Long = { System.currentTimeMillis() / 1000 }) {
+class PcLink(
+    private val target: PcTarget,
+    private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
+    /** Ties a socket to the phone's Wi-Fi before connecting, so a VPN cannot reroute the PC's local address. */
+    private val bindToLan: (Socket) -> Unit = {},
+) {
     private var host: String? = null
 
     /** Finds the first address that answers (cable first, then Wi-Fi). Returns the PC's name and this phone's backups there. */
@@ -188,7 +193,8 @@ class PcLink(private val target: PcTarget, private val clock: () -> Long = { Sys
         val h = host ?: throw IllegalStateException("Not connected")
         val now = clock()
         Socket().use { socket ->
-            socket.connect(InetSocketAddress(h, target.port), 3_000)
+            if (h != "127.0.0.1") bindToLan(socket)
+            socket.connect(InetSocketAddress(h, target.port), 5_000)
             socket.soTimeout = readTimeoutMs
             val out = java.io.BufferedOutputStream(socket.getOutputStream(), 64 * 1024)
             val input = java.io.BufferedInputStream(socket.getInputStream(), 64 * 1024)

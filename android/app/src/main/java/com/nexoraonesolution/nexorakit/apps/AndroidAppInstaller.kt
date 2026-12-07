@@ -8,6 +8,7 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import kotlinx.coroutines.CompletableDeferred
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
@@ -46,11 +47,31 @@ object AndroidAppInstaller {
     fun canRequestPackageInstalls(context: Context): Boolean =
         context.packageManager.canRequestPackageInstalls()
 
-    /** Finds the newest official APK, downloads it, checks it and opens Android's install prompt. */
-    fun installFromOfficialSource(context: Context, app: AndroidCatalogApp, onProgress: (Float?) -> Unit) {
+    /**
+     * Finds the newest official APK, downloads it, checks it and opens Android's install prompt.
+     * The returned result completes when Android has installed it, or says why not.
+     */
+    fun installFromOfficialSource(context: Context, app: AndroidCatalogApp, onProgress: (Float?) -> Unit): CompletableDeferred<InstallOutcome> {
         val url = resolveApkUrl(app)
         val file = download(app, url, File(File(context.cacheDir, "apks").apply { mkdirs() }, "${app.id}.apk"), onProgress)
-        verifyAndInstallApkFile(context, app, file)
+        return verifyAndInstallApkFile(context, app, file)
+    }
+
+    /** The newest official version, for the "update available" check; null where the source has no version info. */
+    fun latestVersion(app: AndroidCatalogApp): LatestVersion? = when (app.installSource) {
+        InstallSource.FDROID -> {
+            val json = JSONObject(fetchText("https://f-droid.org/api/v1/packages/${app.fdroidId}", app))
+            val code = json.optLong("suggestedVersionCode", -1L).takeIf { it > 0 }
+            val packages = json.optJSONArray("packages")
+            val name = (0 until (packages?.length() ?: 0)).map { packages!!.getJSONObject(it) }
+                .firstOrNull { it.optLong("versionCode") == code }?.optString("versionName")
+            code?.let { LatestVersion(it, name) }
+        }
+        InstallSource.GITHUB -> {
+            val json = JSONObject(fetchText("https://api.github.com/repos/${app.githubRepo}/releases/latest", app))
+            json.optString("tag_name").takeIf { it.isNotBlank() }?.let { LatestVersion(null, it) }
+        }
+        else -> null
     }
 
     /** The download URL of the newest official APK for this app. */
@@ -78,7 +99,7 @@ object AndroidAppInstaller {
         InstallSource.PAGE -> throw StoreException("${app.name} must be downloaded from its official page.")
     }
 
-    fun verifyAndInstallApkFile(context: Context, app: AndroidCatalogApp, apkFile: File) {
+    fun verifyAndInstallApkFile(context: Context, app: AndroidCatalogApp, apkFile: File): CompletableDeferred<InstallOutcome> {
         try {
             val pm = context.packageManager
             val info = archiveInfo(pm, apkFile) ?: throw StoreException("The downloaded file is not a valid Android app.")
@@ -103,7 +124,7 @@ object AndroidAppInstaller {
                 ApkVerdict.ALREADY_NEWER -> throw StoreException("Your ${app.name} is newer than the latest official release. Nothing to do.")
                 ApkVerdict.SAME_VERSION -> throw StoreException("${app.name} is already up to date.")
             }
-            installViaPackageInstaller(context, apkFile)
+            return installViaPackageInstaller(context, apkFile)
         } catch (e: Exception) {
             apkFile.delete()
             throw e
@@ -111,13 +132,13 @@ object AndroidAppInstaller {
     }
 
     /** For apps without in-app install: the user picks an APK they downloaded from the official page. */
-    fun copyUriToTempApkAndInstall(context: Context, app: AndroidCatalogApp, uri: Uri) {
+    fun copyUriToTempApkAndInstall(context: Context, app: AndroidCatalogApp, uri: Uri): CompletableDeferred<InstallOutcome> {
         val dir = File(context.cacheDir, "apks").apply { mkdirs() }
         val temp = File(dir, "selected.apk")
         context.contentResolver.openInputStream(uri)?.use { input ->
             FileOutputStream(temp).use { out -> input.copyTo(out, 32 * 1024) }
         } ?: throw StoreException("Could not open the selected file.")
-        verifyAndInstallApkFile(context, app, temp)
+        return verifyAndInstallApkFile(context, app, temp)
     }
 
     private fun open(url: String, app: AndroidCatalogApp): HttpURLConnection {
@@ -255,10 +276,11 @@ object AndroidAppInstaller {
     private fun versionCodeOf(p: PackageInfo): Long =
         if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
 
-    internal fun installViaPackageInstaller(context: Context, apkFile: File) {
+    internal fun installViaPackageInstaller(context: Context, apkFile: File): CompletableDeferred<InstallOutcome> {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         val sessionId = installer.createSession(params)
+        val result = InstallResults.register(sessionId)
         installer.openSession(sessionId).use { session ->
             session.openWrite("base.apk", 0, apkFile.length()).use { out ->
                 FileInputStream(apkFile).use { input -> input.copyTo(out, 32 * 1024) }
@@ -274,13 +296,19 @@ object AndroidAppInstaller {
             session.commit(statusIntent.intentSender)
         }
         apkFile.delete()
+        return result
     }
 }
 
 class ApkInstallReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            InstallResults.complete(sessionId, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+            return
+        }
+        run {
             val confirmIntent = if (Build.VERSION.SDK_INT >= 33) {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
             } else {
