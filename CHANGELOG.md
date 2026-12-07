@@ -5,6 +5,18 @@ All notable changes to **NexoraKit** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.18.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.17.0...v1.18.0) (2026-12-07)
+
+
+### Features
+
+* add-ons page and Network tools add-on (IP scanner, speed test) ([#161](https://github.com/NexoraOneSolution/nexorakit/issues/161)) ([b389a75](https://github.com/NexoraOneSolution/nexorakit/commit/b389a7510d2e2f9b8b991ce97007bdc3ed97797e))
+
+
+### Bug Fixes
+
+* **monitor:** mini monitor shows its own view, can be moved and closed ([#160](https://github.com/NexoraOneSolution/nexorakit/issues/160)) ([900f73d](https://github.com/NexoraOneSolution/nexorakit/commit/900f73d26ffb8e4303c41a975790ff441b03593c))
+
 ## [1.17.0](https://github.com/NexoraOneSolution/nexorakit/compare/v1.16.0...v1.17.0) (2026-12-07)
 
 
