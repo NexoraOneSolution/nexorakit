@@ -21,7 +21,7 @@
     "flatpak": "com.google.Chrome",
     "direct": {
       "url": "https://dl.google.com/chrome/install/ChromeStandaloneSetup64.exe",
-      "sha256": "E5A979B7217D1DD468730984908F8AB9DF38B5F5999C915D94926D2FC8B5BEE8",
+      "sha256": "CF56F362007A61886934DB6569D3B96B20A8147256DAD5C8D79CADD77B621F0F",
       "silentArgs": "/silent /install"
     }
   },
@@ -50,7 +50,7 @@
     "flatpak": "org.mozilla.firefox",
     "direct": {
       "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
-      "sha256": "8368757B8E39FFE0441B2489E051D0D5FFC016C246ED5634495104DA0E66FA83",
+      "sha256": "D39A510CB4C0053FF75619CD7EF2A26E6EB7CEA7F3B0BA1DCC441D2002431990",
       "silentArgs": "/S"
     }
   },
@@ -76,7 +76,7 @@
     "flatpak": "com.brave.Browser",
     "direct": {
       "url": "https://laptop-updates.brave.com/latest/winx64",
-      "sha256": "044BE0E3DB143E39BC83C24660C25AD4BEAAA5A05B7F948A90FDE44266F99BFD",
+      "sha256": "6F27DFFCEF13D17F74D8F559EBC6D4303C1DFF0512E8CCF75A1F954604FD821A",
       "silentArgs": "--silent --system-level"
     }
   },
